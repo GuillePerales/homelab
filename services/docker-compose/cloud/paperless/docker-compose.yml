@@ -1,50 +1,118 @@
 ---
+# paperless — Paperless-ngx: gestor de documentos personales con búsqueda en el texto. Tres contenedores (servidor,
+# PostgreSQL y Redis). La web solo escucha en srv-net, con IP fija, y sin pasar por el proxy.
+# Los documentos (medios, entrada y exportación) viven en el NAS, por el bind NFS de docker-main; la base de datos
+# y la configuración, en el disco del CT. Todos los contenedores llevan límite de memoria (y de CPU el servidor):
+# docker-main comparte recursos con otros servicios.
 services:
   paperless-broker:
-    image: redis:alpine
+    image: redis:7.4.12-alpine
     container_name: paperless-broker
     restart: unless-stopped
+    # Solo guarda la cola de tareas: sin persistencia, y tmpfs evita un volumen anónimo huérfano en cada recreación.
+    # maxmemory por debajo del límite del contenedor, para que Redis rechace antes que morir por falta de memoria.
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 48mb
+      - --maxmemory-policy
+      - noeviction
+    tmpfs:
+      - /data:size=16m
+    mem_limit: 64m
+    memswap_limit: 64m
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - 'diun.include_tags=^7\.4\.\d+-alpine$$'
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - paperless-internal
 
   paperless-db:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine
     container_name: paperless-db
     restart: unless-stopped
+    mem_limit: 384m
+    memswap_limit: 384m
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - 'diun.include_tags=^16\.\d+-alpine$$'
     environment:
       - POSTGRES_DB=paperless
       - POSTGRES_USER=paperless
       - POSTGRES_PASSWORD=${DB_PASS}
     volumes:
-      - ${APPDATA}/postgresql:/var/lib/postgresql/data
+      - ${POSTGRES_PATH}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paperless -d paperless"]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - paperless-internal
 
   paperless-ngx:
-    image: ghcr.io/paperless-ngx/paperless-ngx:3.3.4
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.5.1
     container_name: paperless-ngx
     restart: unless-stopped
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 2
+    labels:
+      - 'diun.include_tags=^\d+\.\d+\.\d+$$'
     environment:
       - TZ=${TZ}
       - PAPERLESS_REDIS=redis://paperless-broker:6379
+      # Con PostgreSQL hay que fijarlo: sin él Paperless-ngx usa SQLite en silencio y la base queda sin uso
+      - PAPERLESS_DBENGINE=postgresql
       - PAPERLESS_DBHOST=paperless-db
       - PAPERLESS_DBNAME=paperless
       - PAPERLESS_DBUSER=paperless
       - PAPERLESS_DBPASS=${DB_PASS}
       - PAPERLESS_SECRET_KEY=${SECRET_KEY}
-      - PAPERLESS_ADMIN_USER=${ADMIN_USER}
-      - PAPERLESS_ADMIN_PASSWORD=${ADMIN_PASS}
+      # Solo se usan en el primer arranque; después se dejan vacíos en el .env
+      - PAPERLESS_ADMIN_USER=${ADMIN_USER:-}
+      - PAPERLESS_ADMIN_PASSWORD=${ADMIN_PASS:-}
+      # Fija a la vez los hosts permitidos, el origen CSRF y CORS
+      - PAPERLESS_URL=${PAPERLESS_URL}
       - PAPERLESS_OCR_LANGUAGE=${OCR_LANG:-spa+eng}
+      # Paralelismo mínimo: un trabajador, un hilo por documento y un proceso de la web
+      - PAPERLESS_TASK_WORKERS=1
+      - PAPERLESS_THREADS_PER_WORKER=1
+      - PAPERLESS_WEBSERVER_WORKERS=1
+      # Variable de Tesseract (OpenMP), no de Paperless-ngx: limita los hilos del OCR
+      - OMP_THREAD_LIMIT=1
+      # La carpeta de entrada está en NFS: sin sondeo no se detectan los ficheros nuevos
+      - PAPERLESS_CONSUMER_POLLING_INTERVAL=${CONSUMER_POLLING:-10}
       - USERMAP_UID=${PUID:-3000}
       - USERMAP_GID=${PGID:-3000}
     volumes:
-      - ${APPDATA}/data:/usr/src/paperless/data
-      - ${APPDATA}/media:/usr/src/paperless/media
+      - ${APPDATA}:/usr/src/paperless/data
+      - ${MEDIA_PATH}:/usr/src/paperless/media
       - ${CONSUME_PATH}:/usr/src/paperless/consume
       - ${EXPORT_PATH}:/usr/src/paperless/export
     depends_on:
-      - paperless-broker
-      - paperless-db
+      paperless-db:
+        condition: service_healthy
+      paperless-broker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://localhost:8000"]
+      start_period: 90s
+      interval: 30s
+      timeout: 10s
+      retries: 5
     networks:
       srv-net:
         ipv4_address: ${CONTAINER_IP}
