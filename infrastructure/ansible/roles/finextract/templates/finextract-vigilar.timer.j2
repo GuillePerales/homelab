@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Finextract: busca extractos nuevos
+
+[Timer]
+OnCalendar={{ finextract_vigilar_on_calendar }}
+# Si docker-main estaba apagado, corre al arrancar
+Persistent=true
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target

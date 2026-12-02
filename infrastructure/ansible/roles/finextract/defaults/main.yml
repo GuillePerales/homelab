@@ -1,0 +1,15 @@
+---
+# finextract en docker-main: timers que lanzan las tareas `vigilar` y `recordar` del compose
+# (services/docker-compose/cloud/finextract, perfil `tareas`). El servicio de la web lo despliega el compose.
+
+# Datos del servicio en el host; el compose y su .env real están en <dir>/compose
+finextract_dir: /opt/appdata/finextract
+
+# Carpeta de extractos montada por NFS (bind del CT, ver nfs_binds en host_vars/docker-main.yml). Lleva un
+# fichero centinela `.nas-montado`: si falta, el CT vería una carpeta vacía del nodo y no se hace nada.
+finextract_extractos: /mnt/nas/finextract-extractos
+
+# Cuándo corren (OnCalendar de systemd)
+finextract_vigilar_on_calendar: "*:0/15"
+# Día 28: existe en todos los meses y deja unos días para descargar los extractos
+finextract_recordar_on_calendar: "*-*-28 09:00:00"

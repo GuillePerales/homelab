@@ -18,6 +18,7 @@ declare -A SERVICES=(
   ["agenda"]="cloud/agenda"
   ["paperless"]="cloud/paperless"
   ["salud"]="cloud/salud"
+  ["finextract"]="cloud/finextract"
   ["diun"]="monitoring/diun"
   ["homarr"]="monitoring/homarr"
   ["ntfy"]="monitoring/ntfy"

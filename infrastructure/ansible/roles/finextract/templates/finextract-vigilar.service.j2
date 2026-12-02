@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Finextract: importa los extractos nuevos de la carpeta del NAS
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+# El .env real (contraseña, tema de ntfy, cuenta de los csv) está junto al enlace del compose
+WorkingDirectory={{ finextract_dir }}/compose
+# Sin el centinela el NFS no está montado: no se hace nada (vigilar diría «nada nuevo» sin avisar)
+ExecStartPre=/usr/bin/test -f {{ finextract_extractos }}/.nas-montado
+ExecStart=/usr/bin/docker compose -p finextract run --rm vigilar
+TimeoutStartSec=900
