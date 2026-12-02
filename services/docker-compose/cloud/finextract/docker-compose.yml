@@ -1,0 +1,91 @@
+# finextract — importa los extractos de los bancos a una base SQLite común, sugiere categoría y cuenta y
+# concilia entre cuentas; la revisión se hace en su web. Código en un repo privado: la imagen se construye aquí
+# desde ${SRC} (una copia del código que se deja en el host con `git archive`), no desde este repo público.
+# La web pide una contraseña única (HTTP Basic; el hash va en CONTRASENA_HASH, entre comillas simples en el .env
+# porque lleva `$`) y solo acepta el host de --host-permitido. Base de datos, copias, configuración y reglas en
+# ${APPDATA}/data. Los extractos que deja el usuario en el NAS entran por ${EXTRACTOS}, que solo montan las
+# tareas `vigilar` y `recordar` (perfil `tareas`, las lanzan los timers del rol finextract con `compose run --rm`):
+# así, si el NAS se cuelga, la web sigue en pie.
+networks:
+  srv-net:
+    external: true
+services:
+  finextract:
+    container_name: finextract
+    build:
+      context: ${SRC}
+    image: finextract:local
+    command:
+      - web
+      - --db=/data/finextract.db
+      - --config=/data/config.toml
+      - --reglas=/data/reglas.toml
+      - --no-abrir
+      - --escuchar=0.0.0.0
+      - --host-permitido=${CONTAINER_IP}
+    restart: unless-stopped
+    stop_signal: SIGINT  # Python como PID 1 ignora SIGTERM; SIGINT cierra el servidor limpiamente
+    user: "3000:3000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    labels:
+      # Imagen construida aquí (el código es privado): diun no tiene registro que vigilar
+      - "diun.enable=false"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      srv-net:
+        ipv4_address: ${CONTAINER_IP}
+    environment:
+      - TZ=${TZ}
+      - FINEXTRACT_CONTRASENA_HASH=${CONTRASENA_HASH}
+    volumes:
+      - ${APPDATA}/data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8765/salud', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Tareas periódicas: sin IP propia (el ip-range de srv-net no es el bloque de este host) y en la red del
+  # proyecto, desde donde se llega a ntfy por la ruta del shim del host.
+  vigilar:
+    image: finextract:local
+    profiles: ["tareas"]
+    command:
+      - vigilar
+      - /extractos
+      - --db=/data/finextract.db
+      - --config=/data/config.toml
+      - --reglas=/data/reglas.toml
+      - --cuenta-csv=${CUENTA_CSV}
+    user: "3000:3000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=${TZ}
+      - FINEXTRACT_NTFY=${NTFY_URL}
+    volumes:
+      - ${APPDATA}/data:/data
+      - type: bind
+        source: ${EXTRACTOS}
+        target: /extractos
+        bind:
+          create_host_path: false  # si el montaje del NAS falta, falla en vez de crear una carpeta vacía
+
+  recordar:
+    image: finextract:local
+    profiles: ["tareas"]
+    command: ["recordar"]
+    user: "3000:3000"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=${TZ}
+      - FINEXTRACT_NTFY=${NTFY_URL}

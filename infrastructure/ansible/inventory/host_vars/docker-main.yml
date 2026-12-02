@@ -22,6 +22,13 @@ nfs_binds:
     host_path: /mnt/nfs/paperless
     ct_path: /mnt/nas/paperless
     opts: defaults,nofail,hard
+  # Extractos de Finextract (solo esta subcarpeta de documents). Lectura y escritura: vigilar mueve los
+  # importados a importados/ y los fallidos a fallidos/. hard por lo mismo que Paperless. Lleva un
+  # fichero .nas-montado que el timer comprueba antes de hacer nada.
+  - src: 10.0.5.10:/mnt/vault/documents/personal/finextract/extractos
+    host_path: /mnt/nfs/finextract-extractos
+    ct_path: /mnt/nas/finextract-extractos
+    opts: defaults,nofail,hard
 
 # Bloque de docker-main: .26-.41. El ip-range real no coincide con él, pero no se
 # recrea la red (pararía todos los servicios): todos llevan IP fija (srv-net-check)

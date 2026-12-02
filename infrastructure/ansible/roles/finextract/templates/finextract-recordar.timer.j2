@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Finextract: recordatorio mensual de los extractos
+
+[Timer]
+OnCalendar={{ finextract_recordar_on_calendar }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

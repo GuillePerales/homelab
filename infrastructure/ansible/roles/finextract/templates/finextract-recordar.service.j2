@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Finextract: recordatorio de descargar los extractos del mes
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory={{ finextract_dir }}/compose
+ExecStart=/usr/bin/docker compose -p finextract run --rm recordar
+TimeoutStartSec=300
