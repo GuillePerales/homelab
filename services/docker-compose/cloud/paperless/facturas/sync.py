@@ -94,6 +94,9 @@ class Api:
             r = self.pedir("GET", ruta)
             yield from r["results"]
             ruta = r.get("next")
+            if ruta:  # solo ruta y consulta, siempre contra PAPERLESS_URL: el token no sale a otro host
+                p = urllib.parse.urlsplit(ruta)
+                ruta = f"{p.path}?{p.query}"
 
     def por_nombre(self, recurso, nombre, crear=None):
         q = urllib.parse.urlencode({"name__iexact": nombre})
@@ -137,6 +140,19 @@ def copia_previa(doc):
         json.dump({"id": doc["id"], "tags": doc["tags"], "custom_fields": doc["custom_fields"]}, f)
 
 
+def marcar_aviso(doc_id):
+    """True la primera vez que se avisa de un documento sin procesar (marca en BACKUP_DIR/avisados)."""
+    d = os.environ.get("BACKUP_DIR")
+    if not d:
+        return True
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    ruta = os.path.join(d, f"avisado-{doc_id}")
+    if os.path.exists(ruta):
+        return False
+    open(ruta, "w").close()
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -175,18 +191,19 @@ def main():
                                     "page_size": 100})
         docs = api.paginas(f"/api/documents/?{q}")
 
+    propios = {ids[n] for n, _ in CAMPOS.values()} | {ids[C_MOTIVO]}  # campos que escribe el extractor
     fallos = ok = noreco = sin_cambio = 0
+    con_error = set()
     for doc in docs:
         actuales = {c["field"]: c["value"] for c in doc["custom_fields"]}
-        if not a.doc and actuales.get(ids[C_VERSION]) == extractor.VERSION:
+        era_no = t_no in doc["tags"]
+        if not a.doc and actuales.get(ids[C_VERSION]) == extractor.VERSION                 and not (era_no and a.reprocess_unrecognized):
             sin_cambio += 1
             continue
-        era_no = t_no in doc["tags"]
-        if era_no and not (a.reprocess_unrecognized or a.doc):
-            # ya apartada con la misma versión del extractor; se salta salvo orden expresa
-            if actuales.get(ids[C_VERSION]) == extractor.VERSION:
-                continue
-        res = extractor.extraer(doc.get("content") or "")
+        try:
+            res = extractor.extraer(doc.get("content") or "")
+        except Exception:  # un documento raro no bloquea a los demás
+            res = extractor.Resultado(motivo="E06-error-extractor")
         try:
             if res.motivo:
                 noreco += 1
@@ -194,7 +211,7 @@ def main():
                 if a.dry_run:
                     continue
                 copia_previa(doc)
-                fusion = {k: v for k, v in actuales.items()}
+                fusion = {k: v for k, v in actuales.items() if k not in propios}
                 fusion[ids[C_MOTIVO]] = res.motivo
                 fusion[ids[C_VERSION]] = extractor.VERSION
                 tags = list(dict.fromkeys(doc["tags"] + [t_no]))
@@ -208,7 +225,7 @@ def main():
                 if a.dry_run:
                     continue
                 copia_previa(doc)
-                fusion = {k: v for k, v in actuales.items() if k != ids[C_MOTIVO]}
+                fusion = {k: v for k, v in actuales.items() if k not in propios}
                 for clave, v in res.campos.items():
                     nombre, tipo = CAMPOS[clave]
                     fusion[ids[nombre]] = valor(tipo, v)
@@ -218,6 +235,7 @@ def main():
                     "tags": tags, "custom_fields": [{"field": k, "value": v} for k, v in fusion.items()]})
         except ErrorApi as e:
             fallos += 1
+            con_error.add(doc["id"])
             print(f"doc {doc['id']}: error de API, no se toca ({e})")
 
     # Aviso si una factura lleva demasiado sin versión de extractor (la sincronización no avanza)
@@ -227,11 +245,11 @@ def main():
         ahora = datetime.now(timezone.utc)
         for doc in api.paginas(f"/api/documents/?{q}"):
             act = {c["field"]: c["value"] for c in doc["custom_fields"]}
-            if act.get(ids[C_VERSION]) is None:
+            if act.get(ids[C_VERSION]) is None and doc["id"] not in con_error:
                 añadido = datetime.fromisoformat(doc["added"].replace("Z", "+00:00"))
                 if (ahora - añadido).total_seconds() > MINUTOS_SIN_PROCESAR * 60:
-                    aviso(f"Documento {doc['id']} lleva más de {MINUTOS_SIN_PROCESAR} min sin procesar")
-                    fallos += 1
+                    if marcar_aviso(doc["id"]):
+                        aviso(f"Documento {doc['id']} lleva más de {MINUTOS_SIN_PROCESAR} min sin procesar")
             else:
                 break  # ordenadas por fecha: las siguientes ya están procesadas
 

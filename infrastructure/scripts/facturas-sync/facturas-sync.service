@@ -12,7 +12,7 @@ EnvironmentFile=/etc/facturas-sync/facturas-sync.env
 LoadCredential=paperless-token:/etc/facturas-sync/token
 Environment=PAPERLESS_TOKEN_FILE=%d/paperless-token
 Environment=BACKUP_DIR=/var/lib/facturas-sync/copias
-Environment=LOCK_FILE=/run/facturas-sync.lock
+Environment=LOCK_FILE=/var/lib/facturas-sync/lock
 ExecStart=/usr/bin/python3 -s /opt/facturas-sync/sync.py
 StateDirectory=facturas-sync
 TimeoutStartSec=240

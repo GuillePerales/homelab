@@ -56,6 +56,18 @@ class T(unittest.TestCase):
         r = extractor.extraer(SINTETICA.replace("05/11/2026", "20/10/2026"))
         self.assertEqual(r.motivo, "E05-fechas")
 
+    def test_kwh_con_miles(self):
+        r = extractor.extraer(SINTETICA.replace("punta 40 kWh", "punta 1.250 kWh"))
+        self.assertEqual(r.campos["kwh_punta"], D(1250))
+
+    def test_fecha_imposible_no_revienta(self):
+        r = extractor.extraer(SINTETICA.replace("05/11/2026", "31/02/2026"))
+        self.assertEqual(r.motivo, "E02-falta-campo")
+
+    def test_dias_solo_en_su_linea(self):
+        r = extractor.extraer(SINTETICA.replace("Días: 31", "Días: 31\nplazo de 15 días"))
+        self.assertIsNone(r.motivo)
+
 
 if __name__ == "__main__":
     unittest.main()

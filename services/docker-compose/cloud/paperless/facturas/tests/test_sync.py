@@ -72,6 +72,20 @@ class T(unittest.TestCase):
         self.assertNotIn("texto corto", av.call_args[0][0])
         self.assertIn("E01", av.call_args[0][0])
 
+    def test_reprocesa_no_reconocidas_y_sobrevive_a_errores(self):
+        api, _, _, _ = self.ejecutar([doc(4, "texto corto")])
+        d4 = api.docs[4]
+        n = len(api.parches)
+        sync.extractor.VERSION  # misma versión: sin flag no se reintenta
+        api2 = Falsa([d4]); api2.ids = api.ids
+        env = {"PAPERLESS_URL": "http://x", "PAPERLESS_TOKEN_FILE": __file__, "LOCK_FILE": __file__ + ".l"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(sync, "Api", lambda *a: api2),                 mock.patch.object(sync, "aviso"), mock.patch.object(sys, "argv", ["sync"]),                 mock.patch.object(sync.extractor, "extraer", side_effect=ValueError("x")):
+            sync.main()
+            self.assertEqual(api2.parches, [])
+            sys.argv = ["sync", "--reprocess-unrecognized"]
+            sync.main()
+        self.assertEqual(len(api2.parches), 1)  # el error del extractor no tumba la ejecución
+
     def test_dry_run_no_escribe(self):
         api, av, _, _ = self.ejecutar([doc(3, SINTETICA)], "--dry-run")
         self.assertEqual(api.parches, [])

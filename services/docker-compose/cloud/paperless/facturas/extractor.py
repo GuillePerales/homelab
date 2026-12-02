@@ -29,11 +29,14 @@ def _dinero(s: str) -> Decimal:
 
 
 def _numero(s: str) -> Decimal:
-    return _dinero(s)
+    return Decimal(s.replace(".", "").replace(",", ".")) if "," in s else Decimal(s.replace(".", ""))
 
 
-def _fecha(d: str, m: str, a: str) -> date:
-    return date(int(a), int(m), int(d))
+def _fecha(d: str, m: str, a: str) -> date | None:
+    try:
+        return date(int(a), int(m), int(d))
+    except ValueError:
+        return None
 
 
 def _linea_importe(texto: str, etiqueta: str) -> list[Decimal]:
@@ -68,7 +71,7 @@ def _numero_factura(texto: str):
 
 
 def _dias(texto: str):
-    m = re.search(r"\bD[IÍ]AS\D{0,20}?(\d{1,3})\b", texto, re.I)
+    m = re.search(r"^[ 	]*D[IÍ]AS(?: FACTURADOS)?[ 	]*:?[ 	]*(\d{1,3})[ 	]*$", texto, re.I | re.M)
     return int(m.group(1)) if m else None
 
 
@@ -80,9 +83,9 @@ def _potencias(texto: str):
 
 
 def _consumos(texto: str):
-    m = re.search(
-        r"Sus consumos[^\n]*?punta[^\d]{0,20}(\d+(?:,\d+)?)\s*kWh[^\n]*?llano[^\d]{0,20}(\d+(?:,\d+)?)\s*kWh"
-        r"[^\n]*?valle[^\d]{0,20}(\d+(?:,\d+)?)\s*kWh", texto, re.I | re.S)
+    k = r"(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+)\s*kWh"
+    m = re.search(rf"Sus consumos[^\n]*?punta[^\d]{{0,20}}{k}[^\n]*?llano[^\d]{{0,20}}{k}[^\n]*?valle[^\d]{{0,20}}{k}",
+                  texto, re.I | re.S)
     return tuple(_numero(x) for x in m.groups()) if m else (None, None, None)
 
 
