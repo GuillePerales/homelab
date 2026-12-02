@@ -24,7 +24,8 @@ resource "proxmox_virtual_environment_container" "docker_main" {
   }
 
   memory {
-    dedicated = 4096
+    # 6 GB: hueco para Paperless-ngx (2 GB de límites) con margen; antes 4096 (2026-12-01)
+    dedicated = 6144
     swap      = 0
   }
 
