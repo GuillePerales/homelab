@@ -264,7 +264,7 @@ Still planned, outside Phase 8:
 |---|---|---|---|---|
 | app-immich-01 | Immich | docker-nas | Docker macvlan | ✅ Photo/video management (Google Photos alternative) |
 | app-syncthing-01 | Syncthing | docker-nas | Docker macvlan | ✅ P2P file sync to mobile devices |
-| app-paperless-01 | Paperless-ngx | docker-main | Docker | Document management with OCR |
+| app-paperless-01 | Paperless-ngx | docker-main | Docker macvlan | ✅ Personal document management with OCR and full-text search; web on the internal network only, with 2FA; documents on the NAS (`documents/paperless`, NFS bind), database on the CT disk; nightly export before the offsite backup (systemd timer) |
 | app-agenda-01 | Agenda | docker-main | Docker macvlan | ✅ Small custom API to create iCloud calendar events (CalDAV) from Obsidian and the terminal |
 | app-salud-01 | Salud | docker-main | Docker macvlan | ✅ Small custom API that pulls daily Garmin metrics (Garmin Connect Personal API) into SQLite for an Obsidian health dashboard, with rule-based signals against a personal baseline and a monthly PDF report |
 
@@ -647,7 +647,7 @@ CI (`sops-check`) fails if any `sops.env` is committed unencrypted.
 | **Phase 4** | DevOps Core: Forgejo (GitHub mirror), Woodpecker CI, own images scanned with Trivy and published to the Forgejo registry; every Proxmox resource (firewall VM, Docker LXCs, K3s VM) in OpenTofu with an encrypted state and a read-only `tofu plan` on every PR; recovery runbook written. Next: a timed disaster-recovery drill | ✅ Done |
 | **Phase 4b** | Single-node K3s with ArgoCD, Vault, cert-manager, NetworkPolicies, dev/prod environments and Trivy Operator; daily etcd snapshot copy to the NAS; cluster metrics (kube-state-metrics, API server and container usage) read by the Phase 8 Prometheus, with a dashboard and alerts. The VM is a lab and a timer shuts it down every night. Pending: Velero (needs an S3 store); Jenkins, SonarQube and AWX out of scope. Planned: on-demand Proxmox node (Wake-on-LAN and idle shutdown) for a multi-node K3s, virtualization and security labs on an isolated VLAN, a CI agent and the GPU for local AI | ✅ Completed |
 | **Phase 5** | Network & security (replanned): firewall rule hardening, internal domain, VLAN review, naming conventions | ⏳ Planned |
-| **Phase 6** | Personal apps: Immich (✅ deployed early), home inventory; Paperless-ngx under evaluation | ⏳ Planned |
+| **Phase 6** | Personal apps: Immich (✅ deployed early), home inventory; Paperless-ngx (✅ deployed on docker-main) | ⏳ Planned |
 | **Phase 7** | Media: Jellyfin and Seerr (✅ deployed early); game library (Romm ✅ deployed) | ✅ Done |
 | **Phase 8** | Observability & operations: Prometheus, Alertmanager, Grafana (10 dashboards, including Proxmox, network/OPNsense, K3s, the live map and vulnerabilities), node, container, S.M.A.R.T., HTTP-probe and qBittorrent exporters, a live log viewer (Dozzle) and exporters for the Proxmox cluster, the firewall and PBS, deployed with Ansible roles, plus the K3s cluster metrics and alerts and CPU power (RAPL) on the Proxmox nodes, and a weekly Trivy scan of the Docker hosts' images. Wall-power metering with smart plugs was dropped. Next, outside this phase: job scheduler; Loki under evaluation | ✅ Done |
 | **Phase 9** | Restricted, always-on AI agent with least privilege (replanned) | ⏳ Planned |

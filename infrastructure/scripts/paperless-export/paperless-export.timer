@@ -1,0 +1,9 @@
+[Unit]
+Description=Exportación nocturna de Paperless-ngx (03:30, antes de la copia de las 04:30)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

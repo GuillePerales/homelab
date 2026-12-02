@@ -1,0 +1,10 @@
+[Unit]
+Description=Exportación de Paperless-ngx al NAS (antes de la copia a Proton)
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/paperless-export.sh
+# Debe terminar antes de las 04:30
+TimeoutStartSec=3000

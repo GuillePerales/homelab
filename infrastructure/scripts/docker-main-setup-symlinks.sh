@@ -16,6 +16,7 @@ APPDATA_ROOT="/opt/appdata"
 
 declare -A SERVICES=(
   ["agenda"]="cloud/agenda"
+  ["paperless"]="cloud/paperless"
   ["salud"]="cloud/salud"
   ["diun"]="monitoring/diun"
   ["homarr"]="monitoring/homarr"
