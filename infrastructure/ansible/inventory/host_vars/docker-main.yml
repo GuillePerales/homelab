@@ -13,6 +13,15 @@ nfs_binds:
   - src: 10.0.5.10:/mnt/vault/git-storage
     host_path: /mnt/nfs/git-storage
     ct_path: /mnt/nas/git-storage
+  # Documentos de Paperless-ngx (solo esta subcarpeta del export de documents, no todo el dataset).
+  # hard y no soft: son datos que se escriben; con soft, una pausa del NAS puede dejar escrituras a medias.
+  # Si el NAS cae, lo que toque este montaje se queda esperando hasta que vuelva. Con nofail, si el nodo
+  # arranca sin el NFS el CT vería un directorio vacío del nodo: Paperless-ngx comprueba el fichero
+  # .nas-montado de la carpeta antes de escribir.
+  - src: 10.0.5.10:/mnt/vault/documents/paperless
+    host_path: /mnt/nfs/paperless
+    ct_path: /mnt/nas/paperless
+    opts: defaults,nofail,hard
 
 # Bloque de docker-main: .26-.41. El ip-range real no coincide con él, pero no se
 # recrea la red (pararía todos los servicios): todos llevan IP fija (srv-net-check)
