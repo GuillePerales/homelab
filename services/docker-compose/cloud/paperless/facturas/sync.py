@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Sincroniza las facturas de Iberdrola de Paperless-ngx con sus campos personalizados.
+"""Sincroniza las facturas de la luz de Paperless-ngx con sus campos personalizados.
 
-Toma los documentos de tipo «Factura» y corresponsal Iberdrola cuyo campo
+Toma los documentos de tipo «Factura» y corresponsal con lector (extractor.LECTORES) cuyo campo
 «Versión del extractor» no sea la versión actual, los interpreta con extractor.py y
 escribe los campos en una sola petición, fusionando los que ya tuviera el documento.
 Si no la reconoce: etiqueta «Factura no reconocida», campo con el código de motivo y
@@ -32,7 +32,6 @@ from decimal import Decimal
 import extractor
 
 TIPO = "Factura"
-CORRESPONSAL = "Iberdrola"
 ETIQUETA_NO_RECONOCIDA = "Factura no reconocida"
 C_VERSION = "Versión del extractor"
 C_MOTIVO = "Motivo no reconocida"
@@ -179,17 +178,27 @@ def main():
         ids[nombre] = api.por_nombre("custom_fields", nombre, {"data_type": tipo})
     t_no = api.por_nombre("tags", ETIQUETA_NO_RECONOCIDA, {})
     tipo_id = api.por_nombre("document_types", TIPO)
-    corr_id = api.por_nombre("correspondents", CORRESPONSAL)
-    if not (tipo_id and corr_id):
+    lectores = {}
+    for nombre, lector in extractor.LECTORES.items():
+        corr_id = api.por_nombre("correspondents", nombre)
+        if corr_id:
+            lectores[corr_id] = lector
+        else:
+            print(f"aviso: no se ve el corresponsal {nombre}")
+    if not (tipo_id and lectores):
         print("falta el tipo o el corresponsal")
         return 1
+
+    def facturas(**extra):
+        for corr_id in lectores:
+            q = urllib.parse.urlencode({"document_type__id": tipo_id, "correspondent__id": corr_id,
+                                        "page_size": 100, **extra})
+            yield from api.paginas(f"/api/documents/?{q}")
 
     if a.doc:
         docs = [api.pedir("GET", f"/api/documents/{a.doc}/")]
     else:
-        q = urllib.parse.urlencode({"document_type__id": tipo_id, "correspondent__id": corr_id,
-                                    "page_size": 100})
-        docs = api.paginas(f"/api/documents/?{q}")
+        docs = facturas()
 
     propios = {ids[n] for n, _ in CAMPOS.values()} | {ids[C_MOTIVO]}  # campos que escribe el extractor
     fallos = ok = noreco = sin_cambio = 0
@@ -200,8 +209,12 @@ def main():
         if not a.doc and actuales.get(ids[C_VERSION]) == extractor.VERSION                 and not (era_no and a.reprocess_unrecognized):
             sin_cambio += 1
             continue
+        lector = lectores.get(doc.get("correspondent"))
+        if lector is None:
+            print(f"doc {doc['id']}: corresponsal sin lector, no se toca")
+            continue
         try:
-            res = extractor.extraer(doc.get("content") or "")
+            res = lector(doc.get("content") or "")
         except Exception:  # un documento raro no bloquea a los demás
             res = extractor.Resultado(motivo="E06-error-extractor")
         try:
@@ -240,18 +253,14 @@ def main():
 
     # Aviso si una factura lleva demasiado sin versión de extractor (la sincronización no avanza)
     if not a.doc and not a.dry_run:
-        q = urllib.parse.urlencode({"document_type__id": tipo_id, "correspondent__id": corr_id,
-                                    "page_size": 100, "ordering": "-added"})
         ahora = datetime.now(timezone.utc)
-        for doc in api.paginas(f"/api/documents/?{q}"):
+        for doc in facturas():
             act = {c["field"]: c["value"] for c in doc["custom_fields"]}
             if act.get(ids[C_VERSION]) is None and doc["id"] not in con_error:
                 añadido = datetime.fromisoformat(doc["added"].replace("Z", "+00:00"))
                 if (ahora - añadido).total_seconds() > MINUTOS_SIN_PROCESAR * 60:
                     if marcar_aviso(doc["id"]):
                         aviso(f"Documento {doc['id']} lleva más de {MINUTOS_SIN_PROCESAR} min sin procesar")
-            else:
-                break  # ordenadas por fecha: las siguientes ya están procesadas
 
     print(f"ok={ok} no_reconocidas={noreco} sin_cambio={sin_cambio} errores={fallos}")
     return 1 if fallos else 0

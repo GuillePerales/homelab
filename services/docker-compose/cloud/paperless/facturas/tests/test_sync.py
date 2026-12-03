@@ -19,10 +19,13 @@ class Falsa:
         self.ids = {}
 
     def por_nombre(self, recurso, nombre, crear=None):
+        if recurso == "correspondents":
+            return 99 if nombre == "Iberdrola" else 98
         return self.ids.setdefault((recurso, nombre), len(self.ids) + 1)
 
     def paginas(self, ruta):
-        yield from list(self.docs.values())
+        corr = 99 if "correspondent__id=99" in ruta else 98
+        yield from [d for d in self.docs.values() if d["correspondent"] == corr]
 
     def pedir(self, metodo, ruta, cuerpo=None):
         if metodo == "PATCH":
@@ -33,7 +36,7 @@ class Falsa:
 
 
 def doc(i, texto):
-    return {"id": i, "content": texto, "tags": [], "custom_fields": [], "added": "2026-12-01T10:00:00Z"}
+    return {"id": i, "correspondent": 99, "content": texto, "tags": [], "custom_fields": [], "added": "2026-12-01T10:00:00Z"}
 
 
 class T(unittest.TestCase):

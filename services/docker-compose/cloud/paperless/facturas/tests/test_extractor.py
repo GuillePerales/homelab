@@ -33,6 +33,45 @@ Sus consumos han sido punta: 40 kWh; llano: 60 kWh; valle 100 kWh.
 """
 
 
+OCTOPUS = f"""
+Núm. Factura: 2026A00000001
+Periodo: 01-09-2026 a 01-10-2026 (30 días)
+Fecha de emisión: 05-10-26
+Fecha de cargo: 12-10-26
+Potencia: 9,00 €
+Potencia 10,00 €
+Punta 4,60 kW * 30 días 0,10 €/kW/día 5,00 €
+Valle 4,60 kW * 30 días 0,10 €/kW/día 5,00 €
+Energía Activa 20,00 €
+Punta 40,50 kWh 0,200 €/kWh 8,00 €
+Llano 60,00 kWh 0,100 €/kWh 6,00 €
+Valle 100,00 kWh 0,060 €/kWh 6,00 €
+Otros conceptos 2,00 €
+Bono Social 30 días 0,040 €/días 1,20 €
+Alquiler de Equipos 30 días 0,027 €/días 0,80 €
+Impuestos 7,86 €
+Impuesto eléctrico 31,20 € 5,11 % 1,60 €
+IVA (general) 33,60 € 21,00 % 7,06 €
+Total factura 40,66 €
+{RELLENO}
+"""
+
+
+class Octopus(unittest.TestCase):
+    def test_ok(self):
+        r = extractor.extraer_octopus(OCTOPUS)
+        self.assertIsNone(r.motivo)
+        self.assertEqual(r.campos["energia"], D("30.00"))
+        self.assertEqual(r.campos["cargos"], D("2.80"))
+        self.assertEqual(r.campos["potencia_punta"], D("4.60"))
+        self.assertEqual(r.campos["kwh_punta"], D("40.50"))
+        self.assertEqual(r.campos["emision"], date(2026, 10, 5))
+
+    def test_suma_no_cuadra(self):
+        r = extractor.extraer_octopus(OCTOPUS.replace("Total factura 40,66", "Total factura 50,00"))
+        self.assertEqual(r.motivo, "E03-suma")
+
+
 class T(unittest.TestCase):
     def test_ok(self):
         r = extractor.extraer(SINTETICA)

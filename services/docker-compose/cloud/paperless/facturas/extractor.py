@@ -157,3 +157,68 @@ def extraer(texto: str) -> Resultado:
         "kwh_punta": punta, "kwh_llano": llano, "kwh_valle": valle,
     }
     return Resultado(campos={k: v for k, v in campos.items() if v is not None})
+
+
+def _linea(texto: str, patron: str):
+    """Primer grupo de la primera línea que cumple el patrón, como Decimal."""
+    m = re.search(rf"^[ \t]*{patron}", texto, re.I | re.M)
+    return _numero(m.group(1)) if m else None
+
+
+def _fecha_octopus(texto: str, etiqueta: str):
+    m = re.search(rf"{etiqueta}:\s*(\d{{2}})-(\d{{2}})-(\d{{2}}(?:\d{{2}})?)\b", texto, re.I)
+    if not m:
+        return None
+    d, mes, a = m.groups()
+    return _fecha(d, mes, a if len(a) == 4 else "20" + a)
+
+
+def extraer_octopus(texto: str) -> Resultado:
+    """Octopus Energy: se lee el detalle. El reparto es el mismo que en Iberdrola:
+    energía = potencia + energía activa; cargos = bono social + impuesto eléctrico;
+    servicios = alquiler de equipos."""
+    if len(re.findall(r"[^\W\d_]", texto)) < MIN_LETRAS:
+        return Resultado(motivo="E01-sin-texto")
+    p = re.search(r"Periodo:\s*(\d{2})-(\d{2})-(\d{4})\s+a\s+(\d{2})-(\d{2})-(\d{4})(?:\s*\((\d{1,3})\s*d[ií]as\))?",
+                  texto, re.I)
+    inicio, fin = (_fecha(*p.groups()[:3]), _fecha(*p.groups()[3:6])) if p else (None, None)
+    dias = int(p.group(7)) if p and p.group(7) else None
+    n = re.search(r"Factura:[ \t]*([0-9A-Z-]{8,20})\b", texto)
+    numero = n.group(1) if n else None
+    emision = _fecha_octopus(texto, r"Fecha de emisi[oó]n")
+    cobro = _fecha_octopus(texto, r"Fecha de cargo")
+    imp = rf"({NUM})[ \t]*€"
+    potencia = _linea(texto, rf"Potencia[ \t]+{imp}")
+    activa = _linea(texto, rf"Energ[ií]a Activa[ \t]+{imp}")
+    otros = _linea(texto, rf"Otros conceptos[ \t]+{imp}")
+    bono = _linea(texto, rf"Bono Social[ \t]+\d+[ \t]*d[ií]as[^\n]*[ \t]{imp}")
+    alquiler = _linea(texto, rf"Alquiler de Equipos[ \t]+\d+[ \t]*d[ií]as[^\n]*[ \t]{imp}")
+    impuesto = _linea(texto, rf"Impuesto[^\n]*%[ \t]*{imp}")
+    iva = _linea(texto, rf"IVA[^\n]*%[ \t]*{imp}")
+    total = _linea(texto, rf"Total factura[ \t]+{imp}")
+    if None in (inicio, fin, numero, emision, total, potencia, activa, bono, alquiler, impuesto, iva):
+        return Resultado(motivo="E02-falta-campo")
+    if abs(potencia + activa + bono + alquiler + impuesto + iva - total) > TOLERANCIA:
+        return Resultado(motivo="E03-suma")
+    if otros is not None and abs(bono + alquiler - otros) > TOLERANCIA:
+        return Resultado(motivo="E04-linea-desconocida")  # hay otro concepto que no se lee
+    if not (inicio < fin) or (dias is not None and abs((fin - inicio).days - dias) > 1):
+        return Resultado(motivo="E05-fechas")
+    if emision < fin or (cobro is not None and cobro < emision):
+        return Resultado(motivo="E05-fechas")
+    kwh = r"(\d+(?:,\d+)?)[ \t]*"
+    campos = {
+        "numero_factura": numero, "inicio": inicio, "fin": fin, "emision": emision,
+        "cobro": cobro, "dias": dias, "total": total, "energia": potencia + activa,
+        "cargos": bono + impuesto, "servicios": alquiler, "iva": iva,
+        "potencia_punta": _linea(texto, rf"Punta[ \t]+{kwh}kW\b"),
+        "potencia_valle": _linea(texto, rf"Valle[ \t]+{kwh}kW\b"),
+        "kwh_punta": _linea(texto, rf"Punta[ \t]+{kwh}kWh"),
+        "kwh_llano": _linea(texto, rf"Llano[ \t]+{kwh}kWh"),
+        "kwh_valle": _linea(texto, rf"Valle[ \t]+{kwh}kWh"),
+    }
+    return Resultado(campos={k: v for k, v in campos.items() if v is not None})
+
+
+# corresponsal de Paperless-ngx -> lector
+LECTORES = {"Iberdrola": extraer, "Octopus": extraer_octopus}
