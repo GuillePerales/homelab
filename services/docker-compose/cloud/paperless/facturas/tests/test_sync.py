@@ -9,7 +9,9 @@ except ImportError:  # Windows: solo para poder ejecutar las pruebas
     import types
     sys.modules['fcntl'] = types.SimpleNamespace(flock=lambda *a: None, LOCK_EX=2, LOCK_NB=4)
 import sync
-from test_extractor import SINTETICA
+from test_extractor import AGUA, SINTETICA
+
+CORRESPONSALES = {"Iberdrola": 99, "Octopus": 98, "Canal de Isabel II": 97}
 
 
 class Falsa:
@@ -20,11 +22,11 @@ class Falsa:
 
     def por_nombre(self, recurso, nombre, crear=None):
         if recurso == "correspondents":
-            return 99 if nombre == "Iberdrola" else 98
+            return CORRESPONSALES[nombre]
         return self.ids.setdefault((recurso, nombre), len(self.ids) + 1)
 
     def paginas(self, ruta):
-        corr = 99 if "correspondent__id=99" in ruta else 98
+        corr = int(ruta.split("correspondent__id=")[1].split("&")[0])
         yield from [d for d in self.docs.values() if d["correspondent"] == corr]
 
     def pedir(self, metodo, ruta, cuerpo=None):
@@ -35,8 +37,8 @@ class Falsa:
         return {}
 
 
-def doc(i, texto):
-    return {"id": i, "correspondent": 99, "content": texto, "tags": [], "custom_fields": [], "added": "2026-12-01T10:00:00Z"}
+def doc(i, texto, corr=99):
+    return {"id": i, "correspondent": corr, "content": texto, "tags": [], "custom_fields": [], "added": "2026-12-01T10:00:00Z"}
 
 
 class T(unittest.TestCase):
@@ -121,6 +123,29 @@ class T(unittest.TestCase):
         self.assertEqual(codigo, 1)
         av.assert_called_once()
         self.assertIn("sin procesar", av.call_args[0][0])
+
+    def test_agua_escribe_sus_campos_y_no_toca_la_luz_ya_procesada(self):
+        api, _, _, _ = self.ejecutar([doc(1, SINTETICA)])
+        api.docs[7] = doc(7, AGUA, 97)
+        api2, av, codigo, _ = self.reejecutar(api)
+        self.assertEqual(codigo, 0)
+        self.assertEqual(len(api2.parches), 1)
+        nombres = {i: n for (r, n), i in api2.ids.items() if r == "custom_fields"}
+        escritos = {nombres[c["field"]]: c["value"] for c in api2.docs[7]["custom_fields"]}
+        self.assertEqual(escritos["Consumo de agua (m³)"], 20.0)
+        self.assertEqual(escritos["Cuota de servicio fija"], "EUR8.00")
+        self.assertNotIn("Energía", escritos)
+        av.assert_not_called()
+
+    def test_dry_run_sin_los_campos_creados(self):
+        class SinCampos(Falsa):
+            def por_nombre(self, recurso, nombre, crear=None):
+                if recurso == "custom_fields" and "agua" in nombre:
+                    return None
+                return super().por_nombre(recurso, nombre, crear)
+        with mock.patch.object(sys.modules[__name__], "Falsa", SinCampos):
+            api, _, codigo, _ = self.ejecutar([doc(8, AGUA, 97)], "--dry-run")
+        self.assertEqual((codigo, api.parches), (0, []))
 
     def test_dry_run_no_escribe(self):
         api, av, _, _ = self.ejecutar([doc(3, SINTETICA)], "--dry-run")
