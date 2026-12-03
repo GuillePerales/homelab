@@ -4,5 +4,7 @@ Description=Aviso por ntfy de que facturas-sync ha fallado
 [Service]
 Type=oneshot
 EnvironmentFile=/etc/facturas-sync/facturas-sync.env
-# Sin valores ni texto de facturas: solo el nombre de la unidad
-ExecStart=/bin/sh -c 'curl -s -m 10 -H "Priority: 4" -H "Tags: rotating_light" -H "Title: Facturas de suministros" -d "facturas-sync fallido. Log: journalctl -u facturas-sync en docker-main." "$NTFY_URL" >/dev/null || true'
+StateDirectory=facturas-sync
+# Sin valores ni texto de facturas: solo el nombre de la unidad. Como mucho un aviso cada 6 horas:
+# el temporizador reintenta cada 5 minutos. La marca solo se pone si ntfy acepta el aviso
+ExecStart=/bin/sh -c 'find /var/lib/facturas-sync/aviso-fallo -mmin -360 2>/dev/null | grep -q . && exit 0; curl -fs -m 10 -H "Priority: 4" -H "Tags: rotating_light" -H "Title: Facturas de suministros" -d "facturas-sync fallido. Log: journalctl -u facturas-sync en docker-main." "$NTFY_URL" >/dev/null && touch /var/lib/facturas-sync/aviso-fallo || true'

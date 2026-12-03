@@ -89,6 +89,39 @@ class T(unittest.TestCase):
             sync.main()
         self.assertEqual(len(api2.parches), 1)  # el error del extractor no tumba la ejecución
 
+    def reejecutar(self, api, *args):
+        otra = Falsa(list(api.docs.values()))
+        otra.ids = api.ids
+        with mock.patch.object(sys.modules[__name__], "Falsa", lambda docs: otra):
+            return self.ejecutar([], *args)
+
+    def test_reprocesar_no_borra_lo_puesto_a_mano(self):
+        api, _, _, _ = self.ejecutar([doc(5, "texto corto")])
+        total = api.ids[("custom_fields", "Total")]
+        api.docs[5]["custom_fields"].append({"field": total, "value": "EUR53.45"})
+        api2, _, _, _ = self.reejecutar(api, "--reprocess-unrecognized")
+        self.assertIn({"field": total, "value": "EUR53.45"}, api2.docs[5]["custom_fields"])
+        # Cuando ya se reconoce, lo que el extractor no encuentra se conserva y el motivo se quita
+        api2.docs[5]["content"] = SINTETICA.replace("FECHA PREVISTA DE COBRO: 12/11/2026", "FECHA PREVISTA DE COBRO")
+        cobro = api2.ids[("custom_fields", "Fecha de cobro")]
+        api2.docs[5]["custom_fields"].append({"field": cobro, "value": "2026-11-12"})
+        api3, _, _, _ = self.reejecutar(api2, "--reprocess-unrecognized")
+        campos = {c["field"]: c["value"] for c in api3.docs[5]["custom_fields"]}
+        self.assertEqual(campos[cobro], "2026-11-12")
+        self.assertNotIn(api3.ids[("custom_fields", "Motivo no reconocida")], campos)
+
+    def test_error_persistente_avisa_del_documento(self):
+        class Rota(Falsa):
+            def pedir(self, metodo, ruta, cuerpo=None):
+                if metodo == "PATCH":
+                    raise sync.ErrorApi("PATCH: HTTP 400")
+                return {}
+        with mock.patch.object(sys.modules[__name__], "Falsa", Rota):
+            _, av, codigo, _ = self.ejecutar([doc(6, SINTETICA)])
+        self.assertEqual(codigo, 1)
+        av.assert_called_once()
+        self.assertIn("sin procesar", av.call_args[0][0])
+
     def test_dry_run_no_escribe(self):
         api, av, _, _ = self.ejecutar([doc(3, SINTETICA)], "--dry-run")
         self.assertEqual(api.parches, [])

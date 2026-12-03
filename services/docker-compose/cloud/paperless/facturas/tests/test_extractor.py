@@ -46,7 +46,7 @@ Potencia 10,00 €
 Punta 4,60 kW * 30 días 0,10 €/kW/día 5,00 €
 Valle 4,60 kW * 30 días 0,10 €/kW/día 5,00 €
 Energía Activa 20,00 €
-Punta 40,50 kWh 0,200 €/kWh 8,00 €
+Punta 40,00 kWh 0,200 €/kWh 8,00 €
 Llano 60,00 kWh 0,100 €/kWh 6,00 €
 Valle 100,00 kWh 0,060 €/kWh 6,00 €
 Otros conceptos 2,00 €
@@ -67,11 +67,27 @@ class Octopus(unittest.TestCase):
         self.assertEqual(r.campos["energia"], D("30.00"))
         self.assertEqual(r.campos["cargos"], D("2.80"))
         self.assertEqual(r.campos["potencia_punta"], D("4.60"))
-        self.assertEqual(r.campos["kwh_punta"], D("40.50"))
+        self.assertEqual(r.campos["kwh_punta"], D("40.00"))
         self.assertEqual(r.campos["emision"], date(2026, 10, 5))
         self.assertEqual(r.campos["precio_energia_llano"], D("0.100"))
         self.assertEqual(r.campos["precio_potencia_valle"], D("0.10"))
-        self.assertEqual(r.campos["precio_energia"], D("0.099751"))
+        self.assertEqual(r.campos["precio_energia"], D("0.100000"))
+
+    def test_kwh_con_miles(self):
+        t = OCTOPUS.replace("Punta 40,00 kWh 0,200 €/kWh 8,00", "Punta 1.040,00 kWh 0,200 €/kWh 208,00")
+        t = t.replace("Energía Activa 20,00", "Energía Activa 220,00").replace("Total factura 40,66", "Total factura 240,66")
+        r = extractor.extraer_octopus(t)
+        self.assertIsNone(r.motivo)
+        self.assertEqual(r.campos["kwh_punta"], D("1040.00"))
+        self.assertEqual(r.campos["precio_energia_punta"], D("0.200"))
+
+    def test_falta_un_tramo(self):
+        r = extractor.extraer_octopus(OCTOPUS.replace("Llano 60,00 kWh", "Llano kWh"))
+        self.assertEqual(r.motivo, "E07-consumo")
+
+    def test_tramos_no_suman_la_energia(self):
+        r = extractor.extraer_octopus(OCTOPUS.replace("Valle 100,00 kWh", "Valle 900,00 kWh"))
+        self.assertEqual(r.motivo, "E07-consumo")
 
     def test_suma_no_cuadra(self):
         r = extractor.extraer_octopus(OCTOPUS.replace("Total factura 40,66", "Total factura 50,00"))
@@ -124,8 +140,32 @@ class T(unittest.TestCase):
         self.assertEqual(r.motivo, "E05-fechas")
 
     def test_kwh_con_miles(self):
-        r = extractor.extraer(SINTETICA.replace("punta: 40 kWh", "punta: 1.250 kWh"))
+        t = SINTETICA.replace("punta: 40 kWh", "punta: 1.250 kWh")
+        t = t.replace("200 kWh x 0,100000 €/kWh 20,00", "1.410 kWh x 0,100000 €/kWh 141,00")
+        r = extractor.extraer(t)
         self.assertEqual(r.campos["kwh_punta"], D(1250))
+
+    def test_consumo_declarado_distinto_del_facturado(self):
+        r = extractor.extraer(SINTETICA.replace("valle 100 kWh", "valle 900 kWh"))
+        self.assertEqual(r.motivo, "E07-consumo")
+
+    def test_consumo_declarado_ilegible(self):
+        r = extractor.extraer(SINTETICA.replace("Sus consumos", "Tus consumos"))
+        self.assertEqual(r.motivo, "E07-consumo")
+
+    def test_sin_lineas_de_energia_legibles(self):
+        r = extractor.extraer(SINTETICA.replace("Energía consumida 200", "Energía usada 200"))
+        self.assertEqual(r.motivo, "E07-consumo")
+
+    def test_linea_de_energia_mal_multiplicada(self):
+        r = extractor.extraer(SINTETICA.replace("€/kWh 20,00", "€/kWh 25,00"))
+        self.assertEqual(r.motivo, "E07-consumo")
+
+    def test_factura_sin_consumo(self):
+        t = SINTETICA.replace("Sus consumos", "Sin datos").replace("Energía consumida 200", "Sin energía 200")
+        r = extractor.extraer(t)
+        self.assertIsNone(r.motivo)
+        self.assertNotIn("kwh_punta", r.campos)
 
     def test_fecha_imposible_no_revienta(self):
         r = extractor.extraer(SINTETICA.replace("05 de noviembre", "31 de febrero"))
