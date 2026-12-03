@@ -45,7 +45,11 @@ fail() {
 }
 # Al salir con error, y no con «trap … ERR»: ese no se hereda dentro de las funciones y un
 # fallo del forget del domingo o de la segunda subida se quedaba sin aviso.
-trap 'salida=$?; [ "$salida" -eq 0 ] || fail' EXIT
+al_salir() {
+  local salida=$?
+  [ "$salida" -eq 0 ] || fail
+}
+trap al_salir EXIT
 
 # Vigilante de temperatura: uno de los SSD de vault va en una bahía con poco aire y llegó
 # a 67 °C con la primera copia. Si alguno pasa de TEMP_PAUSE, el proceso se congela
