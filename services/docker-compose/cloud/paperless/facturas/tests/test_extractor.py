@@ -239,5 +239,58 @@ class Agua(unittest.TestCase):
         self.assertEqual(self.motivo("990 m³ ", ""), "E07-consumo")
 
 
+DIGI = f"""
+FACTURA Número: ABCD0000000001
+Periodo de consumo 01/07/2026 - 31/07/2026
+Fecha de emisión 07/08/2026
+Fecha de vencimiento 14/08/2026
+Total a pagar (Impuestos incluidos): 18,15€
+PRODUCTO O SERVICIO IMPORTE (I. I.)
+__________________________________________
+EN CASA Fibra Simple 1Gb 20,00 €
+__________________________________________
+Descuento DIGI&TU -1,85 €
+__________________________________________
+TOTAL FACTURA (I. I.) 18,15 €
+IMPORTE (base imponible) 15,00 €
+IMPUESTOS (21.00% IVA) 3,15 €
+__________________________________________
+FACTURA Número: ABCD0000000001
+Fibra Simple 1Gb (01 jul - 31 jul) 1 16,53 €
+TOTAL CUOTAS 16,53 €
+{RELLENO}
+"""
+
+
+class Digi(unittest.TestCase):
+    def motivo(self, viejo, nuevo):
+        self.assertIn(viejo, DIGI)
+        return extractor.extraer_digi(DIGI.replace(viejo, nuevo)).motivo
+
+    def test_con_descuento(self):
+        r = extractor.extraer_digi(DIGI)
+        self.assertIsNone(r.motivo)
+        self.assertEqual(r.campos, {
+            "numero_factura": "ABCD0000000001", "inicio": date(2026, 7, 1), "fin": date(2026, 7, 31),
+            "emision": date(2026, 8, 7), "cobro": date(2026, 8, 14), "dias": 31,
+            "total": D("18.15"), "iva": D("3.15")})
+
+    def test_sin_descuento_ni_vencimiento(self):
+        t = DIGI.replace("Descuento DIGI&TU -1,85 €\n", "").replace("20,00 €", "18,15 €")
+        r = extractor.extraer_digi(t.replace("Fecha de vencimiento 14/08/2026", ""))
+        self.assertIsNone(r.motivo)
+        self.assertNotIn("cobro", r.campos)
+
+    def test_motivos(self):
+        self.assertEqual(extractor.extraer_digi("corto").motivo, "E01-sin-texto")
+        self.assertEqual(self.motivo("TOTAL FACTURA (", "SUMA ("), "E02-falta-campo")
+        self.assertEqual(self.motivo("EN CASA Fibra Simple 1Gb 20,00 €", ""), "E02-falta-campo")
+        self.assertEqual(self.motivo("Descuento DIGI&TU", "Recargo"), "E04-linea-desconocida")
+        self.assertEqual(self.motivo("20,00 €", "21,00 €"), "E03-suma")
+        self.assertEqual(self.motivo("15,00 €", "14,00 €"), "E03-suma")
+        self.assertEqual(self.motivo("07/08/2026", "07/07/2026"), "E05-fechas")
+        self.assertEqual(self.motivo("14/08/2026", "01/08/2026"), "E05-fechas")
+
+
 if __name__ == "__main__":
     unittest.main()

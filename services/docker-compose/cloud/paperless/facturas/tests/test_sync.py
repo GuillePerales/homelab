@@ -11,7 +11,7 @@ except ImportError:  # Windows: solo para poder ejecutar las pruebas
 import sync
 from test_extractor import AGUA, SINTETICA
 
-CORRESPONSALES = {"Iberdrola": 99, "Octopus": 98, "Canal de Isabel II": 97}
+CORRESPONSALES = {"Iberdrola": 99, "Octopus": 98, "Canal de Isabel II": 97, "Digi": 96}
 
 
 class Falsa:
