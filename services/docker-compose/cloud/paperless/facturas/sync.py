@@ -65,6 +65,12 @@ CAMPOS = {
     "importe_consumo": ("Importe del consumo de agua", "monetary"),
     "cuota_fija": ("Cuota de servicio fija", "monetary"),
     "cuotas_suplementarias": ("Cuotas suplementarias", "monetary"),
+    "agua_caliente_m3": ("Agua caliente (m³)", "float"),
+    "importe_agua_caliente": ("Importe del agua caliente", "monetary"),
+    "calefaccion_kwh": ("Calefacción (kWh)", "float"),
+    "importe_calefaccion": ("Importe de la calefacción", "monetary"),
+    "refrigeracion_kwh": ("Refrigeración (kWh)", "float"),
+    "importe_refrigeracion": ("Importe de la refrigeración", "monetary"),
 }
 EXTRA = {C_VERSION: "integer", C_MOTIVO: "string"}
 

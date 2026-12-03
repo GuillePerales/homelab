@@ -1,4 +1,4 @@
-"""Extractor de facturas de suministros (luz, agua e internet) a partir del texto que guarda Paperless-ngx.
+"""Extractor de facturas de suministros (luz, agua, calefacción e internet) a partir del texto que guarda Paperless-ngx.
 
 Función pura y solo librería estándar. `extraer(texto)` devuelve un `Resultado`:
 con `campos` si todas las comprobaciones pasan, o con `motivo` (un código corto, sin
@@ -416,6 +416,94 @@ def _linea_dinero(texto: str, etiqueta: str):
     return _dinero(m.group(1)) if m else None
 
 
+# NESS: los totales usan coma o punto decimal según la factura
+NUM_NESS = r"-?\d+[.,]\d{2}"
+IVA_NESS = r"-?\d+(?:[.,]\d+)?"  # en algunas facturas el IVA sale sin redondear o con un decimal
+# base, IVA y total (el pie puede llevar delante texto de otra columna)
+TOTALES_NESS = (r"(?:Base imponible|Importe base)", r"\bIVA[ \t]+\d+[ \t]*%", r"(?<![^\W\d_])Total")
+# sección de la factura -> (consumo, importe)
+SECCIONES_NESS = {
+    "TERMINO FIJO": (None, "cuota_fija"),
+    "AGUA CALIENTE": ("agua_caliente_m3", "importe_agua_caliente"),
+    "CALEFACCION": ("calefaccion_kwh", "importe_calefaccion"),
+    "REFRIGERACION": ("refrigeracion_kwh", "importe_refrigeracion"),
+}
+
+
+def _decimal(s: str) -> Decimal:
+    return Decimal(s.replace(",", "."))
+
+
+def _detalle_ness(texto: str):
+    """(importes y consumos, periodos del término fijo, motivo). Cada línea con importe se
+    clasifica por su comienzo y la sección en la que está; cada «Subtotal» tiene que sumar las
+    líneas desde el anterior. Las regularizaciones y el alta van a «servicios», estén donde estén."""
+    datos = {clave: Decimal(0) for par in SECCIONES_NESS.values() for clave in par if clave}
+    datos["servicios"] = Decimal(0)
+    periodos, seccion, pendientes, subtotales = [], None, [], 0
+    for linea in texto.splitlines():
+        linea = linea.strip()
+        titulo = linea.upper().replace("É", "E").replace("Ó", "O")
+        if titulo in SECCIONES_NESS:
+            seccion = titulo
+            continue
+        m = re.search(rf"({NUM_NESS})[ \t]*€$", linea)
+        if not m or seccion is None or any(re.search(rf"{t}[ \t]+{IVA_NESS}", linea, re.I) for t in TOTALES_NESS):
+            continue
+        importe = _decimal(m.group(1))
+        if re.match(r"Subtotal\b", linea, re.I):
+            if abs(sum(pendientes, Decimal(0)) - importe) > TOLERANCIA:
+                return None, None, "E03-suma"
+            pendientes, subtotales = [], subtotales + 1
+            continue
+        consumo, destino = SECCIONES_NESS[seccion]
+        fijo = re.match(rf"Fecha\b[^:\d]*:[ \t]*{FECHA}[ \t]*-[ \t]*Fecha\b[^:\d]*:[ \t]*{FECHA}[ \t]+"
+                        r"(\d+(?:[.,]\d+)?)[ \t]*d[ií]as\b", linea, re.I)
+        lectura = re.match(rf"Lectura anterior:.*?Fecha:[ \t]*{FECHA}[ \t]+(\d+(?:[.,]\d+)?)[ \t]", linea, re.I)
+        if re.match(r"(?:Regularizaci[oó]n|Alta del servicio)\b", linea, re.I):
+            destino = "servicios"
+        elif fijo and consumo is None:
+            periodos.append((_fecha(*fijo.groups()[:3]), _fecha(*fijo.groups()[3:6]), _decimal(fijo.group(7))))
+        elif lectura and consumo:
+            datos[consumo] += _decimal(lectura.group(4))
+        else:
+            return None, None, "E04-linea-desconocida"
+        datos[destino] += importe
+        pendientes.append(importe)
+    if pendientes or subtotales < len(SECCIONES_NESS):
+        return None, None, "E02-falta-campo"
+    return datos, periodos, None
+
+
+def extraer_ness(texto: str) -> Resultado:
+    """NESS (agua caliente, calefacción y refrigeración de la aerotermia central, mensual).
+    Los consumos suman todas las líneas de lectura de su sección."""
+    if len(re.findall(r"[^\W\d_]", texto)) < MIN_LETRAS:
+        return Resultado(motivo="E01-sin-texto")
+    n = re.search(r"Factura n[º°o.]+[ \t]*([A-Z0-9][A-Z0-9/-]{4,29})", texto, re.I)
+    f = re.search(rf"Fecha de factura:[^\n]*\n\s*{FECHA}[ \t]+{FECHA}", texto, re.I)
+    emision, cobro = (_fecha(*f.groups()[:3]), _fecha(*f.groups()[3:])) if f else (None, None)
+    base, iva, total = (re.search(rf"{t}[ \t]+({valor})(?![.,]?\d)", texto, re.I)
+                        for t, valor in zip(TOTALES_NESS, (NUM_NESS, IVA_NESS, NUM_NESS)))
+    datos, periodos, motivo = _detalle_ness(texto)
+    if motivo:
+        return Resultado(motivo=motivo)
+    if None in (n, emision, base, iva, total) or not periodos or any(None in p for p in periodos):
+        return Resultado(motivo="E02-falta-campo")
+    base, iva, total = (_decimal(m.group(1)).quantize(Decimal("0.01")) for m in (base, iva, total))
+    suma = sum((datos[k] for k in datos if k == "servicios" or k == "cuota_fija" or k.startswith("importe_")),
+               Decimal(0))
+    if abs(suma - base) > TOLERANCIA or abs(base + iva - total) > TOLERANCIA:
+        return Resultado(motivo="E03-suma")
+    inicio, fin = min(p[0] for p in periodos), max(p[1] for p in periodos)
+    dias = (fin - inicio).days  # cada periodo empieza el día en que acaba el anterior
+    if not (inicio < fin) or emision < fin or cobro < emision or abs(dias - sum(p[2] for p in periodos)) > 1:
+        return Resultado(motivo="E05-fechas")
+    return Resultado(campos={"numero_factura": n.group(1), "inicio": inicio, "fin": fin, "dias": dias,
+                             "emision": emision, "cobro": cobro, "total": total, "iva": iva, **datos})
+
+
 # corresponsal de Paperless-ngx -> lector
 LECTORES = {"Iberdrola": extraer, "Octopus": extraer_octopus, "Canal de Isabel II": extraer_agua,
-            "Digi": extraer_digi}
+            "Digi": extraer_digi,
+            "NESS": extraer_ness}
