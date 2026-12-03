@@ -267,6 +267,7 @@ Still planned, outside Phase 8:
 | app-paperless-01 | Paperless-ngx | docker-main | Docker macvlan | ✅ Personal document management with OCR and full-text search; web on the internal network only, with 2FA; documents on the NAS (`documents/paperless`, NFS bind), database on the CT disk; nightly export before the offsite backup (systemd timer); electricity and water bill data (amounts, consumption, unit prices) extracted into custom fields by a small stdlib script (systemd timer, no LLM) |
 | app-agenda-01 | Agenda | docker-main | Docker macvlan | ✅ Small custom API to create iCloud calendar events (CalDAV) from Obsidian and the terminal |
 | app-salud-01 | Salud | docker-main | Docker macvlan | ✅ Small custom API that pulls daily Garmin metrics (Garmin Connect Personal API) into SQLite for an Obsidian health dashboard, with rule-based signals against a personal baseline and a monthly PDF report |
+| app-finextract-01 | Finextract | docker-main | Docker macvlan | ✅ Custom tool that imports bank statements (Excel/CSV left in a NAS folder) into SQLite, suggests categories and reconciles between accounts; web on the internal network only, behind a single password; image built on the host from a private repo, database on the CT disk; systemd timers import new statements and send a monthly reminder through ntfy |
 
 ### 4.6 Media (VLAN 30 — SRV)
 
@@ -335,7 +336,7 @@ Still planned, outside Phase 8:
 - `ai-openclaw-01` (LXC, 4GB) — AI agent *(Phase 9)*
 
 **pve-main (16GB)**
-- `docker-main` (LXC, 4GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Agenda, Salud, Beszel, Speedtest Tracker
+- `docker-main` (LXC, 4GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Agenda, Salud, Finextract, Beszel, Speedtest Tracker
 - `k3s-01` (VM, 4GB, can be powered off) ✅ — single-node K3s: ArgoCD, Vault, cert-manager, Trivy Operator, homelab-check
 
 **pve-aux (10GB)**

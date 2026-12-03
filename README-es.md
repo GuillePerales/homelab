@@ -267,6 +267,7 @@ Todavía planificado, fuera de la fase 8:
 | app-paperless-01 | Paperless-ngx | docker-main | Docker macvlan | ✅ Gestión documental con OCR y búsqueda en el texto; web solo en la red interna y con doble factor; documentos en el NAS (`documents/paperless`, bind NFS), base de datos en el disco del CT; exportación nocturna antes de la copia externa (timer de systemd); los datos de las facturas de luz y agua (importes, consumo, precios unitarios) se extraen a campos personalizados con un script pequeño sin dependencias (timer de systemd, sin LLM) |
 | app-agenda-01 | Agenda | docker-main | Docker macvlan | ✅ API propia para crear citas en el calendario de iCloud (CalDAV) desde Obsidian y la terminal |
 | app-salud-01 | Salud | docker-main | Docker macvlan | ✅ API propia que descarga a diario las métricas del Garmin (API personal de Garmin Connect) a SQLite para un panel de salud en Obsidian, con señales por reglas frente a la línea base propia y un informe mensual en PDF |
+| app-finextract-01 | Finextract | docker-main | Docker macvlan | ✅ Herramienta propia que importa extractos bancarios (Excel/CSV que se dejan en una carpeta del NAS) a SQLite, sugiere categorías y concilia entre cuentas; web solo en la red interna y con una contraseña única; imagen construida en el host desde un repo privado, base de datos en el disco del CT; timers de systemd que importan los extractos nuevos y mandan un recordatorio mensual por ntfy |
 
 ### 4.6 Multimedia (VLAN 30 — SRV)
 
@@ -335,7 +336,7 @@ Todavía planificado, fuera de la fase 8:
 - `ai-openclaw-01` (LXC, 4GB) — Agente IA *(Phase 9)*
 
 **pve-main (16GB)**
-- `docker-main` (LXC, 4GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Agenda, Salud, Beszel, Speedtest Tracker
+- `docker-main` (LXC, 4GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Agenda, Salud, Finextract, Beszel, Speedtest Tracker
 - `k3s-01` (VM, 4GB, apagable) ✅ — K3s de un nodo: ArgoCD, Vault, cert-manager, Trivy Operator, homelab-check
 
 **pve-aux (10GB)**
