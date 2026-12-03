@@ -1,5 +1,5 @@
 [Unit]
-Description=Datos de las facturas de luz de Iberdrola en Paperless-ngx
+Description=Datos de las facturas de luz en Paperless-ngx
 Wants=docker.service network-online.target
 After=docker.service network-online.target
 OnFailure=facturas-sync-fallo.service
