@@ -1,0 +1,10 @@
+[Unit]
+Description=Datos de las facturas de luz cada 5 minutos (máximo aceptado: 30 minutos)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=false
+
+[Install]
+WantedBy=timers.target
