@@ -43,7 +43,13 @@ fail() {
   notify 4 rotating_light "Backup externo fallido" \
     "La copia a Proton Drive ha fallado en el paso «${STEP:-?}». Log: $LOG en nas-01."
 }
-trap fail ERR
+# Al salir con error, y no con «trap … ERR»: ese no se hereda dentro de las funciones y un
+# fallo del forget del domingo o de la segunda subida se quedaba sin aviso.
+al_salir() {
+  local salida=$?
+  [ "$salida" -eq 0 ] || fail
+}
+trap al_salir EXIT
 
 # Vigilante de temperatura: uno de los SSD de vault va en una bahía con poco aire y llegó
 # a 67 °C con la primera copia. Si alguno pasa de TEMP_PAUSE, el proceso se congela
@@ -121,7 +127,12 @@ with_stall_guard() {  # with_stall_guard <comando de rclone…> (se le añade --
 
 # Una sola ejecución a la vez: la primera subida dura horas
 exec 9>/run/backup-offsite.lock
-flock -n 9 || { echo "$(date -Is) ya hay una copia en marcha" >>"$LOG"; exit 0; }
+if ! flock -n 9; then
+  echo "$(date -Is) ya hay una copia en marcha" >>"$LOG"
+  notify 3 warning "Backup externo saltado" \
+    "La copia anterior sigue en marcha y la de ahora no se ejecuta. Log: $LOG en nas-01."
+  exit 0
+fi
 
 exec >>"$LOG" 2>&1
 echo "=== $(date -Is) inicio ($(rclone version 2>/dev/null | head -1))"
@@ -147,7 +158,7 @@ if [ "$rc" = 3 ]; then
   incompleto=1
   echo "$(date -Is) restic: snapshot guardado con ficheros sin leer (código 3); se sigue"
 elif [ "$rc" != 0 ]; then
-  false   # dispara el trap ERR con STEP="restic backup"
+  false   # sale con error y avisa con STEP="restic backup"
 fi
 
 STEP="restic forget"
