@@ -95,6 +95,8 @@ services:
       - OMP_THREAD_LIMIT=1
       # La carpeta de entrada está en NFS: sin sondeo no se detectan los ficheros nuevos
       - PAPERLESS_CONSUMER_POLLING_INTERVAL=${CONSUMER_POLLING:-10}
+      # Un fichero idéntico a uno ya guardado (también en la papelera) se rechaza y se borra de la carpeta de entrada
+      - PAPERLESS_CONSUMER_DELETE_DUPLICATES=true
       - USERMAP_UID=${PUID:-3000}
       - USERMAP_GID=${PGID:-3000}
     volumes:
