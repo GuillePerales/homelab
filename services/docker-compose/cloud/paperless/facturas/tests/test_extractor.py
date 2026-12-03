@@ -215,6 +215,15 @@ class Agua(unittest.TestCase):
         self.assertNotIn("cuotas_suplementarias", r.campos)
         self.assertNotIn("cobro", r.campos)
 
+    def test_primera_tras_el_alta(self):
+        lecturas = "990 m³ 1.010 m³ 20 m³"
+        r = extractor.extraer_agua(AGUA.replace(lecturas, "0 m³ 7 m³ 0 m³"))
+        self.assertIsNone(r.motivo)
+        self.assertEqual(r.campos["consumo_m3"], D("0"))
+        # Solo con lectura anterior y consumo a cero
+        self.assertEqual(self.motivo(lecturas, "0 m³ 7 m³ 3 m³"), "E07-consumo")
+        self.assertEqual(self.motivo(lecturas, "2 m³ 7 m³ 0 m³"), "E07-consumo")
+
     def test_motivos(self):
         self.assertEqual(extractor.extraer_agua("corto").motivo, "E01-sin-texto")
         self.assertEqual(self.motivo("Importe IVA", "Cuantía IVA"), "E04-linea-desconocida")
