@@ -98,6 +98,37 @@ def _consumos(texto: str):
     return tuple(_numero(x) for x in m.groups()) if m else (None, None, None)
 
 
+CANT = r"(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)"
+PRECIO = r"(\d+,\d+)"
+
+
+def _precio_medio(pares) -> Decimal | None:
+    """pares (cantidad, importe) -> importe total / cantidad total, con 6 decimales."""
+    cantidad = sum((c for c, _ in pares), Decimal(0))
+    if not cantidad:
+        return None
+    return (sum((i for _, i in pares), Decimal(0)) / cantidad).quantize(Decimal("0.000001"))
+
+
+def _precio_potencia(texto: str, tramo: str) -> Decimal | None:
+    """€/kW y día de un tramo en Iberdrola: «Punta 4,6 kW x 30 días x 0,1 €/kW día 13,80 €»."""
+    patron = (rf"{tramo}[ \t]+{CANT}[ \t]*kW[ \t]*x[ \t]*(\d+)[ \t]*d[ií]as[ \t]*x[ \t]*"
+              rf"{PRECIO}[ \t]*€/kW[ \t]*d[ií]a[ \t]+({NUM})[ \t]*€")
+    return _precio_medio([(_numero(m[1]) * int(m[2]), _dinero(m[4]))
+                          for m in re.finditer(patron, texto, re.I)])
+
+
+def _precio_energia(texto: str, consumo: Decimal | None) -> Decimal | None:
+    """Precio medio de las líneas «Energía consumida … N kWh x P €/kWh I €». Si sus kWh no
+    coinciden con el consumo declarado, no se da precio."""
+    patron = (rf"^[ \t]*Energ[ií]a consumida(?:[ \t]*\([^)\n]*\))?[ \t]+{CANT}[ \t]*kWh[ \t]*x[ \t]*"
+              rf"{PRECIO}[ \t]*€/kWh[ \t]+({NUM})[ \t]*€")
+    pares = [(_numero(m[1]), _dinero(m[3])) for m in re.finditer(patron, texto, re.I | re.M)]
+    if consumo is not None and abs(sum((c for c, _ in pares), Decimal(0)) - consumo) > 2:
+        return None
+    return _precio_medio(pares)
+
+
 # Etiquetas de importe conocidas del resumen. Una línea con importe y una etiqueta que
 # no esté aquí hace la factura «no reconocida» aunque la suma cuadre.
 ETIQUETAS = {
@@ -155,6 +186,9 @@ def extraer(texto: str) -> Resultado:
         "servicios": servicios, "iva": iva,
         "potencia_punta": pp, "potencia_valle": pv,
         "kwh_punta": punta, "kwh_llano": llano, "kwh_valle": valle,
+        "precio_energia": _precio_energia(texto, None if punta is None else punta + llano + valle),
+        "precio_potencia_punta": _precio_potencia(texto, "Punta"),
+        "precio_potencia_valle": _precio_potencia(texto, "Valle"),
     }
     return Resultado(campos={k: v for k, v in campos.items() if v is not None})
 
@@ -217,6 +251,15 @@ def extraer_octopus(texto: str) -> Resultado:
         "kwh_llano": _linea(texto, rf"Llano[ \t]+{kwh}kWh"),
         "kwh_valle": _linea(texto, rf"Valle[ \t]+{kwh}kWh"),
     }
+    consumos = [campos[f"kwh_{t}"] for t in ("punta", "llano", "valle")]
+    if None not in consumos and sum(consumos):
+        campos["precio_energia"] = (activa / sum(consumos)).quantize(Decimal("0.000001"))
+    for t in ("punta", "llano", "valle"):
+        campos[f"precio_energia_{t}"] = _linea(
+            texto, rf"{t}[ \t]+\d+(?:,\d+)?[ \t]*kWh[ \t]+{PRECIO}[ \t]*€/kWh")
+    for t in ("punta", "valle"):
+        campos[f"precio_potencia_{t}"] = _linea(
+            texto, rf"{t}[ \t]+\d+(?:,\d+)?[ \t]*kW[ \t]*\*[ \t]*\d+[ \t]*d[ií]as[ \t]+{PRECIO}[ \t]*€/")
     return Resultado(campos={k: v for k, v in campos.items() if v is not None})
 
 

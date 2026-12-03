@@ -22,6 +22,9 @@ IVA.................................... 9,45 €
 TOTAL 53,45 €
 FECHA PREVISTA DE COBRO: 12/11/2026
 ENERGÍA
+Potencia facturada Punta 4,6 kW x 30 días x 0,100000 €/kW día 13,80 €
+Valle 4,6 kW x 30 días x 0,050000 €/kW día 6,90 €
+Energía consumida 200 kWh x 0,100000 €/kWh 20,00 €
 TOTAL ENERGÍA 41,00 €
 SERVICIOS Y OTROS CONCEPTOS
 TOTAL SERVICIOS Y OTROS CONCEPTOS 3,00 €
@@ -66,6 +69,9 @@ class Octopus(unittest.TestCase):
         self.assertEqual(r.campos["potencia_punta"], D("4.60"))
         self.assertEqual(r.campos["kwh_punta"], D("40.50"))
         self.assertEqual(r.campos["emision"], date(2026, 10, 5))
+        self.assertEqual(r.campos["precio_energia_llano"], D("0.100"))
+        self.assertEqual(r.campos["precio_potencia_valle"], D("0.10"))
+        self.assertEqual(r.campos["precio_energia"], D("0.099751"))
 
     def test_suma_no_cuadra(self):
         r = extractor.extraer_octopus(OCTOPUS.replace("Total factura 40,66", "Total factura 50,00"))
@@ -80,6 +86,12 @@ class T(unittest.TestCase):
         self.assertEqual(r.campos["energia"], D("36.00"))
         self.assertEqual(r.campos["inicio"], date(2026, 10, 1))
         self.assertEqual(r.campos["kwh_valle"], D(100))
+
+    def test_precios(self):
+        c = extractor.extraer(SINTETICA).campos
+        self.assertEqual(c["precio_energia"], D("0.100000"))
+        self.assertEqual(c["precio_potencia_punta"], D("0.100000"))
+        self.assertEqual(c["precio_potencia_valle"], D("0.050000"))
 
     def test_sin_texto(self):
         self.assertEqual(extractor.extraer("poco").motivo, "E01-sin-texto")

@@ -55,6 +55,12 @@ CAMPOS = {
     "kwh_punta": ("kWh punta", "float"),
     "kwh_llano": ("kWh llano", "float"),
     "kwh_valle": ("kWh valle", "float"),
+    "precio_energia": ("Precio medio energía (€/kWh)", "float"),
+    "precio_energia_punta": ("Precio energía punta (€/kWh)", "float"),
+    "precio_energia_llano": ("Precio energía llano (€/kWh)", "float"),
+    "precio_energia_valle": ("Precio energía valle (€/kWh)", "float"),
+    "precio_potencia_punta": ("Precio potencia punta (€/kW día)", "float"),
+    "precio_potencia_valle": ("Precio potencia valle (€/kW día)", "float"),
 }
 EXTRA = {C_VERSION: "integer", C_MOTIVO: "string"}
 
