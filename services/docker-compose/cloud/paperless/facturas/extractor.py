@@ -1,4 +1,4 @@
-"""Extractor de facturas de suministros (luz y agua) a partir del texto que guarda Paperless-ngx.
+"""Extractor de facturas de suministros (luz, agua e internet) a partir del texto que guarda Paperless-ngx.
 
 Función pura y solo librería estándar. `extraer(texto)` devuelve un `Resultado`:
 con `campos` si todas las comprobaciones pasan, o con `motivo` (un código corto, sin
@@ -369,5 +369,53 @@ def extraer_agua(texto: str) -> Resultado:
     return Resultado(campos={k: v for k, v in campos.items() if v is not None})
 
 
+def extraer_digi(texto: str) -> Resultado:
+    """Digi (fibra, mensual). El resumen de la primera página lleva los importes con impuestos:
+    cuota de fibra, descuento si lo hay y total. El periodo incluye sus dos extremos."""
+    if len(re.findall(r"[^\W\d_]", texto)) < MIN_LETRAS:
+        return Resultado(motivo="E01-sin-texto")
+    n = re.search(r"FACTURA N[uú]mero:[ \t]*([A-Z0-9]{8,20})\b", texto, re.I)
+    numero = n.group(1) if n else None
+    p = re.search(rf"Periodo de consumo\s+{FECHA}[ \t]*-[ \t]*{FECHA}", texto, re.I)
+    inicio, fin = (_fecha(*p.groups()[:3]), _fecha(*p.groups()[3:])) if p else (None, None)
+    emision = _fecha_tras(texto, r"Fecha de emisi[oó]n")
+    cobro = _fecha_tras(texto, r"Fecha de vencimiento")
+    bloque = re.search(r"SERVICIO[ \t]+IMPORTE[^\n]*\n(.*?)^[ \t]*TOTAL FACTURA[^\n€]*?(" + NUM + r")[ \t]*€",
+                       texto, re.I | re.M | re.S)
+    base = _linea_dinero(texto, r"IMPORTE \(base imponible\)")
+    iva = _linea_dinero(texto, r"IMPUESTOS \([^)\n]*IVA\)")
+    if None in (numero, inicio, fin, emision, base, iva) or not bloque:
+        return Resultado(motivo="E02-falta-campo")
+    total = _dinero(bloque.group(2))
+    cuotas, descuentos, desconocida = [], Decimal(0), False
+    for linea in bloque.group(1).splitlines():
+        m = re.search(rf"({NUM})[ \t]*€", linea)
+        if not m:
+            continue
+        if re.match(r"[ \t]*Descuento\b", linea, re.I):
+            descuentos -= abs(_dinero(m.group(1)))  # el descuento resta aunque se imprima sin signo
+        elif re.search(r"\bFibra\b", linea, re.I):
+            cuotas.append(_dinero(m.group(1)))
+        else:
+            desconocida = True
+    if desconocida:
+        return Resultado(motivo="E04-linea-desconocida")
+    if not cuotas:
+        return Resultado(motivo="E02-falta-campo")
+    if abs(sum(cuotas, descuentos) - total) > TOLERANCIA or abs(base + iva - total) > TOLERANCIA:
+        return Resultado(motivo="E03-suma")
+    if not (inicio < fin) or emision < fin or (cobro is not None and cobro < emision):
+        return Resultado(motivo="E05-fechas")
+    campos = {"numero_factura": numero, "inicio": inicio, "fin": fin, "emision": emision, "cobro": cobro,
+              "dias": (fin - inicio).days + 1, "total": total, "iva": iva}
+    return Resultado(campos={k: v for k, v in campos.items() if v is not None})
+
+
+def _linea_dinero(texto: str, etiqueta: str):
+    m = re.search(rf"^[ \t]*{etiqueta}[ \t]*({NUM})[ \t]*€", texto, re.I | re.M)
+    return _dinero(m.group(1)) if m else None
+
+
 # corresponsal de Paperless-ngx -> lector
-LECTORES = {"Iberdrola": extraer, "Octopus": extraer_octopus, "Canal de Isabel II": extraer_agua}
+LECTORES = {"Iberdrola": extraer, "Octopus": extraer_octopus, "Canal de Isabel II": extraer_agua,
+            "Digi": extraer_digi}
