@@ -359,7 +359,10 @@ def extraer_agua(texto: str) -> Resultado:
     if not (inicio < fin) or emision < fin or (cobro is not None and cobro < emision):
         return Resultado(motivo="E05-fechas")
     m3 = [_numero(x) for x in re.findall(rf"(?<![\d.,])({MILES})[ \t]*m[³3]?(?![^\W\d_])", lecturas)]
-    if len(m3) != 3 or m3[1] - m3[0] != m3[2]:  # lectura anterior, actual y consumo
+    if len(m3) != 3:  # lectura anterior, actual y consumo
+        return Resultado(motivo="E07-consumo")
+    primera = m3[0] == 0 and m3[2] == 0  # primera tras el alta: el contador ya marcaba y no se cobra
+    if m3[1] - m3[0] != m3[2] and not primera:
         return Resultado(motivo="E07-consumo")
     campos = {"numero_factura": numero, "inicio": inicio, "fin": fin, "emision": emision, "cobro": cobro,
               "dias": (fin - inicio).days, "consumo_m3": m3[2], **importes}
