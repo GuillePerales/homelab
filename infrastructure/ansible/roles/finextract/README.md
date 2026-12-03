@@ -7,6 +7,10 @@ Timers de systemd en docker-main que lanzan las tareas de Finextract del compose
   `importados/` o `fallidos/`, audita la base y avisa por ntfy con cifras. Sin nada nuevo no hace ni avisa nada.
   Antes comprueba el fichero centinela `.nas-montado`: si el NFS no está montado, no hace nada.
 - **`finextract-recordar`** (día 28 de cada mes): recordatorio de descargar los extractos.
+- **`finextract-precios`** (cada día a las 19:00, `finextract_precios_on_calendar`): pide a una fuente pública el
+  último precio de cada activo de las operaciones y lo guarda con su fecha. Solo salen a Internet los identificadores
+  de los activos, nunca importes. Si algún activo falla conserva su último precio, avisa por ntfy solo con cifras y
+  la unidad queda como fallida en systemd. No monta la carpeta de extractos ni depende del NFS.
 
 La web no es de este rol: la despliega el compose. Las tareas van en el perfil `tareas` y sin IP propia para
 que, si el NAS se cuelga, la web siga en pie. La contraseña, el tema de ntfy y la cuenta de los csv están en el

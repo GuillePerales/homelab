@@ -1,5 +1,5 @@
 ---
-# finextract en docker-main: timers que lanzan las tareas `vigilar` y `recordar` del compose
+# finextract en docker-main: timers que lanzan las tareas `vigilar`, `recordar` y `precios` del compose
 # (services/docker-compose/cloud/finextract, perfil `tareas`). El servicio de la web lo despliega el compose.
 
 # Datos del servicio en el host; el compose y su .env real están en <dir>/compose
@@ -13,3 +13,5 @@ finextract_extractos: /mnt/nas/finextract-extractos
 finextract_vigilar_on_calendar: "*:0/15"
 # Día 28: existe en todos los meses y deja unos días para descargar los extractos
 finextract_recordar_on_calendar: "*-*-28 09:00:00"
+# Cada día a las 19:00: los fondos publican su valor liquidativo una vez al día, ya cerrado el mercado
+finextract_precios_on_calendar: "*-*-* 19:00:00"

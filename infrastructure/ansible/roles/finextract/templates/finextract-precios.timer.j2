@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Finextract: actualiza los precios cada día
+
+[Timer]
+OnCalendar={{ finextract_precios_on_calendar }}
+# Si docker-main estaba apagado, corre al arrancar
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
