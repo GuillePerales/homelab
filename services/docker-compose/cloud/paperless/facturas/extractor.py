@@ -32,22 +32,32 @@ def _numero(s: str) -> Decimal:
     return Decimal(s.replace(".", "").replace(",", ".")) if "," in s else Decimal(s.replace(".", ""))
 
 
-def _fecha(d: str, m: str, a: str) -> date | None:
+def _fecha(d, m, a) -> date | None:
     try:
         return date(int(a), int(m), int(d))
     except ValueError:
         return None
 
 
-def _linea_importe(texto: str, etiqueta: str) -> list[Decimal]:
-    """Importes de las líneas `etiqueta ..... 12,34 €` (puntos de relleno opcionales)."""
-    patron = re.compile(
-        rf"^[ \t]*(?:{etiqueta})[^\n]*?[ .\t]({NUM})[ \t]*€?[ \t]*$", re.I | re.M)
-    return [_dinero(m.group(1)) for m in patron.finditer(texto)]
+MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre").split()
 
 
-def _una(texto: str, etiqueta: str):
-    v = _linea_importe(texto, etiqueta)
+def _resumen(texto: str) -> str:
+    """Bloque del resumen: desde «ENERGÍA.....» hasta la fecha prevista de cobro.
+    El detalle posterior repite las mismas etiquetas y no se debe sumar."""
+    m = re.search(r"^[ \t]*ENERG[IÍ]A[ \t]*\.{3,}", texto, re.I | re.M)
+    if not m:
+        return ""
+    resto = texto[m.start():]
+    f = re.search(r"FECHA PREVISTA DE COBRO", resto, re.I)
+    return resto[:f.start()] if f else resto[:1500]
+
+
+def _una(resumen: str, etiqueta: str):
+    """Suma de los importes de las líneas `etiqueta ..... 12,34 €` del resumen. Puede
+    haber texto de otra columna a continuación del importe."""
+    patron = re.compile(rf"^[ \t]*(?:{etiqueta})(?![^\W\d_])[^\n€]*?[ .\t]({NUM})[ \t]*€", re.I | re.M)
+    v = [_dinero(m.group(1)) for m in patron.finditer(resumen)]
     return sum(v, Decimal(0)) if v else None
 
 
@@ -56,23 +66,22 @@ def _fecha_tras(texto: str, etiqueta: str):
     return _fecha(*m.groups()) if m else None
 
 
-def _periodo(texto: str):
-    # La etiqueta y el periodo pueden ir en líneas distintas.
-    m = re.search(rf"PERIODO DE FACTURACI[OÓ]N\D{{0,60}}?{FECHA}\D{{1,20}}?{FECHA}", texto, re.I | re.S)
+def _periodo_y_numero(texto: str):
+    # Debajo de «PERIODO DE FACTURACIÓN: Nº FACTURA:» va una línea «dd/mm/aaaa - dd/mm/aaaa NÚMERO».
+    m = re.search(rf"^[ \t]*{FECHA}[ \t]*-[ \t]*{FECHA}[ \t]+([A-Z0-9]{{17}})\b", texto, re.I | re.M)
     if not m:
-        return None, None
+        return None, None, None
     g = m.groups()
-    return _fecha(*g[:3]), _fecha(*g[3:])
+    return _fecha(*g[:3]), _fecha(*g[3:6]), g[6]
 
 
-def _numero_factura(texto: str):
-    m = re.search(r"N[UÚ]MERO DE FACTURA\s*:?\s*([A-Z0-9]{17})\b", texto, re.I)
-    return m.group(1) if m else None
-
-
-def _dias(texto: str):
-    m = re.search(r"^[ 	]*D[IÍ]AS(?: FACTURADOS)?[ 	]*:?[ 	]*(\d{1,3})[ 	]*$", texto, re.I | re.M)
-    return int(m.group(1)) if m else None
+def _dias_y_emision(texto: str):
+    # Debajo de «DIAS FACTURADOS: FECHA DE EMISIÓN:» va «31 05 de noviembre de 2026».
+    m = re.search(r"D[IÍ]AS FACTURADOS:?\s*FECHA DE EMISI[OÓ]N:?\s*(\d{1,3})\s+(\d{1,2}) de ([a-z]+) de (\d{4})",
+                  texto, re.I)
+    if not m or m.group(3).lower() not in MESES:
+        return None, None
+    return int(m.group(1)), _fecha(m.group(2), MESES.index(m.group(3).lower()) + 1, m.group(4))
 
 
 def _potencias(texto: str):
@@ -97,44 +106,43 @@ ETIQUETAS = {
     "cargos": r"Cargos(?: normativos)?",
     "servicios": r"Servicios y otros conceptos",
     "iva": r"IVA(?: \d+ ?%)?|Impuesto sobre el valor a[ñn]adido",
-    "total": r"TOTAL(?: IMPORTE FACTURA)?",
+    "total": r"TOTAL",
     "potencia": r"Potencia(?: contratada)?",
     "impuesto_electrico": r"Impuesto (?:especial |sobre la )?electricidad",
     "alquiler": r"Alquiler de (?:equipos|contador)",
 }
 
 
-def _importe_desconocido(texto: str) -> bool:
+def _importe_desconocido(resumen: str) -> bool:
     conocidas = re.compile("^[ \t]*(?:" + "|".join(ETIQUETAS.values()) + ")", re.I)
-    linea = re.compile(rf"^[ \t]*([^\W\d_][^\n]*?)[ .\t]{{2,}}({NUM})[ \t]*€[ \t]*$", re.M)
-    return any(not conocidas.match(m.group(0)) for m in linea.finditer(texto))
+    linea = re.compile(rf"^[ \t]*[^\W\d_][^\n€]*?\.{{3,}}[ \t]*({NUM})[ \t]*€", re.M)
+    return any(not conocidas.match(m.group(0)) for m in linea.finditer(resumen))
 
 
 def extraer(texto: str) -> Resultado:
     if len(re.findall(r"[^\W\d_]", texto)) < MIN_LETRAS:
         return Resultado(motivo="E01-sin-texto")
-    inicio, fin = _periodo(texto)
-    numero = _numero_factura(texto)
-    emision = _fecha_tras(texto, r"FECHA DE EMISI[OÓ]N")
-    total = _una(texto, ETIQUETAS["total"])
+    resumen = _resumen(texto)
+    inicio, fin, numero = _periodo_y_numero(texto)
+    dias, emision = _dias_y_emision(texto)
+    total = _una(resumen, ETIQUETAS["total"])
     if None in (inicio, fin, numero, emision, total):
         return Resultado(motivo="E02-falta-campo")
     cobro = _fecha_tras(texto, r"FECHA PREVISTA DE COBRO")
-    energia = _una(texto, ETIQUETAS["energia"])
-    descuentos = _una(texto, ETIQUETAS["descuentos"]) or Decimal(0)
-    cargos = _una(texto, ETIQUETAS["cargos"])
-    servicios = _una(texto, ETIQUETAS["servicios"])
-    iva = _una(texto, ETIQUETAS["iva"])
-    if None in (energia, cargos, servicios, iva):
+    energia = _una(resumen, ETIQUETAS["energia"])
+    descuentos = _una(resumen, ETIQUETAS["descuentos"]) or Decimal(0)
+    cargos = _una(resumen, ETIQUETAS["cargos"])
+    servicios = _una(resumen, ETIQUETAS["servicios"])
+    iva = _una(resumen, ETIQUETAS["iva"])
+    if None in (energia, cargos, iva):  # la línea de servicios no está en todas las facturas
         return Resultado(motivo="E02-falta-campo")
     if descuentos > 0:
         descuentos = -descuentos  # el descuento resta aunque se imprima sin signo
-    if abs(energia + descuentos + cargos + servicios + iva - total) > TOLERANCIA:
+    if abs(energia + descuentos + cargos + (servicios or 0) + iva - total) > TOLERANCIA:
         return Resultado(motivo="E03-suma")
-    if _importe_desconocido(texto):
+    if _importe_desconocido(resumen):
         return Resultado(motivo="E04-linea-desconocida")
-    dias = _dias(texto)
-    if not (inicio < fin) or (dias is not None and abs((fin - inicio).days + 1 - dias) > 1):
+    if not (inicio < fin) or (dias is not None and abs((fin - inicio).days - dias) > 1):
         return Resultado(motivo="E05-fechas")
     if emision < fin or (cobro is not None and cobro < emision):
         return Resultado(motivo="E05-fechas")

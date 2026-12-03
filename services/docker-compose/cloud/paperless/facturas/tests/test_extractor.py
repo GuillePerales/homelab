@@ -8,22 +8,27 @@ import extractor
 RELLENO = "Texto legal de relleno para superar el mínimo de letras. " * 8
 
 SINTETICA = f"""
-Resumen de su factura
-Energía .......................... 40,00 €
-Descuento ........................ -4,00 €
-Cargos ........................... 5,00 €
-Servicios y otros conceptos ...... 3,00 €
-IVA 21 % ......................... 9,45 €
-TOTAL ............................ 53,45 €
-PERIODO DE FACTURACIÓN
-01/10/2026 - 31/10/2026
-NÚMERO DE FACTURA
-A1B2C3D4E5F6G7H8I
-Días: 31
-FECHA DE EMISIÓN: 05/11/2026
+Potencia punta: 4,6 kW
+Potencia valle: 4,6 kW
+PERIODO DE FACTURACIÓN: Nº FACTURA: de texto
+01/10/2026 - 31/10/2026 12345678901234567
+DIAS FACTURADOS: FECHA DE EMISIÓN:
+31 05 de noviembre de 2026
+ENERGÍA................................ 40,00 €
+DESCUENTO 10%.......................... -4,00 €
+CARGOS NORMATIVOS ..................... 5,00 €
+SERVICIOS Y OTROS CONCEPTOS............ 3,00 € texto de la otra columna
+IVA.................................... 9,45 €
+TOTAL 53,45 €
 FECHA PREVISTA DE COBRO: 12/11/2026
-Potencia punta 4,60 kW   Potencia valle 4,60 kW
-Sus consumos: punta 40 kWh, llano 60 kWh, valle 100 kWh
+ENERGÍA
+TOTAL ENERGÍA 41,00 €
+SERVICIOS Y OTROS CONCEPTOS
+TOTAL SERVICIOS Y OTROS CONCEPTOS 3,00 €
+IMPORTE TOTAL 44,00 €
+IVA 21 % s/44,00 € 9,45 €
+TOTAL IMPORTE FACTURA 53,45 €
+Sus consumos han sido punta: 40 kWh; llano: 60 kWh; valle 100 kWh.
 {RELLENO}
 """
 
@@ -41,32 +46,39 @@ class T(unittest.TestCase):
         self.assertEqual(extractor.extraer("poco").motivo, "E01-sin-texto")
 
     def test_suma_no_cuadra(self):
-        r = extractor.extraer(SINTETICA.replace("53,45", "60,00"))
+        r = extractor.extraer(SINTETICA.replace("TOTAL 53,45", "TOTAL 60,00"))
         self.assertEqual(r.motivo, "E03-suma")
 
     def test_falta_numero(self):
-        r = extractor.extraer(SINTETICA.replace("A1B2C3D4E5F6G7H8I", ""))
+        r = extractor.extraer(SINTETICA.replace("12345678901234567", ""))
         self.assertEqual(r.motivo, "E02-falta-campo")
 
     def test_linea_desconocida(self):
-        r = extractor.extraer(SINTETICA.replace("Cargos ....", "Concepto raro .... 0,00 €\nCargos ....", 1))
+        r = extractor.extraer(SINTETICA.replace("CARGOS NORMATIVOS", "CONCEPTO RARO..... 0,00 €\nCARGOS NORMATIVOS", 1))
         self.assertEqual(r.motivo, "E04-linea-desconocida")
 
+    def test_sin_linea_de_servicios(self):
+        t = SINTETICA.replace("SERVICIOS Y OTROS CONCEPTOS............ 3,00 € texto de la otra columna\n", "")
+        t = t.replace("IVA.................................... 9,45", "IVA.................................... 12,45")
+        r = extractor.extraer(t)
+        self.assertIsNone(r.motivo)
+        self.assertNotIn("servicios", r.campos)
+
+    def test_dias_con_un_dia_de_diferencia(self):
+        self.assertIsNone(extractor.extraer(SINTETICA.replace("31 05 de", "29 05 de")).motivo)
+        self.assertEqual(extractor.extraer(SINTETICA.replace("31 05 de", "28 05 de")).motivo, "E05-fechas")
+
     def test_fechas_incoherentes(self):
-        r = extractor.extraer(SINTETICA.replace("05/11/2026", "20/10/2026"))
+        r = extractor.extraer(SINTETICA.replace("05 de noviembre", "05 de octubre"))
         self.assertEqual(r.motivo, "E05-fechas")
 
     def test_kwh_con_miles(self):
-        r = extractor.extraer(SINTETICA.replace("punta 40 kWh", "punta 1.250 kWh"))
+        r = extractor.extraer(SINTETICA.replace("punta: 40 kWh", "punta: 1.250 kWh"))
         self.assertEqual(r.campos["kwh_punta"], D(1250))
 
     def test_fecha_imposible_no_revienta(self):
-        r = extractor.extraer(SINTETICA.replace("05/11/2026", "31/02/2026"))
+        r = extractor.extraer(SINTETICA.replace("05 de noviembre", "31 de febrero"))
         self.assertEqual(r.motivo, "E02-falta-campo")
-
-    def test_dias_solo_en_su_linea(self):
-        r = extractor.extraer(SINTETICA.replace("Días: 31", "Días: 31\nplazo de 15 días"))
-        self.assertIsNone(r.motivo)
 
 
 if __name__ == "__main__":
