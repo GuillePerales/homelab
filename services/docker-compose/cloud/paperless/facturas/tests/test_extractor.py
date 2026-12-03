@@ -292,5 +292,67 @@ class Digi(unittest.TestCase):
         self.assertEqual(self.motivo("14/08/2026", "01/08/2026"), "E05-fechas")
 
 
+NESS = f"""
+Factura nº A/2026/000001
+Fecha de factura: Fecha de vencimiento:
+05/08/2026 12/08/2026 X/00000
+Concepto Cantidad Precio Importe
+TERMINO FIJO
+Fecha inicio: 01/07/2026 - Fecha fin: 31/07/2026 30,00 días 0,500000 15,00 €
+Subtotal 15,00 €
+AGUA CALIENTE
+Lectura anterior: 10,00 (real) - Fecha: 01/07/2026 1,50 m3 4,000000 6,00 €
+Lectura actual: 11,50 (estimada) - Fecha: 15/07/2026
+Nº contador: 00000000A/000000
+Lectura anterior: 11,50 (estimada) - Fecha: 15/07/2026 0,50 m3 4,000000 2,00 €
+Lectura actual: 12,00 (real) - Fecha: 31/07/2026
+Subtotal 8,00 €
+CALEFACCION
+Subtotal 0,00 €
+REFRIGERACION
+Lectura anterior: 100,00 (real) - Fecha: 01/07/2026 70,00 kWh 0,100000 10% IVA (x) 7,00 €
+Lectura actual: 170,00 (real) - Fecha: 31/07/2026
+Regularización Termino Fijo por cambio 1,00 mes 2,00 2,00 €
+Subtotal 9,00 €
+Texto de otra columna Base imponible 32,00 €
+IVA 10% 3.2000000001
+Total 35,20 €
+{RELLENO}
+"""
+
+
+class Ness(unittest.TestCase):
+    def motivo(self, viejo, nuevo):
+        self.assertIn(viejo, NESS)
+        return extractor.extraer_ness(NESS.replace(viejo, nuevo)).motivo
+
+    def test_completa_con_tramos_regularizacion_e_iva_sin_redondear(self):
+        r = extractor.extraer_ness(NESS)
+        self.assertIsNone(r.motivo)
+        self.assertEqual(r.campos, {
+            "numero_factura": "A/2026/000001", "inicio": date(2026, 7, 1), "fin": date(2026, 7, 31),
+            "dias": 30, "emision": date(2026, 8, 5), "cobro": date(2026, 8, 12), "total": D("35.20"),
+            "iva": D("3.20"), "cuota_fija": D("15.00"), "agua_caliente_m3": D("2.00"),
+            "importe_agua_caliente": D("8.00"), "calefaccion_kwh": D("0"), "importe_calefaccion": D("0"),
+            "refrigeracion_kwh": D("70.00"), "importe_refrigeracion": D("7.00"), "servicios": D("2.00")})
+
+    def test_totales_con_punto_decimal(self):
+        t = NESS.replace("Base imponible 32,00", "Importe base 32.00").replace("Total 35,20", "Total 35.20")
+        r = extractor.extraer_ness(t.replace("IVA 10% 3.2000000001", "IVA 10% 3.2 €"))
+        self.assertIsNone(r.motivo)
+        self.assertEqual(r.campos["total"], D("35.20"))
+
+    def test_motivos(self):
+        self.assertEqual(extractor.extraer_ness("corto").motivo, "E01-sin-texto")
+        self.assertEqual(self.motivo("Factura nº", "Recibo"), "E02-falta-campo")
+        self.assertEqual(self.motivo("Subtotal 0,00 €\n", ""), "E02-falta-campo")
+        self.assertEqual(self.motivo("Regularización Termino", "Recargo"), "E04-linea-desconocida")
+        self.assertEqual(self.motivo("Subtotal 8,00", "Subtotal 9,00"), "E03-suma")
+        self.assertEqual(self.motivo("Base imponible 32,00", "Base imponible 31,00"), "E03-suma")
+        self.assertEqual(self.motivo("Total 35,20", "Total 36,20"), "E03-suma")
+        self.assertEqual(self.motivo("30,00 días", "20,00 días"), "E05-fechas")
+        self.assertEqual(self.motivo("05/08/2026 12/08/2026", "05/07/2026 12/08/2026"), "E05-fechas")
+
+
 if __name__ == "__main__":
     unittest.main()
