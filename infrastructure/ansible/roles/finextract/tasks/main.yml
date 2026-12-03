@@ -11,6 +11,8 @@
     - finextract-vigilar.timer
     - finextract-recordar.service
     - finextract-recordar.timer
+    - finextract-precios.service
+    - finextract-precios.timer
   notify: Reload systemd
 
 - name: Apply pending reload
@@ -24,3 +26,4 @@
   loop:
     - finextract-vigilar.timer
     - finextract-recordar.timer
+    - finextract-precios.timer

@@ -5,7 +5,7 @@
 # porque lleva `$`) y solo acepta el host de --host-permitido. Base de datos, copias, configuración y reglas en
 # ${APPDATA}/data. Los extractos que deja el usuario en el NAS entran por ${EXTRACTOS}, que solo montan las
 # tareas `vigilar` y `recordar` (perfil `tareas`, las lanzan los timers del rol finextract con `compose run --rm`):
-# así, si el NAS se cuelga, la web sigue en pie.
+# así, si el NAS se cuelga, la web sigue en pie. La tarea `precios` no monta extractos: solo la base de datos.
 networks:
   srv-net:
     external: true
@@ -89,3 +89,23 @@ services:
     environment:
       - TZ=${TZ}
       - FINEXTRACT_NTFY=${NTFY_URL}
+
+  # Precios de los activos (Finextract 2.0): una vez al día pide a Yahoo el último precio de cada activo de las
+  # operaciones y avisa por ntfy solo con cifras si alguno falla. Solo escribe en la base: sin montaje de extractos.
+  precios:
+    image: finextract:local
+    profiles: ["tareas"]
+    command:
+      - actualizar-precios
+      - --db=/data/finextract.db
+    user: "3000:3000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=${TZ}
+      - FINEXTRACT_NTFY=${NTFY_URL}
+    volumes:
+      - ${APPDATA}/data:/data

@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Finextract: actualiza los precios de los activos desde Yahoo
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+# El .env real (tema de ntfy, rutas) está junto al enlace del compose. Sin NFS ni centinela: la tarea solo
+# necesita la base de datos y salida a Internet. Sale con 1 si algún activo falla: systemd lo marca fallido.
+WorkingDirectory={{ finextract_dir }}/compose
+ExecStart=/usr/bin/docker compose -p finextract run --rm precios
+TimeoutStartSec=300
