@@ -172,5 +172,63 @@ class T(unittest.TestCase):
         self.assertEqual(r.motivo, "E02-falta-campo")
 
 
+AGUA = f"""
+Periodo facturado Lectura anterior Lectura actual Consumo
+01/JUN/2026 - 01/AGO/2026 990 m³ 1.010 m³ 20 m³ (61 de días)
+RESUMEN DE LA FACTURA
+Texto anterior que cita 99,00 € y no forma parte del resumen
+RESUMEN DE SU FACTURA
+El importe diario medio de esta factura ha sido de 0,50 euros.
+Consumo 20,00 €
+Cuota de servicio fija 8,00 € 40
+30
+Cuotas suplementarias 2,00 €
+10 20
+Base imponible al tipo del 10 % de IVA 30,00 € 5
+Importe IVA 3,00 € 0
+oct dic feb abr
+Total factura (IVA incluido) 33,00 €
+Doméstico 1 vivienda 123456789 000000000001 factura, 05 de agosto de 2026
+El importe de esta factura se cargará a partir del día 12/08/2026 en la cuenta.
+{RELLENO}
+"""
+
+
+class Agua(unittest.TestCase):
+    def motivo(self, viejo, nuevo):
+        self.assertIn(viejo, AGUA)
+        return extractor.extraer_agua(AGUA.replace(viejo, nuevo)).motivo
+
+    def test_completa_con_miles_en_las_lecturas(self):
+        r = extractor.extraer_agua(AGUA)
+        self.assertIsNone(r.motivo)
+        self.assertEqual(r.campos, {
+            "numero_factura": "000000000001", "inicio": date(2026, 6, 1), "fin": date(2026, 8, 1),
+            "emision": date(2026, 8, 5), "cobro": date(2026, 8, 12), "dias": 61, "consumo_m3": D("20"),
+            "importe_consumo": D("20.00"), "cuota_fija": D("8.00"), "cuotas_suplementarias": D("2.00"),
+            "iva": D("3.00"), "total": D("33.00")})
+
+    def test_sin_suplementarias_ni_cobro(self):
+        t = AGUA.replace("Cuotas suplementarias 2,00 €\n", "").replace("Consumo 20,00", "Consumo 22,00")
+        r = extractor.extraer_agua(t.replace("del día 12/08/2026", "del día previsto"))
+        self.assertIsNone(r.motivo)
+        self.assertNotIn("cuotas_suplementarias", r.campos)
+        self.assertNotIn("cobro", r.campos)
+
+    def test_motivos(self):
+        self.assertEqual(extractor.extraer_agua("corto").motivo, "E01-sin-texto")
+        self.assertEqual(self.motivo("Importe IVA", "Cuantía IVA"), "E04-linea-desconocida")
+        self.assertEqual(self.motivo("Importe IVA 3,00 € 0", ""), "E02-falta-campo")
+        self.assertEqual(self.motivo("01/JUN/2026", "01/XXX/2026"), "E02-falta-campo")
+        self.assertEqual(self.motivo("Consumo 20,00", "Consumo 21,00"), "E03-suma")
+        self.assertEqual(self.motivo("Importe IVA 3,00", "Importe IVA 4,00"), "E03-suma")
+        self.assertEqual(self.motivo("oct dic feb abr", "Recargo nuevo 0,00 €"), "E04-linea-desconocida")
+        self.assertEqual(self.motivo("oct dic feb abr", "Consumo 0,00 €"), "E04-linea-desconocida")
+        self.assertEqual(self.motivo("05 de agosto", "05 de julio"), "E05-fechas")
+        self.assertEqual(self.motivo("12/08/2026", "01/08/2026"), "E05-fechas")
+        self.assertEqual(self.motivo("20 m³ (", "19 m³ ("), "E07-consumo")
+        self.assertEqual(self.motivo("990 m³ ", ""), "E07-consumo")
+
+
 if __name__ == "__main__":
     unittest.main()

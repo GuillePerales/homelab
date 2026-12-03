@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sincroniza las facturas de la luz de Paperless-ngx con sus campos personalizados.
+"""Sincroniza las facturas de suministros de Paperless-ngx con sus campos personalizados.
 
 Toma los documentos de tipo «Factura» y corresponsal con lector (extractor.LECTORES) cuyo campo
 «Versión del extractor» no sea la versión actual, los interpreta con extractor.py y
@@ -61,6 +61,10 @@ CAMPOS = {
     "precio_energia_valle": ("Precio energía valle (€/kWh)", "float"),
     "precio_potencia_punta": ("Precio potencia punta (€/kW día)", "float"),
     "precio_potencia_valle": ("Precio potencia valle (€/kW día)", "float"),
+    "consumo_m3": ("Consumo de agua (m³)", "float"),
+    "importe_consumo": ("Importe del consumo de agua", "monetary"),
+    "cuota_fija": ("Cuota de servicio fija", "monetary"),
+    "cuotas_suplementarias": ("Cuotas suplementarias", "monetary"),
 }
 EXTRA = {C_VERSION: "integer", C_MOTIVO: "string"}
 

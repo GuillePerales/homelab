@@ -1,4 +1,4 @@
-"""Extractor de facturas de luz de Iberdrola a partir del texto que guarda Paperless-ngx.
+"""Extractor de facturas de suministros (luz y agua) a partir del texto que guarda Paperless-ngx.
 
 Función pura y solo librería estándar. `extraer(texto)` devuelve un `Resultado`:
 con `campos` si todas las comprobaciones pasan, o con `motivo` (un código corto, sin
@@ -281,5 +281,90 @@ def extraer_octopus(texto: str) -> Resultado:
     return Resultado(campos={k: v for k, v in campos.items() if v is not None})
 
 
+MESES_CORTOS = "ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC".split()
+# Etiqueta con la que empieza cada línea con importe del resumen del agua
+ETIQUETAS_AGUA = {
+    "importe_consumo": r"Consumo",
+    "cuota_fija": r"Cuota de servicio fija",
+    "cuotas_suplementarias": r"Cuotas suplementarias",
+    "base": r"Base \w+ al tipo del \d+ ?% de IVA",
+    "iva": r"Importe IVA",
+    "total": r"Total factura \(IVA[^)\n]*\)",
+}
+
+
+def _resumen_agua(texto: str) -> str:
+    """Desde el último rótulo «RESUMEN DE … FACTURA» anterior al total hasta la línea del total.
+    El rótulo se repite y antes hay otros textos."""
+    totales = list(re.finditer(rf"^[ \t]*{ETIQUETAS_AGUA['total']}[^\n]*", texto, re.I | re.M))
+    if not totales:
+        return ""
+    fin = totales[-1]
+    rotulos = list(re.finditer(r"RESUMEN DE[^\n]{0,20}FACTURA", texto[:fin.start()], re.I))
+    return texto[rotulos[-1].end():fin.end()] if rotulos else ""
+
+
+def _importes_agua(resumen: str):
+    """({clave: importe}, desconocida). Toda línea con un importe en euros tiene que empezar por
+    una etiqueta conocida y no repetida; la gráfica intercalada no lleva el símbolo del euro."""
+    importes, desconocida = {}, False
+    for linea in resumen.splitlines():
+        if not re.search(rf"(?:{NUM})[ \t]*€", linea):
+            continue
+        for clave, etiqueta in ETIQUETAS_AGUA.items():
+            m = re.match(rf"[ \t]*{etiqueta}[ \t]+({NUM})[ \t]*€", linea, re.I)
+            if m and clave not in importes:
+                importes[clave] = _dinero(m.group(1))
+                break
+        else:
+            desconocida = True
+    return importes, desconocida
+
+
+def _periodo_agua(texto: str):
+    """(inicio, fin, resto de la línea) de la fila «dd/MES/aaaa - dd/MES/aaaa lecturas…»."""
+    fecha = r"(\d{1,2})/([A-Z]{3})/(\d{4})"
+    m = re.search(rf"Periodo facturado[^\n]*\n\s*{fecha}[ \t]*-[ \t]*{fecha}([^\n]*)", texto, re.I)
+    if not m:
+        return None, None, ""
+    g = m.groups()
+    fechas = [_fecha(d, MESES_CORTOS.index(mes.upper()) + 1, a) if mes.upper() in MESES_CORTOS else None
+              for d, mes, a in (g[0:3], g[3:6])]
+    return fechas[0], fechas[1], g[6]
+
+
+def extraer_agua(texto: str) -> Resultado:
+    """Canal de Isabel II (factura bimestral). La factura no declara los días y cada periodo
+    empieza el día en que acaba el anterior."""
+    if len(re.findall(r"[^\W\d_]", texto)) < MIN_LETRAS:
+        return Resultado(motivo="E01-sin-texto")
+    inicio, fin, lecturas = _periodo_agua(texto)
+    n = re.search(r"viviendas?[ \t]+\d+[ \t]+(\d{12})\b[^\n]*?(\d{1,2}) de ([a-z]+) de (\d{4})", texto, re.I)
+    numero, emision = None, None
+    if n and n.group(3).lower() in MESES:
+        numero = n.group(1)
+        emision = _fecha(n.group(2), MESES.index(n.group(3).lower()) + 1, n.group(4))
+    importes, desconocida = _importes_agua(_resumen_agua(texto))
+    obligatorios = ("importe_consumo", "cuota_fija", "base", "iva", "total")
+    if None in (inicio, fin, numero, emision) or any(k not in importes for k in obligatorios):
+        return Resultado(motivo="E04-linea-desconocida" if desconocida else "E02-falta-campo")
+    base = importes.pop("base")
+    suma = importes["importe_consumo"] + importes["cuota_fija"] + importes.get("cuotas_suplementarias", Decimal(0))
+    if abs(suma - base) > TOLERANCIA or abs(base + importes["iva"] - importes["total"]) > TOLERANCIA:
+        return Resultado(motivo="E03-suma")
+    if desconocida:
+        return Resultado(motivo="E04-linea-desconocida")
+    c = re.search(rf"importe[^\n]{{0,120}}del d[ií]a {FECHA}", texto, re.I)
+    cobro = _fecha(*c.groups()) if c else None
+    if not (inicio < fin) or emision < fin or (cobro is not None and cobro < emision):
+        return Resultado(motivo="E05-fechas")
+    m3 = [_numero(x) for x in re.findall(rf"(?<![\d.,])({MILES})[ \t]*m[³3]?(?![^\W\d_])", lecturas)]
+    if len(m3) != 3 or m3[1] - m3[0] != m3[2]:  # lectura anterior, actual y consumo
+        return Resultado(motivo="E07-consumo")
+    campos = {"numero_factura": numero, "inicio": inicio, "fin": fin, "emision": emision, "cobro": cobro,
+              "dias": (fin - inicio).days, "consumo_m3": m3[2], **importes}
+    return Resultado(campos={k: v for k, v in campos.items() if v is not None})
+
+
 # corresponsal de Paperless-ngx -> lector
-LECTORES = {"Iberdrola": extraer, "Octopus": extraer_octopus}
+LECTORES = {"Iberdrola": extraer, "Octopus": extraer_octopus, "Canal de Isabel II": extraer_agua}
