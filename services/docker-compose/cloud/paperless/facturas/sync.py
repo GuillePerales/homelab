@@ -4,9 +4,9 @@
 Toma los documentos de tipo «Factura» y corresponsal con lector (extractor.LECTORES) cuyo campo
 «Versión del extractor» no sea la versión actual, los interpreta con extractor.py y
 escribe los campos en una sola petición, fusionando los que ya tuviera el documento.
-Si no la reconoce: etiqueta «Factura no reconocida», campo con el código de motivo y
-aviso por ntfy solo al pasar a ese estado (sin importes ni texto). Un error de la API
-nunca marca una factura como no reconocida.
+Si no la reconoce: etiqueta «Factura no reconocida», campo con el código de motivo, sin
+borrar los datos que ya tuviera el documento, y aviso por ntfy solo al pasar a ese estado
+(sin importes ni texto). Un error de la API nunca marca una factura como no reconocida.
 
 Configuración por entorno (nunca por argumentos):
   PAPERLESS_URL         base de la API, p. ej. http://host:puerto
@@ -208,7 +208,6 @@ def main():
 
     propios = {ids[n] for n, _ in CAMPOS.values()} | {ids[C_MOTIVO]}  # campos que escribe el extractor
     fallos = ok = noreco = sin_cambio = 0
-    con_error = set()
     for doc in docs:
         actuales = {c["field"]: c["value"] for c in doc["custom_fields"]}
         era_no = t_no in doc["tags"]
@@ -230,7 +229,7 @@ def main():
                 if a.dry_run:
                     continue
                 copia_previa(doc)
-                fusion = {k: v for k, v in actuales.items() if k not in propios}
+                fusion = dict(actuales)  # no se borra nada: puede haber datos puestos a mano
                 fusion[ids[C_MOTIVO]] = res.motivo
                 fusion[ids[C_VERSION]] = extractor.VERSION
                 tags = list(dict.fromkeys(doc["tags"] + [t_no]))
@@ -244,7 +243,9 @@ def main():
                 if a.dry_run:
                     continue
                 copia_previa(doc)
-                fusion = {k: v for k, v in actuales.items() if k not in propios}
+                # En una que estaba sin reconocer, lo que el extractor no encuentre puede ser manual
+                quitar = {ids[C_MOTIVO]} if era_no else propios
+                fusion = {k: v for k, v in actuales.items() if k not in quitar}
                 for clave, v in res.campos.items():
                     nombre, tipo = CAMPOS[clave]
                     fusion[ids[nombre]] = valor(tipo, v)
@@ -254,7 +255,6 @@ def main():
                     "tags": tags, "custom_fields": [{"field": k, "value": v} for k, v in fusion.items()]})
         except ErrorApi as e:
             fallos += 1
-            con_error.add(doc["id"])
             print(f"doc {doc['id']}: error de API, no se toca ({e})")
 
     # Aviso si una factura lleva demasiado sin versión de extractor (la sincronización no avanza)
@@ -262,7 +262,7 @@ def main():
         ahora = datetime.now(timezone.utc)
         for doc in facturas():
             act = {c["field"]: c["value"] for c in doc["custom_fields"]}
-            if act.get(ids[C_VERSION]) is None and doc["id"] not in con_error:
+            if act.get(ids[C_VERSION]) is None:  # incluye las que fallan una y otra vez
                 añadido = datetime.fromisoformat(doc["added"].replace("Z", "+00:00"))
                 if (ahora - añadido).total_seconds() > MINUTOS_SIN_PROCESAR * 60:
                     if marcar_aviso(doc["id"]):

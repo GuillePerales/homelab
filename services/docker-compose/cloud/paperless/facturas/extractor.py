@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
-VERSION = 1
+VERSION = 2
 TOLERANCIA = Decimal("0.02")
 MIN_LETRAS = 200
 
@@ -98,7 +98,8 @@ def _consumos(texto: str):
     return tuple(_numero(x) for x in m.groups()) if m else (None, None, None)
 
 
-CANT = r"(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)"
+MILES = r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?"  # cantidad, con o sin punto de miles
+CANT = rf"({MILES})"
 PRECIO = r"(\d+,\d+)"
 
 
@@ -118,15 +119,23 @@ def _precio_potencia(texto: str, tramo: str) -> Decimal | None:
                           for m in re.finditer(patron, texto, re.I)])
 
 
-def _precio_energia(texto: str, consumo: Decimal | None) -> Decimal | None:
-    """Precio medio de las líneas «Energía consumida … N kWh x P €/kWh I €». Si sus kWh no
-    coinciden con el consumo declarado, no se da precio."""
+def _lineas_energia(texto: str) -> list:
+    """(kWh, precio, importe) de las líneas «Energía consumida … N kWh x P €/kWh I €»."""
     patron = (rf"^[ \t]*Energ[ií]a consumida(?:[ \t]*\([^)\n]*\))?[ \t]+{CANT}[ \t]*kWh[ \t]*x[ \t]*"
               rf"{PRECIO}[ \t]*€/kWh[ \t]+({NUM})[ \t]*€")
-    pares = [(_numero(m[1]), _dinero(m[3])) for m in re.finditer(patron, texto, re.I | re.M)]
-    if consumo is not None and abs(sum((c for c, _ in pares), Decimal(0)) - consumo) > 2:
-        return None
-    return _precio_medio(pares)
+    return [(_numero(m[1]), _numero(m[2]), _dinero(m[3])) for m in re.finditer(patron, texto, re.I | re.M)]
+
+
+def _consumo_incoherente(declarado: tuple, lineas: list) -> bool:
+    """El consumo declarado y las líneas de energía deben leerse los dos y coincidir (con 2 kWh
+    de margen), y cada línea cumplir kWh x precio = importe. Sin ninguno de los dos, la factura
+    no tiene consumo y se admite."""
+    if any(abs(kwh * precio - importe) > TOLERANCIA for kwh, precio, importe in lineas):
+        return True
+    facturado = sum((kwh for kwh, _, _ in lineas), Decimal(0))
+    if None in declarado:
+        return bool(facturado)
+    return abs(facturado - sum(declarado)) > 2
 
 
 # Etiquetas de importe conocidas del resumen. Una línea con importe y una etiqueta que
@@ -178,6 +187,9 @@ def extraer(texto: str) -> Resultado:
     if emision < fin or (cobro is not None and cobro < emision):
         return Resultado(motivo="E05-fechas")
     punta, llano, valle = _consumos(texto)
+    lineas = _lineas_energia(texto)
+    if _consumo_incoherente((punta, llano, valle), lineas):
+        return Resultado(motivo="E07-consumo")
     pp, pv = _potencias(texto)
     campos = {
         "numero_factura": numero, "inicio": inicio, "fin": fin, "emision": emision,
@@ -186,7 +198,7 @@ def extraer(texto: str) -> Resultado:
         "servicios": servicios, "iva": iva,
         "potencia_punta": pp, "potencia_valle": pv,
         "kwh_punta": punta, "kwh_llano": llano, "kwh_valle": valle,
-        "precio_energia": _precio_energia(texto, None if punta is None else punta + llano + valle),
+        "precio_energia": _precio_medio([(kwh, importe) for kwh, _, importe in lineas]),
         "precio_potencia_punta": _precio_potencia(texto, "Punta"),
         "precio_potencia_valle": _precio_potencia(texto, "Valle"),
     }
@@ -240,7 +252,7 @@ def extraer_octopus(texto: str) -> Resultado:
         return Resultado(motivo="E05-fechas")
     if emision < fin or (cobro is not None and cobro < emision):
         return Resultado(motivo="E05-fechas")
-    kwh = r"(\d+(?:,\d+)?)[ \t]*"
+    kwh = rf"{CANT}[ \t]*"
     campos = {
         "numero_factura": numero, "inicio": inicio, "fin": fin, "emision": emision,
         "cobro": cobro, "dias": dias, "total": total, "energia": potencia + activa,
@@ -251,12 +263,18 @@ def extraer_octopus(texto: str) -> Resultado:
         "kwh_llano": _linea(texto, rf"Llano[ \t]+{kwh}kWh"),
         "kwh_valle": _linea(texto, rf"Valle[ \t]+{kwh}kWh"),
     }
-    consumos = [campos[f"kwh_{t}"] for t in ("punta", "llano", "valle")]
-    if None not in consumos and sum(consumos):
-        campos["precio_energia"] = (activa / sum(consumos)).quantize(Decimal("0.000001"))
-    for t in ("punta", "llano", "valle"):
+    tramos = ("punta", "llano", "valle")
+    for t in tramos:
         campos[f"precio_energia_{t}"] = _linea(
-            texto, rf"{t}[ \t]+\d+(?:,\d+)?[ \t]*kWh[ \t]+{PRECIO}[ \t]*€/kWh")
+            texto, rf"{t}[ \t]+(?:{MILES})[ \t]*kWh[ \t]+{PRECIO}[ \t]*€/kWh")
+    consumos = [campos[f"kwh_{t}"] for t in tramos]
+    precios = [campos[f"precio_energia_{t}"] for t in tramos]
+    if None in consumos:
+        return Resultado(motivo="E07-consumo")
+    if None not in precios and abs(sum(c * p for c, p in zip(consumos, precios)) - activa) > 3 * TOLERANCIA:
+        return Resultado(motivo="E07-consumo")
+    if sum(consumos):
+        campos["precio_energia"] = (activa / sum(consumos)).quantize(Decimal("0.000001"))
     for t in ("punta", "valle"):
         campos[f"precio_potencia_{t}"] = _linea(
             texto, rf"{t}[ \t]+\d+(?:,\d+)?[ \t]*kW[ \t]*\*[ \t]*\d+[ \t]*d[ií]as[ \t]+{PRECIO}[ \t]*€/")

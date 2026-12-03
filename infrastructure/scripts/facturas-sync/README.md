@@ -10,4 +10,8 @@ Instalación (la hace una persona, con revisión previa en seco):
 4. Antes de activar el temporizador, una prueba en seco con un documento (`sync.py --dry-run --doc ID`), cargando el env y apuntando `PAPERLESS_TOKEN_FILE` al fichero del token. Solo imprime ids y códigos de motivo; revisar el resultado.
 5. `systemctl enable --now facturas-sync.timer` y vigilar `journalctl -u facturas-sync`.
 
+Al actualizar el código: copiar los ficheros nuevos con el temporizador parado y, si sube `extractor.VERSION` (se reprocesan todas las facturas), repasar antes `sync.py --dry-run`.
+
+El aviso de fallo se repite como mucho cada 6 horas; para forzar uno nuevo, borrar `/var/lib/facturas-sync/aviso-fallo`.
+
 Nota: `python3 -s` y no `-I`, porque `-I` quita del `sys.path` la carpeta del script y `sync.py` no encontraría `extractor.py`.
