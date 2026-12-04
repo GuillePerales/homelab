@@ -17,13 +17,7 @@
   hosts: proxmox_a_demanda
   become: true
 
-  vars:
-    apagado_simulacro: true
-    apagado_inactividad_min: 60
-    apagado_arranque_min: 30
-    apagado_web_min: 15
-    apagado_ntfy_url: ""
-
+  # Sin `vars:` aquí: las de un play pisan las del host_vars. Cada valor lleva su default().
   tasks:
     - name: Script
       ansible.builtin.copy:
@@ -36,11 +30,11 @@
         dest: /etc/apagado-inactividad.env
         mode: "0644"
         content: |
-          NTFY_URL={{ apagado_ntfy_url }}
-          SIMULACRO={{ '1' if apagado_simulacro | bool else '0' }}
-          INACTIVIDAD_MIN={{ apagado_inactividad_min }}
-          ARRANQUE_MIN={{ apagado_arranque_min }}
-          WEB_MIN={{ apagado_web_min }}
+          NTFY_URL={{ apagado_ntfy_url | default('') }}
+          SIMULACRO={{ '1' if apagado_simulacro | default(true) | bool else '0' }}
+          INACTIVIDAD_MIN={{ apagado_inactividad_min | default(60) }}
+          ARRANQUE_MIN={{ apagado_arranque_min | default(30) }}
+          WEB_MIN={{ apagado_web_min | default(15) }}
 
     - name: Service
       ansible.builtin.copy:
