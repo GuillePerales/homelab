@@ -3,7 +3,7 @@
 # La actualización completa solo corre si se pide: --tags upgrade
 ---
 - name: Configure Proxmox nodes
-  hosts: proxmox
+  hosts: proxmox:proxmox_a_demanda   # sin --limit falla si el nodo a demanda está apagado
 
   tasks:
     - name: Find enterprise repos

@@ -1,0 +1,8 @@
+---
+# pve-lab: nodo Proxmox a demanda, fuera del clúster y apagado la mayor parte del tiempo.
+# No entra en Prometheus; monitoring_address solo la usa run-from-wsl.sh si falta el alias SSH.
+monitoring_address: 10.0.5.14
+
+# Avisos del apagado por inactividad (playbooks/apagado-inactividad.yml)
+apagado_ntfy_url: "http://10.0.30.31/homelab-alertas"
+apagado_simulacro: true

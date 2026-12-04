@@ -1,0 +1,90 @@
+# infrastructure/ansible/playbooks/apagado-inactividad.yml
+#
+# Apagado por inactividad de los nodos Proxmox a demanda (grupo proxmox_a_demanda). Instala
+# infrastructure/scripts/apagado-inactividad/apagado-inactividad.sh y un timer que lo lanza cada
+# 5 minutos. Arranca en simulacro: solo registra lo que haría.
+#
+# Ver lo que decide:  journalctl -u apagado-inactividad -n 50
+# Activar de verdad:  poner apagado_simulacro: false en el host_vars y relanzar.
+# Mantenerlo encendido: touch /run/no-apagar (hasta el siguiente reinicio).
+# Desactivarlo:       systemctl disable --now apagado-inactividad.timer
+#
+# Uso (desde WSL, ver run-from-wsl.sh):
+#   ansible-playbook playbooks/apagado-inactividad.yml --check --diff
+#   ansible-playbook playbooks/apagado-inactividad.yml
+---
+- name: Shut down on-demand Proxmox nodes when idle
+  hosts: proxmox_a_demanda
+  become: true
+
+  vars:
+    apagado_simulacro: true
+    apagado_inactividad_min: 60
+    apagado_arranque_min: 30
+    apagado_web_min: 15
+    apagado_ntfy_url: ""
+
+  tasks:
+    - name: Script
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../scripts/apagado-inactividad/apagado-inactividad.sh"
+        dest: /usr/local/sbin/apagado-inactividad
+        mode: "0755"
+
+    - name: Configuration
+      ansible.builtin.copy:
+        dest: /etc/apagado-inactividad.env
+        mode: "0644"
+        content: |
+          NTFY_URL={{ apagado_ntfy_url }}
+          SIMULACRO={{ '1' if apagado_simulacro | bool else '0' }}
+          INACTIVIDAD_MIN={{ apagado_inactividad_min }}
+          ARRANQUE_MIN={{ apagado_arranque_min }}
+          WEB_MIN={{ apagado_web_min }}
+
+    - name: Service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/apagado-inactividad.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Shut down this node if it has been idle
+
+          [Service]
+          Type=oneshot
+          EnvironmentFile=/etc/apagado-inactividad.env
+          ExecStart=/usr/local/sbin/apagado-inactividad
+      notify: Reload systemd
+
+    - name: Timer
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/apagado-inactividad.timer
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Check every 5 minutes whether this node is idle
+
+          [Timer]
+          OnBootSec=5min
+          OnUnitActiveSec=5min
+          AccuracySec=15s
+
+          [Install]
+          WantedBy=timers.target
+      notify: Reload systemd
+
+    - name: Flush handlers before enabling the timer
+      ansible.builtin.meta: flush_handlers
+
+    - name: Timer enabled
+      ansible.builtin.systemd_service:
+        name: apagado-inactividad.timer
+        enabled: true
+        state: started
+      # En --check la unidad aún no existe
+      ignore_errors: "{{ ansible_check_mode }}"
+
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true

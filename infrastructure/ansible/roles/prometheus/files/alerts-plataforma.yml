@@ -86,7 +86,8 @@ groups:
   - name: pbs
     rules:
       - alert: PbsBackupOld
-        expr: time() - pbs_snapshot_vm_last_timestamp > 2 * 86400
+        # namespace lab: copias del nodo a demanda, que pasa días apagado
+        expr: time() - pbs_snapshot_vm_last_timestamp{namespace!="lab"} > 2 * 86400
         for: 1h
         labels:
           severity: warning

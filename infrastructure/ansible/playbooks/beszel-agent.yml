@@ -7,7 +7,7 @@
 # Actualizar: cambiar beszel_version y beszel_sha256 (de beszel_<versión>_checksums.txt de la release).
 ---
 - name: Install Beszel agent on Proxmox nodes
-  hosts: proxmox
+  hosts: proxmox:proxmox_a_demanda
   vars:
     beszel_version: "0.21.2"
     beszel_sha256: "0359a4c3b9d800ba865b2be4081c7f0df8ba29a8c5c0ac76e72f490f28496909"
