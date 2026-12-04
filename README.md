@@ -72,13 +72,13 @@ Personal homelab managed entirely as Infrastructure as Code. Two parallel object
 
 All production nodes run 24/7. Total idle power draw is under 100W.
 
-### On-demand node (being set up)
+### On-demand node
 
 | ID | Device | Specs | Role |
 |---|---|---|---|
 | HW-SRV-05 | Desktop PC | 32GB DDR4, i7-7700K, GTX 1070, 240GB SSD, 1TB HDD | Standalone Proxmox lab node, outside the cluster |
 
-Proxmox VE is installed. It will not run 24/7: the goal is to wake it via Wake-on-LAN when there is work and let it power itself off when idle; neither is working yet, so for now it is switched on by hand. It hosts heavy, occasional workloads (labs, CI, GPU); anything that must always be available stays on the production nodes.
+Proxmox VE is installed. It will not run 24/7: the goal is to wake it via Wake-on-LAN when there is work and let it power itself off when idle; neither is working yet, so for now it is switched on by hand. It hosts heavy, occasional workloads (labs, CI, GPU), starting with the K3s node; anything that must always be available stays on the production nodes.
 
 ### Workstations
 
@@ -326,7 +326,7 @@ Still planned, outside Phase 8:
 | Node | Hardware | RAM | Role |
 |---|---|---|---|
 | pve-router | Mini PC (quad-NIC) | 20GB | Router + management services |
-| pve-main | Mini PC | 16GB | Core Docker workloads, K3s node (k3s-01) |
+| pve-main | Mini PC | 16GB | Core Docker workloads |
 | pve-aux | Mini PC | 10GB | Aux services |
 
 ### 5.2 Workload distribution
@@ -337,6 +337,8 @@ Still planned, outside Phase 8:
 
 **pve-main (16GB)**
 - `docker-main` (LXC, 4GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Agenda, Salud, Finextract, Beszel, Speedtest Tracker
+
+**pve-lab (32GB, on demand, outside the cluster)**
 - `k3s-01` (VM, 4GB, can be powered off) ✅ — single-node K3s: ArgoCD, Vault, cert-manager, Trivy Operator, homelab-check
 
 **pve-aux (10GB)**
@@ -532,7 +534,7 @@ K3s runs on a single VM in Proxmox (not an LXC — K3s requires kernel module ac
 ```
 ┌──────────────────────────────────────────────────────────┐
 │                  K3s (k3s-01, one node)                   │
-│                  VM on pve-main · VLAN 30 (SRV)           │
+│                  VM on pve-lab · VLAN 30 (SRV)            │
 │                                                          │
 │  • control plane + etcd (embedded, daily snapshots)      │
 │  • ArgoCD (App of Apps)    • HashiCorp Vault              │

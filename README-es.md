@@ -72,13 +72,13 @@ Homelab personal gestionado íntegramente como Infraestructura como Código. Dos
 
 Todos los nodos de producción funcionan 24/7. El consumo total en idle es inferior a 100W.
 
-### Nodo a demanda (en preparación)
+### Nodo a demanda
 
 | ID | Dispositivo | Especificaciones | Rol |
 |---|---|---|---|
 | HW-SRV-05 | PC de sobremesa | 32GB DDR4, i7-7700K, GTX 1070, 240GB SSD, 1TB HDD | Nodo Proxmox de laboratorio fuera del clúster |
 
-Proxmox VE ya está instalado. No estará encendido 24/7: el objetivo es despertarlo por Wake-on-LAN cuando haya trabajo y que se apague solo por inactividad; ninguna de las dos cosas funciona todavía, así que por ahora se enciende a mano. Aloja lo pesado y puntual (laboratorios, CI, GPU); lo que debe estar siempre disponible sigue en los nodos de producción.
+Proxmox VE ya está instalado. No estará encendido 24/7: el objetivo es despertarlo por Wake-on-LAN cuando haya trabajo y que se apague solo por inactividad; ninguna de las dos cosas funciona todavía, así que por ahora se enciende a mano. Aloja lo pesado y puntual (laboratorios, CI, GPU), empezando por el nodo K3s; lo que debe estar siempre disponible sigue en los nodos de producción.
 
 ### Estaciones de trabajo
 
@@ -326,7 +326,7 @@ Todavía planificado, fuera de la fase 8:
 | Nodo | Hardware | RAM | Rol |
 |---|---|---|---|
 | pve-router | Mini PC (quad-NIC) | 20GB | Router + servicios de gestión |
-| pve-main | Mini PC | 16GB | Cargas Docker principales, nodo K3s (k3s-01) |
+| pve-main | Mini PC | 16GB | Cargas Docker principales |
 | pve-aux | Mini PC | 10GB | Servicios auxiliares |
 
 ### 5.2 Distribución de cargas
@@ -337,6 +337,8 @@ Todavía planificado, fuera de la fase 8:
 
 **pve-main (16GB)**
 - `docker-main` (LXC, 4GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Agenda, Salud, Finextract, Beszel, Speedtest Tracker
+
+**pve-lab (32GB, a demanda y fuera del clúster)**
 - `k3s-01` (VM, 4GB, apagable) ✅ — K3s de un nodo: ArgoCD, Vault, cert-manager, Trivy Operator, homelab-check
 
 **pve-aux (10GB)**
@@ -532,7 +534,7 @@ K3s corre en una sola VM de Proxmox (no en un LXC — K3s requiere acceso a mód
 ```
 ┌──────────────────────────────────────────────────────────┐
 │                 K3s (k3s-01, un nodo)                     │
-│                 VM en pve-main · VLAN 30 (SRV)            │
+│                 VM en pve-lab · VLAN 30 (SRV)             │
 │                                                          │
 │  • control plane + etcd (embebido, snapshots diarios)    │
 │  • ArgoCD (App of Apps)    • HashiCorp Vault              │

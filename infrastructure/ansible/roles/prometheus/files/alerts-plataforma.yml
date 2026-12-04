@@ -86,8 +86,12 @@ groups:
   - name: pbs
     rules:
       - alert: PbsBackupOld
-        # namespace lab: copias del nodo a demanda, que pasa días apagado
-        expr: time() - pbs_snapshot_vm_last_timestamp{namespace!="lab"} > 2 * 86400
+        # namespace lab: copias del nodo a demanda, que pasa días apagado.
+        # vm 300 sin namespace: copias de k3s-01 anteriores a su traslado a pve-lab; quitar el
+        # "unless" cuando se borre ese grupo de PBS.
+        expr: >-
+          time() - (pbs_snapshot_vm_last_timestamp{namespace!="lab"}
+          unless pbs_snapshot_vm_last_timestamp{namespace="", vm_id="300"}) > 2 * 86400
         for: 1h
         labels:
           severity: warning

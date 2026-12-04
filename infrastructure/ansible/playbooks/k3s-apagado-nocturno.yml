@@ -2,22 +2,23 @@
 #
 # Apaga k3s-01 cada noche si sigue encendida: es un laboratorio y no hace falta de día
 # y de noche (la VM tiene on_boot = false, así que tampoco arranca sola tras reiniciar
-# el nodo). Un timer de systemd en pve-main hace un apagado ACPI ordenado con `qm shutdown`.
+# el nodo). Un timer de systemd en pve-lab, el nodo a demanda donde vive, hace un apagado ACPI
+# ordenado con `qm shutdown`. Con la VM apagada, el apagado por inactividad apaga después el nodo.
 #
 # Consecuencias que conviene tener presentes:
 #   - Al arrancar, Vault vuelve sellado: hay que desprecintarlo a mano.
-#   - Apagada no hace el snapshot de etcd de las 3:00 ni su copia al NAS; la tarea de
-#     copia del clúster (3:00 en PBS) sí guarda la VM apagada.
+#   - Apagada no hace el snapshot de etcd de las 3:00 ni su copia al NAS. La copia en PBS
+#     (namespace lab) se programa a las 3:00 con repeat-missed: se lanza al encender pve-lab.
 #   - NodeDown no avisa de k3s-01 (alerts-nodos.yml): estar apagada es lo normal.
 #
-# Para desactivarlo: systemctl disable --now k3s-apagado-nocturno.timer en pve-main.
+# Para desactivarlo: systemctl disable --now k3s-apagado-nocturno.timer en pve-lab.
 #
 # Uso (desde WSL, ver run-from-wsl.sh):
 #   ansible-playbook playbooks/k3s-apagado-nocturno.yml --check --diff
 #   ansible-playbook playbooks/k3s-apagado-nocturno.yml
 ---
 - name: Shut down k3s-01 every night
-  hosts: pve-main
+  hosts: pve-lab
   become: true
 
   vars:
