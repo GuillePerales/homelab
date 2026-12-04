@@ -6,3 +6,14 @@ monitoring_address: 10.0.5.14
 # Avisos del apagado por inactividad (playbooks/apagado-inactividad.yml)
 apagado_ntfy_url: "http://10.0.30.31/homelab-alertas"
 apagado_simulacro: true
+# No apagar si luego no se podría despertar
+apagado_wol_ifaz: nic0
+apagado_wol_modulo: alx
+
+# Drivers (playbooks/drivers-a-demanda.yml). Antes de cambiar de kernel hay que comprobar que
+# alx-wol y NVIDIA compilan para el nuevo
+kernel_fijado: 7.0.14-32-pve
+wol_ifaz: nic0
+alx_wol_commit: df2bd1162cc9a3ac2969a62528734cabc94329cb
+nvidia_version: "580.196.11"
+nvidia_sha256: ffc99e852d31cc0d01d246a35374c8ff18035b4adb328ead4cd06ef878dac57e
