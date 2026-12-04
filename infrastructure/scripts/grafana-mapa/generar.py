@@ -222,10 +222,10 @@ texto("nas-01 z", 246, Y_HOSTS + 50, 590, 30,
 texto("nas-01 d", 246, Y_HOSTS + 92, 300, 16, "DOCKER · MACVLAN EN SRV", 10, "#2ed9a0")
 rejilla("nas-01", NAS, 246, Y_HOSTS + 112, COLS_NAS)
 
-# ── pve-main + docker-main + k3s-01 ─────────────────────────────────────────────
+# ── pve-main + docker-main ──────────────────────────────────────────────────────
 X_PM = 870
 alto_dm = 56 + -(-len(DOCKER_MAIN) // 3) * 40 + 8
-alto_pm = 78 + alto_dm + 90
+alto_pm = 78 + alto_dm + 10
 caja("pve-main", X_PM, Y_HOSTS, 420, alto_pm, "", fondo=CAJA, ancho_borde=2, campo_borde="host:pve-main")
 texto("pve-main t", X_PM + 16, Y_HOSTS + 4, 200, 24, "pve-main", 16, TEXTO)
 texto("pve-main s", X_PM + 16, Y_HOSTS + 26, 260, 16, "Proxmox VE · nodo del clúster", 11, TEXTO_2)
@@ -235,11 +235,6 @@ caja("docker-main", X_PM + 12, Y_HOSTS + 52, 396, alto_dm, "", fondo=CAJA_2, anc
 texto("docker-main t", X_PM + 24, Y_HOSTS + 56, 360, 18,
       "docker-main · CT 200 · LXC · SRV", 12, TEXTO)
 rejilla("docker-main", DOCKER_MAIN, X_PM + 24, Y_HOSTS + 80, 3, w=118)
-y_k3s = Y_HOSTS + 52 + alto_dm + 12
-caja("k3s-01", X_PM + 12, y_k3s, 396, 64,
-     "k3s-01 · VM 300 · laboratorio DevOps\nSe enciende bajo demanda: rojo = apagada",
-     fondo=CAJA_2, ancho_borde=2, campo_borde="vm:k3s-01", tam=11, valinea="middle", alinea="center")
-
 # ── pve-aux + docker-aux ────────────────────────────────────────────────────────
 X_PA = 1310
 alto_da = 56 + -(-len(DOCKER_AUX) // 3) * 40 + 8
@@ -262,6 +257,17 @@ caja("clúster", X_PM - 10, Y_HOSTS - 10, 1310 + 420 - 870 + 20, alto_cl + 36, "
 elementos.insert(0, elementos.pop())
 texto("clúster t", X_PM, Y_HOSTS + alto_cl + 6, 760, 16,
       "Clúster Proxmox VE de 3 nodos (pve-router, pve-main y pve-aux)", 11, NARANJA)
+
+# ── pve-lab + k3s-01 (fuera del clúster) ────────────────────────────────────────
+# pve-lab no está en Prometheus: el estado de k3s-01 sale de su node_exporter
+Y_LAB = Y_HOSTS + alto_cl + 36
+caja("pve-lab", X_PM, Y_LAB, 420, 128, "", fondo=CAJA, ancho_borde=2)
+texto("pve-lab t", X_PM + 16, Y_LAB + 4, 200, 24, "pve-lab", 16, TEXTO)
+texto("pve-lab s", X_PM + 16, Y_LAB + 26, 390, 16,
+      "Proxmox VE · a demanda, fuera del clúster · INFRA", 11, TEXTO_2)
+caja("k3s-01", X_PM + 12, Y_LAB + 52, 396, 64,
+     "k3s-01 · VM 300 · laboratorio DevOps\nSe enciende bajo demanda: rojo = apagada",
+     fondo=CAJA_2, ancho_borde=2, campo_borde="host:k3s-01", tam=11, valinea="middle", alinea="center")
 
 # ── Consultas: una por familia, con el nombre del campo en la leyenda ───────────
 DS = {"type": "prometheus", "uid": "prometheus"}
