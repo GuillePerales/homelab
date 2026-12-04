@@ -78,7 +78,7 @@ Todos los nodos de producción funcionan 24/7. El consumo total en idle es infer
 |---|---|---|---|
 | HW-SRV-05 | PC de sobremesa | 32GB DDR4, i7-7700K, GTX 1070, 240GB SSD, 1TB HDD | Nodo Proxmox de laboratorio fuera del clúster |
 
-Proxmox VE ya está instalado. No estará encendido 24/7: el objetivo es despertarlo por Wake-on-LAN cuando haya trabajo y que se apague solo por inactividad; ninguna de las dos cosas funciona todavía, así que por ahora se enciende a mano. Aloja lo pesado y puntual (laboratorios, CI, GPU), empezando por el nodo K3s; lo que debe estar siempre disponible sigue en los nodos de producción. Está integrado como el resto: configurado con Ansible, con su hardware en Beszel, avisos por ntfy y copias de sus VMs en un espacio aparte de Proxmox Backup Server; que esté apagado no genera alertas.
+Proxmox VE ya está instalado. No estará encendido 24/7: se despierta por Wake-on-LAN (con el driver de red parcheado por DKMS) cuando hay trabajo, y el apagado por inactividad está en periodo de simulacro: no apagará si luego no se pudiera despertar. La GPU queda en el host para compartirla entre contenedores. Aloja lo pesado y puntual (laboratorios, CI, GPU), empezando por el nodo K3s; lo que debe estar siempre disponible sigue en los nodos de producción. Está integrado como el resto: configurado con Ansible, con su hardware en Beszel, avisos por ntfy y copias de sus VMs en un espacio aparte de Proxmox Backup Server; que esté apagado no genera alertas.
 
 ### Estaciones de trabajo
 

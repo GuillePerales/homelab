@@ -7,6 +7,8 @@
 # actividad reciente en la web o apt/dpkg en marcha. Si algo no se puede comprobar, no apaga.
 #
 # Tras INACTIVIDAD_MIN minutos sin uso avisa por ntfy y apaga en la pasada siguiente.
+# Con WOL_IFAZ no apaga si luego no podría despertarse: la interfaz sin `Wake-on: g` o, con
+# WOL_MODULO, un driver cargado que no es el de DKMS (p. ej. tras actualizar el kernel).
 # Cancelar: touch /run/no-apagar (se borra solo al reiniciar).
 # Con SIMULACRO=1 no avisa ni apaga: solo registra lo que haría (journalctl -t apagado-inactividad).
 set -uo pipefail
@@ -16,6 +18,9 @@ SIMULACRO="${SIMULACRO:-1}"
 INACTIVIDAD_MIN="${INACTIVIDAD_MIN:-60}"
 ARRANQUE_MIN="${ARRANQUE_MIN:-30}"
 WEB_MIN="${WEB_MIN:-15}"
+WOL_IFAZ="${WOL_IFAZ:-}"
+WOL_MODULO="${WOL_MODULO:-}"
+DIR_SYS="${DIR_SYS:-/sys}"
 ESTADO="${ESTADO:-/run/apagado-inactividad}"
 BLOQUEO="${BLOQUEO:-/run/no-apagar}"
 LOG_WEB="${LOG_WEB:-/var/log/pveproxy/access.log}"
@@ -27,6 +32,7 @@ avisar() { # título, mensaje
     registrar "aviso no enviado: $1: $2"
   elif ! curl -fsS -m 10 -H "Title: $1" -H "Priority: 2" -d "$2" "$NTFY_URL" >/dev/null; then
     registrar "ntfy no responde: $1: $2"
+    return 1
   fi
 }
 
@@ -60,6 +66,22 @@ en_uso() {
     return 0
   fi
   return 1
+}
+
+# Devuelve 1 y escribe el motivo si el nodo no se podría despertar por Wake-on-LAN.
+wol_listo() {
+  local salida ruta cargada disco
+
+  [[ -z $WOL_IFAZ ]] && return 0
+  salida="$(ethtool "$WOL_IFAZ")" || { echo "ethtool $WOL_IFAZ falla"; return 1; }
+  grep -Eq '^[[:space:]]*Wake-on: g$' <<<"$salida" || { echo "$WOL_IFAZ no está en Wake-on: g"; return 1; }
+
+  [[ -z $WOL_MODULO ]] && return 0
+  ruta="$(modinfo -n "$WOL_MODULO")" || { echo "modinfo $WOL_MODULO falla"; return 1; }
+  [[ $ruta == */updates/dkms/* ]] || { echo "el módulo $WOL_MODULO no es el de DKMS"; return 1; }
+  disco="$(modinfo -F srcversion "$WOL_MODULO")" || { echo "modinfo $WOL_MODULO falla"; return 1; }
+  cargada="$(cat "$DIR_SYS/module/$WOL_MODULO/srcversion")" || { echo "$WOL_MODULO no está cargado"; return 1; }
+  [[ -n $cargada && $cargada == "$disco" ]] || { echo "el $WOL_MODULO cargado no es el de DKMS"; return 1; }
 }
 
 main() {
@@ -99,6 +121,17 @@ main() {
     registrar "sin uso desde hace $(((ahora - desde) / 60)) min"
     return 0
   fi
+
+  if ! motivo="$(wol_listo)"; then
+    rm -f "$ESTADO/avisado"
+    registrar "no se apaga: $motivo"
+    if [[ ! -e $ESTADO/wol-avisado ]] &&
+      avisar "$(hostname -s): no se apaga, sin Wake-on-LAN" "Sin uso, pero no se podria despertar: $motivo."; then
+      touch "$ESTADO/wol-avisado"
+    fi
+    return 0
+  fi
+  rm -f "$ESTADO/wol-avisado"
 
   if [[ ! -e $ESTADO/avisado ]]; then
     avisar "$(hostname -s): se apagara en 5 minutos" "Sin uso desde hace $INACTIVIDAD_MIN min. Para cancelarlo: touch $BLOQUEO"

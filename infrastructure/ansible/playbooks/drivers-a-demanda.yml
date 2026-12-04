@@ -1,0 +1,222 @@
+# infrastructure/ansible/playbooks/drivers-a-demanda.yml
+#
+# Drivers fuera del kernel de los nodos a demanda: alx parcheado (Wake-on-LAN de las Killer/Atheros,
+# AndiWeiss/alx-wol por DKMS) y NVIDIA desde el .run. Cada bloque solo corre si el host_vars define
+# su versión. Exige el kernel fijado: DKMS compila para ese.
+#
+# No actualiza versiones: si hay otra instalada, falla. Con el driver de red hay que tener teclado y
+# pantalla a mano la primera vez: install.sh descarga el módulo y corta la red; si no vuelve, mirar
+# /root/alx-install.log en la consola y ejecutar remove.sh.
+#
+# En el equipo, además: BIOS con ErP desactivado y «Resume By PCI-E» activado.
+#
+# Uso (desde WSL, ver run-from-wsl.sh):
+#   ansible-playbook playbooks/drivers-a-demanda.yml --check --diff
+#   ansible-playbook playbooks/drivers-a-demanda.yml
+---
+- name: Out-of-tree drivers of on-demand Proxmox nodes
+  hosts: proxmox_a_demanda
+  become: true
+
+  tasks:
+    - name: Pinned boot kernel
+      ansible.builtin.command: cat /etc/kernel/proxmox-boot-pin
+      register: pin
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Pin the boot kernel
+      ansible.builtin.command: "proxmox-boot-tool kernel pin {{ kernel_fijado }}"
+      when: pin.stdout != kernel_fijado
+      changed_when: true
+
+    - name: The running kernel is the pinned one
+      ansible.builtin.assert:
+        that: ansible_kernel == kernel_fijado
+        fail_msg: "Corre {{ ansible_kernel }}: reinicia en {{ kernel_fijado }} y vuelve a lanzar"
+
+    - name: Build dependencies
+      ansible.builtin.apt:
+        name:
+          - build-essential
+          - dkms
+          - ethtool
+          - git
+          - wget
+          - proxmox-default-headers
+          - "proxmox-headers-{{ kernel_fijado }}"
+        state: present
+
+    - name: Wake-on-LAN driver
+      when: alx_wol_commit is defined
+      block:
+        - name: Wake-on magic packet on every boot
+          ansible.builtin.lineinfile:
+            path: /etc/network/interfaces
+            regexp: '^\s*post-up .*ethtool -s {{ wol_ifaz }} wol'
+            line: "\tpost-up /usr/sbin/ethtool -s {{ wol_ifaz }} wol g"
+            insertafter: '^\s*bridge-fd '
+
+        - name: Installed module and source commit
+          ansible.builtin.shell: |
+            dkms status -m alx-wol -k {{ kernel_fijado }} | grep -q ': installed' || exit 0
+            git -C /var/lib/alx-wol/alx-wol rev-parse HEAD
+          register: alx
+          changed_when: false
+          check_mode: false
+
+        - name: Another version is not replaced
+          ansible.builtin.assert:
+            that: alx.stdout in ['', alx_wol_commit]
+            fail_msg: "alx-wol instalado desde {{ alx.stdout }}: quítalo con remove.sh antes"
+
+        - name: Install the patched driver
+          when: alx.stdout == ''
+          block:
+            - name: No guests running
+              ansible.builtin.shell: |
+                set -e
+                vm=$(qm list)
+                ct=$(pct list)
+                ! printf '%s\n%s\n' "$vm" "$ct" | grep -qw running
+              changed_when: false
+
+            - name: Hold the idle shutdown
+              ansible.builtin.file:
+                path: /run/no-apagar
+                state: touch
+                mode: "0644"
+
+            - name: Driver sources at the pinned commit
+              ansible.builtin.git:
+                repo: https://github.com/AndiWeiss/alx-wol
+                dest: /var/lib/alx-wol/alx-wol
+                version: "{{ alx_wol_commit }}"
+
+            - name: Partial clone of the kernel sources (needs tags, not shallow)
+              ansible.builtin.command:
+                cmd: git clone --filter=blob:none https://github.com/gregkh/linux /var/lib/alx-wol/linux
+                creates: /var/lib/alx-wol/linux/.git
+
+            # Desligado de la sesión porque corta la red; reinicia aunque falle
+            - name: Run install.sh and reboot
+              ansible.builtin.command: >-
+                systemd-run --unit=alx-wol-instalar sh -c
+                'cd /var/lib/alx-wol/alx-wol &&
+                timeout 3000 ./install.sh local-linux-repo=/var/lib/alx-wol/linux
+                > /root/alx-install.log 2>&1; systemctl reboot'
+              changed_when: true
+
+            - name: Run the playbook again after the reboot
+              ansible.builtin.debug:
+                msg: "Instalando; el nodo se reiniciará solo. Relanza el playbook para comprobar."
+
+            - name: Stop here
+              ansible.builtin.meta: end_host
+
+        - name: The initramfs carries the DKMS module
+          ansible.builtin.shell: lsinitramfs /boot/initrd.img-{{ kernel_fijado }} | grep -q 'updates/dkms/alx\.ko'
+          changed_when: false
+
+    - name: NVIDIA driver
+      when: nvidia_version is defined
+      block:
+        - name: Blacklist nouveau
+          ansible.builtin.copy:
+            dest: /etc/modprobe.d/blacklist-nouveau.conf
+            mode: "0644"
+            content: |
+              blacklist nouveau
+              options nouveau modeset=0
+          register: lista_negra
+
+        - name: Rebuild the initramfs without nouveau
+          ansible.builtin.command: "update-initramfs -u -k {{ kernel_fijado }}"
+          when: lista_negra is changed
+          changed_when: true
+
+        - name: Loaded nouveau
+          ansible.builtin.stat:
+            path: /sys/module/nouveau
+          register: nouveau
+
+        - name: Reboot to unload nouveau
+          ansible.builtin.reboot:
+          when: nouveau.stat.exists
+
+        - name: Installed version
+          ansible.builtin.shell: |
+            dkms status -m nvidia -k {{ kernel_fijado }} | sed -n 's|^nvidia/\([^,]*\),.*: installed.*|\1|p'
+          register: nvidia
+          changed_when: false
+          check_mode: false
+
+        - name: Another version is not replaced
+          ansible.builtin.assert:
+            that: nvidia.stdout in ['', nvidia_version]
+            fail_msg: "NVIDIA {{ nvidia.stdout }} instalado: actualizar es manual (host y LXC a la vez)"
+
+        - name: Install the driver
+          when: nvidia.stdout == ''
+          block:
+            - name: Hold the idle shutdown
+              ansible.builtin.file:
+                path: /run/no-apagar
+                state: touch
+                mode: "0644"
+
+            - name: Installer directory
+              ansible.builtin.file:
+                path: /root/nvidia
+                state: directory
+                mode: "0700"
+
+            - name: Download the installer
+              ansible.builtin.get_url:
+                url: "https://download.nvidia.com/XFree86/Linux-x86_64/{{ nvidia_version }}/NVIDIA-Linux-x86_64-{{ nvidia_version }}.run"
+                dest: "/root/nvidia/NVIDIA-Linux-x86_64-{{ nvidia_version }}.run"
+                checksum: "sha256:{{ nvidia_sha256 }}"
+                mode: "0700"
+
+            # Pascal no admite el módulo abierto
+            - name: Run the installer
+              ansible.builtin.command: >-
+                sh /root/nvidia/NVIDIA-Linux-x86_64-{{ nvidia_version }}.run
+                --silent --dkms --kernel-module-type=proprietary --no-x-check
+              changed_when: true
+
+            - name: Release the idle shutdown
+              ansible.builtin.file:
+                path: /run/no-apagar
+                state: absent
+
+        - name: Unit that creates the device nodes for the containers
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/nvidia-dispositivos.service
+            mode: "0644"
+            content: |
+              [Unit]
+              Description=Load NVIDIA modules, create device nodes and enable persistence for LXC containers
+              After=systemd-modules-load.service
+              Before=pve-guests.service
+
+              [Service]
+              Type=oneshot
+              RemainAfterExit=yes
+              ExecStart=/usr/sbin/modprobe nvidia
+              ExecStart=/usr/sbin/modprobe nvidia_uvm
+              ExecStart=/usr/bin/nvidia-modprobe -c 0 -u
+              ExecStart=/usr/bin/nvidia-smi -pm 1
+
+              [Install]
+              WantedBy=multi-user.target
+
+        - name: Unit enabled
+          ansible.builtin.systemd_service:
+            name: nvidia-dispositivos.service
+            enabled: true
+            state: started
+            daemon_reload: true
+          # En --check de una instalación nueva la unidad aún no existe
+          ignore_errors: "{{ ansible_check_mode }}"

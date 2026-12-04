@@ -35,6 +35,8 @@
           INACTIVIDAD_MIN={{ apagado_inactividad_min | default(60) }}
           ARRANQUE_MIN={{ apagado_arranque_min | default(30) }}
           WEB_MIN={{ apagado_web_min | default(15) }}
+          WOL_IFAZ={{ apagado_wol_ifaz | default('') }}
+          WOL_MODULO={{ apagado_wol_modulo | default('') }}
 
     - name: Service
       ansible.builtin.copy:
