@@ -60,8 +60,11 @@
 
         - name: Installed module and source commit
           ansible.builtin.shell: |
+            set -o pipefail
             dkms status -m alx-wol -k {{ kernel_fijado }} | grep -q ': installed' || exit 0
             git -C /var/lib/alx-wol/alx-wol rev-parse HEAD
+          args:
+            executable: /bin/bash
           register: alx
           changed_when: false
           check_mode: false
@@ -76,10 +79,12 @@
           block:
             - name: No guests running
               ansible.builtin.shell: |
-                set -e
+                set -eo pipefail
                 vm=$(qm list)
                 ct=$(pct list)
-                ! printf '%s\n%s\n' "$vm" "$ct" | grep -qw running
+                ! grep -qw running <<<"$vm $ct"
+              args:
+                executable: /bin/bash
               changed_when: false
 
             - name: Hold the idle shutdown
@@ -95,7 +100,7 @@
                 version: "{{ alx_wol_commit }}"
 
             - name: Partial clone of the kernel sources (needs tags, not shallow)
-              ansible.builtin.command:
+              ansible.builtin.command: # noqa: command-instead-of-module (el módulo git no hace clones parciales)
                 cmd: git clone --filter=blob:none https://github.com/gregkh/linux /var/lib/alx-wol/linux
                 creates: /var/lib/alx-wol/linux/.git
 
@@ -116,7 +121,11 @@
               ansible.builtin.meta: end_host
 
         - name: The initramfs carries the DKMS module
-          ansible.builtin.shell: lsinitramfs /boot/initrd.img-{{ kernel_fijado }} | grep -q 'updates/dkms/alx\.ko'
+          ansible.builtin.shell: |
+            set -o pipefail
+            lsinitramfs /boot/initrd.img-{{ kernel_fijado }} | grep 'updates/dkms/alx\.ko'
+          args:
+            executable: /bin/bash
           changed_when: false
 
     - name: NVIDIA driver
@@ -131,7 +140,7 @@
               options nouveau modeset=0
           register: lista_negra
 
-        - name: Rebuild the initramfs without nouveau
+        - name: Rebuild the initramfs without nouveau # noqa: no-handler (hace falta antes del reinicio)
           ansible.builtin.command: "update-initramfs -u -k {{ kernel_fijado }}"
           when: lista_negra is changed
           changed_when: true
@@ -147,7 +156,10 @@
 
         - name: Installed version
           ansible.builtin.shell: |
+            set -o pipefail
             dkms status -m nvidia -k {{ kernel_fijado }} | sed -n 's|^nvidia/\([^,]*\),.*: installed.*|\1|p'
+          args:
+            executable: /bin/bash
           register: nvidia
           changed_when: false
           check_mode: false
