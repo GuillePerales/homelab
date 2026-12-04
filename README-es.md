@@ -72,13 +72,13 @@ Homelab personal gestionado íntegramente como Infraestructura como Código. Dos
 
 Todos los nodos de producción funcionan 24/7. El consumo total en idle es inferior a 100W.
 
-### Nodo a demanda (planificado)
+### Nodo a demanda (en preparación)
 
 | ID | Dispositivo | Especificaciones | Rol |
 |---|---|---|---|
 | HW-SRV-05 | PC de sobremesa | 32GB DDR4, i7-7700K, GTX 1070, 240GB SSD, 1TB HDD | Nodo Proxmox de laboratorio fuera del clúster |
 
-No está encendido 24/7: se despierta por Wake-on-LAN cuando hay trabajo y se apaga solo por inactividad. Aloja lo pesado y puntual (laboratorios, CI, GPU); lo que debe estar siempre disponible sigue en los nodos de producción.
+Proxmox VE ya está instalado. No estará encendido 24/7: el objetivo es despertarlo por Wake-on-LAN cuando haya trabajo y que se apague solo por inactividad; ninguna de las dos cosas funciona todavía, así que por ahora se enciende a mano. Aloja lo pesado y puntual (laboratorios, CI, GPU); lo que debe estar siempre disponible sigue en los nodos de producción.
 
 ### Estaciones de trabajo
 

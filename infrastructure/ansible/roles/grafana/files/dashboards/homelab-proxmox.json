@@ -1085,7 +1085,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(time() - pbs_snapshot_vm_last_timestamp)",
+          "expr": "max(time() - pbs_snapshot_vm_last_timestamp{namespace!=\"lab\"})",
           "refId": "A",
           "legendFormat": "",
           "instant": true,

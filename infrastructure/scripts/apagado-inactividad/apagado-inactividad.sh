@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Apaga un nodo Proxmox a demanda cuando lleva un rato sin uso. Lo lanza un timer de systemd cada
+# 5 minutos (playbooks/apagado-inactividad.yml), que escribe su configuración en el entorno.
+#
+# "En uso": hay /run/no-apagar, una VM o un LXC encendido, una tarea de Proxmox activa (copias y
+# consolas web incluidas), una conexión SSH (con o sin terminal), una sesión en la consola física,
+# actividad reciente en la web o apt/dpkg en marcha. Si algo no se puede comprobar, no apaga.
+#
+# Tras INACTIVIDAD_MIN minutos sin uso avisa por ntfy y apaga en la pasada siguiente.
+# Cancelar: touch /run/no-apagar (se borra solo al reiniciar).
+# Con SIMULACRO=1 no avisa ni apaga: solo registra lo que haría (journalctl -t apagado-inactividad).
+set -uo pipefail
+
+NTFY_URL="${NTFY_URL:-}"
+SIMULACRO="${SIMULACRO:-1}"
+INACTIVIDAD_MIN="${INACTIVIDAD_MIN:-60}"
+ARRANQUE_MIN="${ARRANQUE_MIN:-30}"
+WEB_MIN="${WEB_MIN:-15}"
+ESTADO="${ESTADO:-/run/apagado-inactividad}"
+BLOQUEO="${BLOQUEO:-/run/no-apagar}"
+LOG_WEB="${LOG_WEB:-/var/log/pveproxy/access.log}"
+
+registrar() { echo "$*"; }
+
+avisar() { # título, mensaje
+  if [[ $SIMULACRO == 1 || -z $NTFY_URL ]]; then
+    registrar "aviso no enviado: $1: $2"
+  elif ! curl -fsS -m 10 -H "Title: $1" -H "Priority: 2" -d "$2" "$NTFY_URL" >/dev/null; then
+    registrar "ntfy no responde: $1: $2"
+  fi
+}
+
+reiniciar_cuenta() { rm -f "$ESTADO/desde" "$ESTADO/avisado"; }
+
+# Escribe el motivo si el nodo está en uso. Devuelve 2 si algo no se puede comprobar.
+en_uso() {
+  local salida nodo
+
+  [[ -e $BLOQUEO ]] && { echo "existe $BLOQUEO"; return 0; }
+
+  salida="$(qm list)" || { echo "qm list falla"; return 2; }
+  grep -qw running <<<"$salida" && { echo "hay VM encendidas"; return 0; }
+  salida="$(pct list)" || { echo "pct list falla"; return 2; }
+  grep -qw running <<<"$salida" && { echo "hay LXC encendidos"; return 0; }
+
+  nodo="$(hostname -s)" || { echo "hostname falla"; return 2; }
+  salida="$(pvesh get "/nodes/$nodo/tasks" --source active --output-format json)" ||
+    { echo "no se pueden leer las tareas de Proxmox"; return 2; }
+  [[ "$(tr -d '[:space:]' <<<"$salida")" != "[]" ]] && { echo "hay tareas de Proxmox activas"; return 0; }
+
+  salida="$(ss -Htn state established '( sport = :22 )')" || { echo "ss falla"; return 2; }
+  [[ -n $salida ]] && { echo "hay conexiones SSH"; return 0; }
+
+  pgrep -x login >/dev/null && { echo "hay una sesión en consola"; return 0; }
+  pgrep -x 'apt|apt-get|dpkg' >/dev/null && { echo "apt o dpkg en marcha"; return 0; }
+
+  # Una pestaña de la web abierta consulta sin parar: cuenta como uso a propósito
+  if [[ -n "$(find "$LOG_WEB" -size +0 -mmin "-$WEB_MIN" 2>/dev/null)" ]]; then
+    echo "actividad en la web en los últimos $WEB_MIN min"
+    return 0
+  fi
+  return 1
+}
+
+main() {
+  local ahora encendido motivo rc desde
+
+  mkdir -p "$ESTADO" || exit 1
+  ahora="$(date +%s)"
+  read -r encendido _ </proc/uptime
+  encendido="${encendido%.*}"
+  if ((encendido < ARRANQUE_MIN * 60)); then
+    reiniciar_cuenta
+    registrar "arrancado hace menos de $ARRANQUE_MIN min"
+    return 0
+  fi
+
+  motivo="$(en_uso)"
+  rc=$?
+  if ((rc == 2)); then
+    reiniciar_cuenta
+    registrar "no se puede comprobar: $motivo"
+    if [[ ! -e $ESTADO/error-avisado ]]; then
+      avisar "$(hostname -s): apagado automatico parado" "No se puede comprobar si esta en uso: $motivo. No se apagara."
+      touch "$ESTADO/error-avisado"
+    fi
+    return 0
+  fi
+  rm -f "$ESTADO/error-avisado"
+  if ((rc == 0)); then
+    reiniciar_cuenta
+    registrar "en uso: $motivo"
+    return 0
+  fi
+
+  [[ -s $ESTADO/desde ]] || echo "$ahora" >"$ESTADO/desde"
+  desde="$(<"$ESTADO/desde")"
+  if ((ahora - desde < INACTIVIDAD_MIN * 60)); then
+    registrar "sin uso desde hace $(((ahora - desde) / 60)) min"
+    return 0
+  fi
+
+  if [[ ! -e $ESTADO/avisado ]]; then
+    avisar "$(hostname -s): se apagara en 5 minutos" "Sin uso desde hace $INACTIVIDAD_MIN min. Para cancelarlo: touch $BLOQUEO"
+    touch "$ESTADO/avisado"
+    registrar "aviso de apagado; se apaga en la siguiente pasada"
+    return 0
+  fi
+
+  if [[ $SIMULACRO == 1 ]]; then
+    registrar "SIMULACRO: aquí se apagaría"
+    reiniciar_cuenta
+    return 0
+  fi
+  registrar "apagando por inactividad"
+  systemctl poweroff
+}
+
+main "$@"

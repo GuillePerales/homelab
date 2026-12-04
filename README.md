@@ -72,13 +72,13 @@ Personal homelab managed entirely as Infrastructure as Code. Two parallel object
 
 All production nodes run 24/7. Total idle power draw is under 100W.
 
-### On-demand node (planned)
+### On-demand node (being set up)
 
 | ID | Device | Specs | Role |
 |---|---|---|---|
 | HW-SRV-05 | Desktop PC | 32GB DDR4, i7-7700K, GTX 1070, 240GB SSD, 1TB HDD | Standalone Proxmox lab node, outside the cluster |
 
-It does not run 24/7: it wakes via Wake-on-LAN when there is work and powers itself off when idle. It hosts heavy, occasional workloads (labs, CI, GPU); anything that must always be available stays on the production nodes.
+Proxmox VE is installed. It will not run 24/7: the goal is to wake it via Wake-on-LAN when there is work and let it power itself off when idle; neither is working yet, so for now it is switched on by hand. It hosts heavy, occasional workloads (labs, CI, GPU); anything that must always be available stays on the production nodes.
 
 ### Workstations
 

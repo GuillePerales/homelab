@@ -9,7 +9,7 @@ privadas y este repo ya publica otras. Los secretos nunca: van por entorno desde
 
 | Ruta | Qué lleva |
 |---|---|
-| `inventory/hosts.yml` | Los nodos y sus grupos: `proxmox`, `docker_hosts`, `k3s_nodes`, `nas`, `monitoring` |
+| `inventory/hosts.yml` | Los nodos y sus grupos: `proxmox`, `proxmox_a_demanda`, `docker_hosts`, `k3s_nodes`, `nas`, `monitoring` |
 | `inventory/host_vars/<nodo>.yml` | Lo propio de cada nodo (IP desde la que Prometheus lo lee, IP de sus contenedores…) |
 | `playbooks/monitoring.yml` | El stack de monitorización: un play por rol, con una etiqueta (`tags`) por rol |
 | `roles/` | `node_exporter`, `smartctl_exporter`, `cadvisor`, `blackbox`, `qbittorrent_exporter`, `dozzle`, `dozzle_agent`, `pve_exporter`, `opnsense_exporter`, `pbs_exporter`, `prometheus`, `alertmanager`, `grafana` |
@@ -38,6 +38,7 @@ Si algún día se quiere unificar, el camino es migrar los servicios manuales a 
 | Grupo | Roles que se le aplican | Qué entra en Prometheus |
 |---|---|---|
 | `proxmox` | `node_exporter`, `smartctl_exporter` | métricas del nodo (`:9100`) y SMART de sus discos (`:9633`) |
+| `proxmox_a_demanda` | ninguno de monitorización (solo `proxmox-node-setup`, `beszel-agent` y `apagado-inactividad`) | nada: pasa casi todo el tiempo apagado |
 | `docker_hosts` | `node_exporter`, `cadvisor` | métricas del host y de sus contenedores |
 | `dozzle_agents` | `dozzle_agent` | nada en Prometheus: deja al Dozzle de docker-aux leer los logs de sus contenedores |
 | `k3s_nodes` | `node_exporter` | métricas del nodo |
