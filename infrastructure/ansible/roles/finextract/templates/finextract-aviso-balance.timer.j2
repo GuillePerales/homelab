@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Finextract: aviso mensual del balance
+
+[Timer]
+OnCalendar={{ finextract_aviso_balance_on_calendar }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

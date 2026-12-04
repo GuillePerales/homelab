@@ -1,6 +1,6 @@
 # infrastructure/ansible/playbooks/finextract.yml
 #
-# Timers de Finextract en docker-main (rol finextract): importar los extractos nuevos y el recordatorio mensual.
+# Timers de Finextract en docker-main (rol finextract): importar los extractos nuevos, actualizar precios y los avisos mensuales.
 # La web y las tareas son del compose (services/docker-compose/cloud/finextract); el bind NFS de la carpeta de
 # extractos está en host_vars/docker-main.yml y se aplica con docker-lxc-setup.yml.
 #
