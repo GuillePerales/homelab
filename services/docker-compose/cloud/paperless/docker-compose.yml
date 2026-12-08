@@ -104,6 +104,14 @@ services:
       - ${MEDIA_PATH}:/usr/src/paperless/media
       - ${CONSUME_PATH}:/usr/src/paperless/consume
       - ${EXPORT_PATH}:/usr/src/paperless/export
+      # Centinela del montaje: el fichero solo existe en el NAS. Si falta el NFS, Docker no arranca el contenedor
+      # en vez de escribir en el disco local (create_host_path: false impide que lo cree vacío)
+      - type: bind
+        source: ${NAS_SENTINEL:-/mnt/nas/paperless/.nas-montado}
+        target: /mnt/nas-montado
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       paperless-db:
         condition: service_healthy
