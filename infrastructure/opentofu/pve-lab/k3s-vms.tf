@@ -1,13 +1,11 @@
-# VM del clúster K3s de un nodo (fase 4b). Se crea desde la plantilla cloud-init 9000
-# (Debian 13 genericcloud, `debian-13-cloud`, hecha con qm en pve-main) y se puede apagar
-# o destruir y recrear sin tocar nada más: los servicios del homelab siguen en Docker.
-#
-# La imagen genericcloud no trae qemu-guest-agent: el agente queda desactivado hasta que
-# Ansible lo instale (si no, el provider espera a que la VM lo anuncie).
+# VM del clúster K3s de un nodo (fase 4b). Vive en pve-lab, el nodo a demanda, desde el
+# 2026-12-04: se restauró de una copia de la de pve-main y aquí se importa (imports.tf).
+# Sin bloque `clone`: la plantilla 9000 no existe en pve-lab y el import no lo rellena,
+# así que propondría reemplazar la VM.
 
 resource "proxmox_virtual_environment_vm" "k3s_01" {
   name      = "k3s-01"
-  node_name = "pve-main"
+  node_name = "pve-lab"
   vm_id     = 300
   tags      = ["k3s"]
   on_boot   = false # laboratorio apagable: se arranca a mano
@@ -19,11 +17,6 @@ resource "proxmox_virtual_environment_vm" "k3s_01" {
 
   scsi_hardware = "virtio-scsi-single"
   boot_order    = ["scsi0"]
-
-  clone {
-    vm_id = 9000
-    full  = true
-  }
 
   agent {
     enabled = false
@@ -51,14 +44,21 @@ resource "proxmox_virtual_environment_vm" "k3s_01" {
   }
 
   network_device {
-    bridge   = "vmbr0"
-    model    = "virtio"
-    vlan_id  = 30
-    firewall = true
+    bridge      = "vmbr0"
+    model       = "virtio"
+    mac_address = "BC:24:11:F5:32:24"
+    vlan_id     = 30
+    firewall    = true
   }
 
   operating_system {
     type = "l26"
+  }
+
+  serial_device {}
+
+  vga {
+    type = "serial0"
   }
 
   initialization {
@@ -82,8 +82,10 @@ resource "proxmox_virtual_environment_vm" "k3s_01" {
     }
   }
 
-  # La VM se enciende y se apaga a mano (laboratorio apagable): que OpenTofu no la arranque.
+  # La VM se enciende y se apaga a mano: que OpenTofu no la arranque. Tocar cloud-init
+  # puede hacer que la VM se tome por una instancia nueva: `initialization` se ignora.
   lifecycle {
-    ignore_changes = [started]
+    prevent_destroy = true
+    ignore_changes  = [started, initialization]
   }
 }
