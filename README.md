@@ -41,7 +41,7 @@ Personal homelab managed entirely as Infrastructure as Code. Two parallel object
 | Aspect | After |
 |---|---|
 | NAS | TrueNAS Scale on Dell R230 |
-| Storage | ZFS pools: `tank` (HDD stripe) + `vault` (SSD mirror) |
+| Storage | ZFS pools: `tank` (HDD mirror) + `vault` (SSD mirror) |
 | Media stack | Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, qBittorrent, Calibre-Web Automated, Shelfmark, Romm — all operational |
 | Backup | Proxmox Backup Server (PBS) in Docker on NAS |
 | Sync | Syncthing for mobile device sync |
@@ -336,7 +336,7 @@ Still planned, outside Phase 8:
 - `ai-openclaw-01` (LXC, 4GB) — AI agent *(Phase 9)*
 
 **pve-main (16GB)**
-- `docker-main` (LXC, 4GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Agenda, Salud, Finextract, Beszel, Speedtest Tracker
+- `docker-main` (LXC, 6GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Agenda, Salud, Finextract, Paperless-ngx, Beszel, Speedtest Tracker
 
 **pve-lab (32GB, on demand, outside the cluster)**
 - `k3s-01` (VM, 4GB, can be powered off) ✅ — single-node K3s: ArgoCD, Vault, cert-manager, Trivy Operator, homelab-check
@@ -372,13 +372,13 @@ features: keyctl=1
 
 | Pool | Disks | Capacity | Layout | Purpose |
 |---|---|---|---|---|
-| `tank` | 2x HDD 3TB | ~6TB | Stripe | High-volume, replaceable data |
+| `tank` | 2x HDD 3TB | ~2.6TB usable | Mirror RAID-1 | High-volume, replaceable data |
 | `vault` | 2x SSD 480GB | ~400GB usable | Mirror RAID-1 | Critical data: fast and redundant |
 
 ### 6.2 Dataset structure
 
 ```
-tank  (~6TB — HDD stripe)
+tank  (~2.6TB — HDD mirror)
 ├── backups/
 │   ├── proxmox/      ← PBS backup datastore
 │   ├── databases/
