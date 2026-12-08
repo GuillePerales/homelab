@@ -12,6 +12,8 @@ Los recursos existían antes de la IaC, así que se **importan** (bloques `impor
 | CT 200 `docker-main` | `containers.tf` | LXC privilegiado con Docker |
 | CT 201 `docker-aux` | `containers.tf` | LXC no privilegiado con Docker |
 
+La VM `k3s-01` vive en `pve-lab`, fuera del clúster, y se gestiona en [`../pve-lab`](../pve-lab/README.md).
+
 Límites conocidos:
 
 - Las líneas `lxc.*` en crudo de los contenedores (AppArmor, dispositivos, bind mounts) no existen en el provider: solo `root@pam` con contraseña puede escribirlas. Viven fuera de OpenTofu.

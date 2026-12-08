@@ -20,6 +20,7 @@ keys.txt
 *.tfstate.*
 # Estado cifrado con la encryption de OpenTofu (encryption.tf): se versiona
 !infrastructure/opentofu/proxmox/terraform.tfstate
+!infrastructure/opentofu/pve-lab/terraform.tfstate
 *.tfplan
 
 # === Ansible ===
