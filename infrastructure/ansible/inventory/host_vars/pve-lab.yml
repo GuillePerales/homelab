@@ -17,3 +17,13 @@ wol_ifaz: nic0
 alx_wol_commit: df2bd1162cc9a3ac2969a62528734cabc94329cb
 nvidia_version: "580.196.11"
 nvidia_sha256: ffc99e852d31cc0d01d246a35374c8ff18035b4adb328ead4cd06ef878dac57e
+
+# Plantillas para trabajos puntuales (playbooks/plantillas-lab.yml). Las compilaciones antiguas de la
+# imagen de nube desaparecen del servidor de Debian: actualizar fecha y suma al rehacer
+plantillas_vlan: 30
+plantilla_vm_id: 9000
+plantilla_vm_build: "20261208-2686"
+plantilla_vm_imagen: debian-13-genericcloud-amd64-20261208-2686.qcow2
+plantilla_vm_sha512: 8414e44f0a07f15e304020fdeae453fd4bccd68c4956172c77692fc4fb6431245414283335fab49c2d8ab4fd1ccec62324910a0bb743496b7eb3d5277e35e8dd
+plantilla_ct_id: 9100
+plantilla_ct_origen: debian-13-standard_13.6-1_amd64.tar.zst
