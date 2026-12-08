@@ -78,7 +78,7 @@ All production nodes run 24/7. Total idle power draw is under 100W.
 |---|---|---|---|
 | HW-SRV-05 | Desktop PC | 32GB DDR4, i7-7700K, GTX 1070, 240GB SSD, 1TB HDD | Standalone Proxmox lab node, outside the cluster |
 
-Proxmox VE is installed. It will not run 24/7: it is woken via Wake-on-LAN (with a patched network driver built through DKMS) when there is work, and idle power-off is in a dry-run period: it will not power off if it could not be woken again. The GPU stays on the host to be shared between containers. It hosts heavy, occasional workloads (labs, CI, GPU), starting with the K3s node; anything that must always be available stays on the production nodes. It is integrated like the rest: configured with Ansible, hardware tracked in Beszel, notifications through ntfy and VM backups in a separate Proxmox Backup Server namespace; being powered off raises no alerts.
+Proxmox VE is installed. It will not run 24/7: it is woken via Wake-on-LAN (with a patched network driver built through DKMS) when there is work, and it powers itself off when idle, unless it could not be woken again. The GPU stays on the host to be shared between containers. It hosts heavy, occasional workloads (labs, CI, GPU), starting with the K3s node; anything that must always be available stays on the production nodes. It is integrated like the rest: configured with Ansible, hardware tracked in Beszel, notifications through ntfy and VM backups in a separate Proxmox Backup Server namespace; being powered off raises no alerts.
 
 ### Workstations
 

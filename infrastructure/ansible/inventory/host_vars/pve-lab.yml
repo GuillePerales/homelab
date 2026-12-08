@@ -5,7 +5,7 @@ monitoring_address: 10.0.5.14
 
 # Avisos del apagado por inactividad (playbooks/apagado-inactividad.yml)
 apagado_ntfy_url: "http://10.0.30.31/homelab-alertas"
-apagado_simulacro: true
+apagado_simulacro: false
 # No apagar si luego no se podría despertar
 apagado_wol_ifaz: nic0
 apagado_wol_modulo: alx
