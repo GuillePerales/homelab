@@ -30,9 +30,13 @@ PATHS=(
   /mnt/vault/git-storage
   /mnt/vault/secrets
   /mnt/vault/apps               # configuración y BDs de los servicios de docker-nas
-  /mnt/tank/backups             # datastore de PBS: las VM y los CT (OPNsense, docker-main, docker-aux)
   "$STAGING"                    # /opt/appdata de docker-main, traído por SSH
 )
+# El datastore de PBS (las VM y los CT) va en su propio snapshot, con etiqueta y retención
+# cortas: PBS ya guarda dentro su historial (14 diarias, semanales y mensuales), así que cada
+# snapshot de restic lo lleva entero. Con la retención larga no se liberaba casi nada hasta
+# las 12 semanas y el repo crecía ~2 GB cada noche (2026-12-08).
+PBS_PATHS=(/mnt/tank/backups)
 
 notify() {  # notify <prioridad> <etiquetas> <título> <mensaje>
   curl -s -m 10 -H "Priority: $1" -H "Tags: $2" -H "Title: $3" -d "$4" \
@@ -142,32 +146,45 @@ mkdir -p "$STAGING" "$RESTIC_CACHE_DIR"
 # La clave solo puede ejecutar el tar (command= en authorized_keys de docker-main)
 ssh -i "$DOCKER_MAIN_KEY" -o BatchMode=yes -o ConnectTimeout=15 \
   -o UserKnownHostsFile="$(dirname "$DOCKER_MAIN_KEY")/known_hosts" "$DOCKER_MAIN_SSH" \
-  >"$STAGING/docker-main-appdata.tar.gz.tmp"
-mv "$STAGING/docker-main-appdata.tar.gz.tmp" "$STAGING/docker-main-appdata.tar.gz"
+  | gunzip >"$STAGING/docker-main-appdata.tar.tmp"
+mv "$STAGING/docker-main-appdata.tar.tmp" "$STAGING/docker-main-appdata.tar"
+# Sin comprimir: un .tar.gz cambia entero cada noche y restic no puede deduplicarlo
+# (1,4 GB nuevos al día por 230 MB de cambios). Restic ya comprime por su cuenta.
+rm -f "$STAGING/docker-main-appdata.tar.gz"
 
 STEP="restic backup"
 # Límite de escritura en el repo local (KiB/s): a ~11 MB/s el SSD caliente se quedó en 52 °C
 # Código 3 = snapshot guardado pero con ficheros que no se pudieron leer (p. ej. chunks que
 # la recolección de basura de PBS borra mientras restic los lee, 2026-11-19). El snapshot
 # vale: se sigue con check y subida y se avisa de que quedó incompleto. Otro código aborta.
-rc=0
-with_temp_guard nice -n 19 ionice -c3 restic backup --exclude-file "$SCRIPT_DIR/excludes.txt" \
-  --limit-upload "${RESTIC_LIMIT_UPLOAD:-10240}" --tag nocturno "${PATHS[@]}" || rc=$?
 incompleto=0
-if [ "$rc" = 3 ]; then
-  incompleto=1
-  echo "$(date -Is) restic: snapshot guardado con ficheros sin leer (código 3); se sigue"
-elif [ "$rc" != 0 ]; then
-  false   # sale con error y avisa con STEP="restic backup"
-fi
+copiar() {  # copiar <etiqueta> <rutas…>
+  local etiqueta=$1 rc=0
+  shift
+  # group-by: el snapshot padre se busca por etiqueta, aunque cambien las rutas
+  with_temp_guard nice -n 19 ionice -c3 restic backup --exclude-file "$SCRIPT_DIR/excludes.txt" \
+    --limit-upload "${RESTIC_LIMIT_UPLOAD:-10240}" --group-by host,tags --tag "$etiqueta" "$@" || rc=$?
+  if [ "$rc" = 3 ]; then
+    incompleto=1
+    echo "$(date -Is) restic ($etiqueta): snapshot guardado con ficheros sin leer (código 3); se sigue"
+  elif [ "$rc" != 0 ]; then
+    return "$rc"   # sale con error y avisa con el STEP en curso
+  fi
+}
+copiar nocturno "${PATHS[@]}"
+# Si falla la de PBS, los datos se suben igual y el error se da al final
+pbs_rc=0
+copiar pbs "${PBS_PATHS[@]}" || pbs_rc=$?
 
 STEP="restic forget"
+# group-by host y no por rutas (lo normal en restic): los snapshots «nocturno» anteriores al
+# 2026-12-09, que aún llevan PBS dentro, caducan junto a los nuevos. Por rutas formarían un
+# grupo sin altas y no caducarían nunca. La misma retención, en restic-pull.sh.
+restic forget --tag nocturno --group-by host --keep-daily 30 --keep-weekly 12 --keep-monthly 6
+restic forget --tag pbs --group-by host --keep-daily 7
 if [ "$(date +%u)" = 7 ]; then
   # Poda semanal: es local, pero los paquetes reescritos hay que volver a subirlos
-  with_temp_guard restic forget --keep-daily 30 --keep-weekly 12 --keep-monthly 6 --prune \
-    --limit-upload "${RESTIC_LIMIT_UPLOAD:-10240}"
-else
-  restic forget --keep-daily 30 --keep-weekly 12 --keep-monthly 6
+  with_temp_guard restic prune --limit-upload "${RESTIC_LIMIT_UPLOAD:-10240}"
 fi
 
 STEP="restic check"
@@ -185,13 +202,14 @@ STEP="subida a Proton Drive"
 # restic no cambian una vez escritos, así que cada noche solo sube lo nuevo.
 # max-delete: la poda semanal borra paquetes viejos de verdad, pero un repo local vacío o
 # dañado haría que el sync vaciara también Proton; por encima de ese número aborta (tras
-# subir, por --delete-after) y avisa. Para una poda grande, subir PROTON_MAX_DELETE en el .env.
+# subir, por --delete-after) y avisa. 2000 deja pasar la poda normal, que cada domingo suelta
+# una semana de PBS (~14 GB, unos 900 paquetes más los reescritos). Para una poda grande, subir PROTON_MAX_DELETE en el .env.
 # replace-existing-draft: si una subida anterior dejó el fichero a medias, se reemplaza.
 upload_proton() {  # upload_proton [args extra de rclone, p. ej. --exclude]
   with_stall_guard nice -n 19 ionice -c3 rclone sync "$RESTIC_REPOSITORY" "$RCLONE_DEST" \
     --transfers 1 --checkers 2 --retries "${PROTON_RETRIES:-3}" --retries-sleep 30s \
     --low-level-retries 20 --protondrive-replace-existing-draft --stats 10m --stats-one-line -v \
-    --delete-after --max-delete "${PROTON_MAX_DELETE:-300}" "$@"
+    --delete-after --max-delete "${PROTON_MAX_DELETE:-2000}" "$@"
 }
 pendientes=()
 log_start=$(wc -l <"$LOG")
@@ -223,8 +241,11 @@ if [ "$(date +%d)" = 01 ]; then
   rclone check "$RESTIC_REPOSITORY" "$RCLONE_DEST" --size-only --one-way
 fi
 
+STEP="restic backup (PBS); el resto se ha copiado y subido"
+[ "$pbs_rc" = 0 ] || exit "$pbs_rc"
+
 STEP="resumen"
-SUMMARY=$(restic stats latest --mode raw-data 2>/dev/null | awk '/Total Size/ {print $3, $4}')
+SUMMARY=$(restic stats latest --tag nocturno --mode raw-data 2>/dev/null | awk '/Total Size/ {print $3, $4}' || true)
 if [ "${#pendientes[@]}" -gt 0 ]; then
   notify 3 warning "Backup externo incompleto" "Copia local correcta, pero Proton rechaza ${#pendientes[@]} paquete(s) (borrador invisible): ${pendientes[*]}. Se reintentan la próxima noche."
   echo "$(date -Is) paquetes pendientes en Proton: ${pendientes[*]}"
