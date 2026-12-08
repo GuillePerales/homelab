@@ -26,6 +26,7 @@ LOG=/var/log/backup-offsite.log
 
 PATHS=(
   /mnt/tank/media/photos        # Immich: originales y volcados diarios de su BD (backups/)
+  /mnt/tank/media/videos        # vídeos familiares: imágenes de los DVD y ficheros (y luego los másteres)
   /mnt/vault/documents
   /mnt/vault/git-storage
   /mnt/vault/secrets
