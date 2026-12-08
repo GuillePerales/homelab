@@ -1,0 +1,38 @@
+# Demo de Finextract con datos inventados: misma IP que la real (comparte su red), puerto 8766.
+# No monta nada de la real. Si se recrea el contenedor `finextract`, repetir:
+#   docker compose -p finextract-demo up -d --force-recreate
+services:
+  demo:
+    container_name: finextract-demo
+    image: finextract:local
+    network_mode: "container:finextract"
+    command:
+      - web
+      - --db=/data/finextract.db
+      - --config=/data/config.toml
+      - --reglas=/data/reglas.toml
+      - --no-abrir
+      - --puerto=8766
+      - --escuchar=0.0.0.0
+      - --host-permitido=${CONTAINER_IP}
+    restart: unless-stopped
+    stop_signal: SIGINT
+    user: "3000:3000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    labels:
+      - "diun.enable=false"
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=${TZ}
+      - FINEXTRACT_CONTRASENA_HASH=${CONTRASENA_HASH}
+    volumes:
+      - ${APPDATA}/data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8766/salud', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
