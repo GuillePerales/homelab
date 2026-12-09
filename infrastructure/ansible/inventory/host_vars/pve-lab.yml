@@ -27,3 +27,13 @@ plantilla_vm_imagen: debian-13-genericcloud-amd64-20261208-2686.qcow2
 plantilla_vm_sha512: 8414e44f0a07f15e304020fdeae453fd4bccd68c4956172c77692fc4fb6431245414283335fab49c2d8ab4fd1ccec62324910a0bb743496b7eb3d5277e35e8dd
 plantilla_ct_id: 9100
 plantilla_ct_origen: debian-13-standard_13.6-1_amd64.tar.zst
+
+# LXC de vídeo (playbooks/videos-lab.yml). Cada carpeta tiene su recurso NFS en el NAS, creado a
+# mano en TrueNAS y limitado a este nodo; el de los másters es de solo lectura
+videos_nas_export: 10.0.5.10:/mnt/tank/media/videos
+videos_ct_id: 110
+videos_ct_cores: 8
+videos_ct_memory: 16384
+videos_ct_disk: 60
+realesrgan_url: https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip
+realesrgan_sha256: e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96

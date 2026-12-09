@@ -1,0 +1,147 @@
+# infrastructure/ansible/playbooks/videos-lab.yml
+#
+# LXC de pve-lab para restaurar vídeo: clon de la plantilla con GPU (plantillas-lab.yml) con el
+# escalador Real-ESRGAN y tres carpetas del NAS. Los másters entran en solo lectura.
+#
+# Requisito: en nas-01 las tres carpetas y sus recursos NFS para este nodo (se crean a mano en
+# TrueNAS; el NAS es un appliance y no se gestiona desde aquí).
+#
+# El LXC solo se arranca si falta instalar algo y queda apagado: encendido impide el apagado por
+# inactividad. Para trabajar: pct start <id>, y apagarlo al terminar.
+#
+# Uso (con pve-lab encendido):
+#   ansible-playbook playbooks/videos-lab.yml
+---
+- name: Video restoration container on the on-demand node
+  hosts: proxmox_a_demanda
+  become: true
+  gather_facts: false
+
+  vars:
+    nas_dir: /mnt/nas-videos
+    carpetas:
+      - { id: mp0, dir: familiares, ro: true }
+      - { id: mp1, dir: mejorados, ro: false }
+      - { id: mp2, dir: pruebas, ro: false }
+    script: "{{ playbook_dir }}/../../scripts/videos-lab/restaurar.sh"
+    marca: >-
+      realesrgan={{ realesrgan_sha256[:12] }} script={{ lookup('ansible.builtin.file', script) | hash('sha256') | truncate(12, true, '') }}
+
+  tasks:
+    - name: Mount points on the node
+      ansible.builtin.file:
+        path: "{{ nas_dir }}/{{ item.dir }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ carpetas }}"
+      register: puntos
+      # Montado, el directorio es el del NAS y no se le cambia el modo
+      failed_when: puntos.failed | default(false) and 'Read-only' not in puntos.msg | default('')
+
+    # Sin automount: el bind mount del LXC no lo dispararía
+    - name: NFS mounts
+      ansible.posix.mount:
+        src: "{{ videos_nas_export }}/{{ item.dir }}"
+        path: "{{ nas_dir }}/{{ item.dir }}"
+        fstype: nfs4
+        opts: "{{ 'ro' if item.ro else 'rw' }},nofail,_netdev,x-systemd.mount-timeout=30"
+        state: mounted
+      loop: "{{ carpetas }}"
+
+    - name: Masters are visible
+      ansible.builtin.stat:
+        path: "{{ nas_dir }}/familiares/SHA256SUMS"
+      register: sumas
+      failed_when: not sumas.stat.exists
+
+    - name: Clone the GPU template
+      ansible.builtin.command: "pct clone {{ plantilla_ct_id }} {{ videos_ct_id }} --full --hostname videos-lab"
+      args:
+        creates: "/etc/pve/lxc/{{ videos_ct_id }}.conf"
+
+    - name: Current container config
+      ansible.builtin.command: "pct config {{ videos_ct_id }}"
+      register: cfg
+      changed_when: false
+
+    - name: Resources
+      ansible.builtin.command: "pct set {{ videos_ct_id }} --cores {{ videos_ct_cores }} --memory {{ videos_ct_memory }}"
+      when: >-
+        ('cores: ' ~ videos_ct_cores) not in cfg.stdout_lines
+        or ('memory: ' ~ videos_ct_memory) not in cfg.stdout_lines
+      changed_when: true
+
+    - name: Root disk size
+      ansible.builtin.command: "pct resize {{ videos_ct_id }} rootfs {{ videos_ct_disk }}G"
+      when: cfg.stdout is not search('rootfs:.*size=' ~ videos_ct_disk ~ 'G')
+      changed_when: true
+
+    - name: NAS folders inside the container
+      ansible.builtin.command: >-
+        pct set {{ videos_ct_id }}
+        --{{ item.id }} {{ nas_dir }}/{{ item.dir }},mp=/mnt/{{ item.dir }}{{ ',ro=1' if item.ro else '' }}
+      loop: "{{ carpetas }}"
+      when: >-
+        cfg.stdout is not search(item.id ~ ': ' ~ nas_dir ~ '/' ~ item.dir ~ ',mp=/mnt/' ~ item.dir
+        ~ (',ro=1' if item.ro else ''))
+      changed_when: true
+
+    - name: Software inside the container
+      when: marca not in (cfg.stdout | replace('%3D', '='))
+      block:
+        - name: Start the container
+          ansible.builtin.command: "pct start {{ videos_ct_id }}"
+          register: arranque
+          failed_when: arranque.rc != 0 and 'already running' not in arranque.stderr
+          changed_when: true
+
+        - name: Network and DNS inside the container
+          ansible.builtin.command: "pct exec {{ videos_ct_id }} -- getent hosts github.com"
+          register: dns
+          until: dns.rc == 0
+          retries: 20
+          delay: 3
+          changed_when: false
+
+        # libx11, libxext y libegl los pide el Vulkan de NVIDIA aunque no haya pantalla
+        - name: Packages
+          ansible.builtin.command: >-
+            pct exec {{ videos_ct_id }} -- sh -c "export DEBIAN_FRONTEND=noninteractive LC_ALL=C;
+            apt-get update -q && apt-get install -yq --no-install-recommends
+            libvulkan1 vulkan-tools libx11-6 libxext6 libegl1 libgomp1 unzip curl ca-certificates"
+          changed_when: true
+
+        - name: Real-ESRGAN with pinned checksum
+          ansible.builtin.command: >-
+            pct exec {{ videos_ct_id }} -- sh -c "set -e; rm -rf /root/descarga; t=$(mktemp -d); cd $t;
+            curl -fsSL -o re.zip {{ realesrgan_url }};
+            echo '{{ realesrgan_sha256 }}  re.zip' | sha256sum -c;
+            unzip -oq re.zip realesrgan-ncnn-vulkan 'models/*' -d /opt/realesrgan;
+            chmod 755 /opt/realesrgan/realesrgan-ncnn-vulkan; rm -rf $t"
+          changed_when: true
+
+        - name: Restoration script on the node
+          ansible.builtin.copy:
+            src: "{{ script }}"
+            dest: /root/restaurar.sh
+            mode: "0755"
+
+        - name: Restoration script in the container
+          ansible.builtin.command: "pct push {{ videos_ct_id }} /root/restaurar.sh /usr/local/bin/restaurar.sh --perms 0755"
+          changed_when: true
+
+        - name: The GPU is visible to Vulkan
+          ansible.builtin.command: "pct exec {{ videos_ct_id }} -- vulkaninfo --summary"
+          register: vulkan
+          failed_when: "'GeForce' not in vulkan.stdout"
+          changed_when: false
+
+        - name: Mark the container as provisioned
+          ansible.builtin.command: "pct set {{ videos_ct_id }} --description 'driver={{ nvidia_version }} {{ marca }}'"
+          changed_when: true
+
+      always:
+        - name: Leave the container off
+          ansible.builtin.command: "pct shutdown {{ videos_ct_id }}"
+          failed_when: false
+          changed_when: true
