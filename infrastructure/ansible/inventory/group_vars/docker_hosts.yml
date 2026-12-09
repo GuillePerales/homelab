@@ -12,3 +12,7 @@ docker_macvlan_gateway: 10.0.30.1
 # Reiniciar el CT desde su nodo si cambia un bind NFS en su .conf. Apagado por
 # defecto: en un host en producción el reinicio se decide a mano.
 lxc_restart_on_bind_change: false
+
+# Limpieza semanal de imágenes sin uso y caché de build (timer docker-limpieza)
+docker_prune_until: 168h
+docker_prune_on_calendar: Sun *-*-* 05:00:00

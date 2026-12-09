@@ -1,8 +1,8 @@
 # infrastructure/ansible/playbooks/docker-lxc-setup.yml
 #
 # Prepara un LXC Debian para Docker: instalación y daemon.json, binds NFS
-# (montados en el nodo Proxmox y pasados al CT), red macvlan con su shim y
-# agente de Portainer. Variables en inventory/group_vars/docker_hosts.yml y en
+# (montados en el nodo Proxmox y pasados al CT), red macvlan con su shim,
+# limpieza semanal de imágenes y agente de Portainer. Variables en inventory/group_vars/docker_hosts.yml y en
 # inventory/host_vars/<host>.yml.
 #
 # Uso:
@@ -189,6 +189,57 @@
         daemon_reload: true
       when: macvlan_shim is defined
 
+    # --- Limpieza semanal de Docker ---
+    # Las imágenes que se construyen o actualizan en el host (las propias, las
+    # del CI y las versiones viejas que deja diun) llenaban la raíz del CT:
+    # docker-main crecía ~0,5 GiB al día (revisión de recursos, 2026-12-09).
+    # Solo imágenes sin contenedor y con más de 7 días, y caché de build;
+    # nunca contenedores ni volúmenes. Lo que el CI necesite lo vuelve a bajar.
+
+    - name: Docker cleanup service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/docker-limpieza.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Prune unused Docker images and build cache
+          After=docker.service
+          Requires=docker.service
+
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/bin/docker image prune -af --filter until={{ docker_prune_until }}
+          ExecStart=/usr/bin/docker builder prune -f --filter until={{ docker_prune_until }}
+      notify: Reload systemd
+
+    - name: Docker cleanup timer
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/docker-limpieza.timer
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Weekly Docker cleanup
+
+          [Timer]
+          OnCalendar={{ docker_prune_on_calendar }}
+          Persistent=true
+          RandomizedDelaySec=15min
+
+          [Install]
+          WantedBy=timers.target
+      notify: Reload systemd
+
+    - name: Flush handlers before enabling the cleanup timer
+      ansible.builtin.meta: flush_handlers
+
+    - name: Docker cleanup timer enabled
+      ansible.builtin.systemd:
+        name: docker-limpieza.timer
+        enabled: true
+        state: started
+      # En --check la unidad aún no existe
+      ignore_errors: "{{ ansible_check_mode }}"
+
     # --- Agente de Portainer ---
 
     - name: Portainer agent directory
@@ -219,6 +270,10 @@
       when: portainer_agent_ip is defined
 
   handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
     - name: Restart Docker
       ansible.builtin.systemd:
         name: docker
