@@ -9,6 +9,11 @@
 /mnt/vault/apps/immich/postgres
 /mnt/vault/apps/immich/ml-cache
 
+# Vídeos familiares: las versiones mejoradas se rehacen desde los másters (que sí entran) y las pruebas son descartables.
+# Son HEVC ya codificado: no se deduplica ni se comprime (84 GB solo de mejorados) y el SSD de vault no da para eso
+/mnt/tank/media/videos/mejorados
+/mnt/tank/media/videos/pruebas
+
 # Docker antiguo del NAS (hoy vive en boot-pool) y descargas de JDownloader
 /mnt/vault/apps/jdownloader
 
