@@ -62,6 +62,10 @@ trap al_salir EXIT
 read -ra TEMP_DISKS <<<"${TEMP_DISKS:-/dev/sda /dev/sdb}"
 TEMP_PAUSE="${TEMP_PAUSE:-58}"
 TEMP_RESUME="${TEMP_RESUME:-48}"
+# El SSD se calienta y enfría en segundos (57 → 46 °C en 30 s): sin una pausa mínima el proceso
+# alternaba pausa y reanudación cada medio minuto y mandaba un aviso por ciclo (301 el 2026-12-11).
+# Solo avisa la primera pausa de cada paso; el resumen sale al terminar.
+TEMP_MIN_PAUSA="${TEMP_MIN_PAUSA:-180}"
 
 max_temp() {
   local d t m=0
@@ -74,20 +78,23 @@ max_temp() {
 
 with_temp_guard() {  # with_temp_guard <comando…>
   "$@" &
-  local pid=$! paused=0 t
+  local pid=$! paused=0 t desde=0 pausas=0 segundos=0
   while kill -0 "$pid" 2>/dev/null; do
     sleep 30
     t=$(max_temp)
     if [ "$paused" = 0 ] && [ "$t" -ge "$TEMP_PAUSE" ]; then
-      kill -STOP "$pid" && paused=1
+      kill -STOP "$pid" && paused=1 && desde=$SECONDS && pausas=$((pausas + 1))
       echo "$(date -Is) pausa: SSD a $t °C"
-      notify 3 thermometer "Backup externo en pausa" \
-        "Un SSD de vault está a $t °C. La copia sigue cuando baje de $TEMP_RESUME °C."
-    elif [ "$paused" = 1 ] && [ "$t" -le "$TEMP_RESUME" ]; then
-      kill -CONT "$pid" && paused=0
+      [ "$pausas" -eq 1 ] && notify 3 thermometer "Backup externo en pausa" \
+        "Un SSD de vault está a $t °C. La copia sigue cuando baje de $TEMP_RESUME °C (y tras $TEMP_MIN_PAUSA s como mínimo)."
+    elif [ "$paused" = 1 ] && [ "$t" -le "$TEMP_RESUME" ] && [ $((SECONDS - desde)) -ge "$TEMP_MIN_PAUSA" ]; then
+      kill -CONT "$pid" && paused=0 && segundos=$((segundos + SECONDS - desde))
       echo "$(date -Is) sigue: SSD a $t °C"
     fi
   done
+  [ "$paused" = 1 ] && segundos=$((segundos + SECONDS - desde))
+  [ "$pausas" -gt 1 ] && notify 2 thermometer "Backup externo: resumen de pausas" \
+    "$pausas pausas por temperatura, $((segundos / 60)) min en pausa."
   wait "$pid"
 }
 
