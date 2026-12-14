@@ -1,7 +1,7 @@
 # El estado vive cifrado en el repo (terraform.tfstate, AES-GCM con clave derivada por
 # PBKDF2). La frase llega por TF_VAR_state_passphrase: tofu.sh la descifra con SOPS de
 # infrastructure/secrets/opentofu.yaml y el CI la lee de su secreto tofu_state_passphrase.
-# Git no bloquea el estado: los apply solo desde el portátil, un único escritor.
+# Git no bloquea el estado: los apply de uno en uno, con git pull antes.
 variable "state_passphrase" {
   description = "Frase de cifrado del estado y los planes (infrastructure/secrets/opentofu.yaml)"
   type        = string
