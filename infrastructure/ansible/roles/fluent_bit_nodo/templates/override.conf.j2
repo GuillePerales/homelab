@@ -1,0 +1,5 @@
+[Service]
+EnvironmentFile={{ fluent_bit_nodo_config_dir }}/env
+ExecStart=
+ExecStart=/opt/fluent-bit/bin/fluent-bit -c {{ fluent_bit_nodo_config_dir }}/fluent-bit.yaml
+Restart=always

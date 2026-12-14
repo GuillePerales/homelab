@@ -1,0 +1,12 @@
+---
+# Fluent Bit como paquete en los nodos Proxmox, que no tienen Docker (el rol fluent_bit es el de
+# los hosts Docker). Misma versión que la imagen.
+fluent_bit_nodo_version: 5.2.1
+fluent_bit_nodo_key_sha256: df248e2d7103ca62cb683c20a077198d0fb0a7f79dbf53a604af0317de3b4711  # gitleaks:allow (hash de la clave pública del repositorio)
+fluent_bit_nodo_config_dir: /etc/fluent-bit/homelab
+fluent_bit_nodo_state_dir: /var/lib/fluent-bit
+# VictoriaLogs: la dirección, el usuario y la contraseña salen del host que lo aloja
+fluent_bit_nodo_server: "{{ groups['monitoring'][0] }}"
+fluent_bit_nodo_vl_host: "{{ hostvars[fluent_bit_nodo_server].victorialogs_container_ip }}"
+fluent_bit_nodo_vl_user: logs
+fluent_bit_nodo_vl_password_file: /srv/victorialogs/http-password

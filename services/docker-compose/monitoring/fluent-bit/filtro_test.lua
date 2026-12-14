@@ -26,8 +26,11 @@ comprobar("paperless no sale", docker("paperless") == -1)
 comprobar("paperless-ngx no sale", docker("Paperless-ngx") == -1)
 comprobar("finextract no sale", docker("finextract") == -1)
 comprobar("finextract-demo no sale", docker("finextract-demo") == -1)
+comprobar("salud no sale", docker("salud") == -1)
 comprobar("sin proyecto no sale", docker(nil) == -1)
 comprobar("proyecto vacío no sale", docker("") == -1)
+comprobar("unidad de facturas-sync no sale",
+  journal({ MESSAGE = "x", _SYSTEMD_UNIT = "facturas-sync.service" }) == -1)
 comprobar("unidad de finextract no sale",
   journal({ MESSAGE = "x", _SYSTEMD_UNIT = "finextract-vigilar.service" }) == -1)
 comprobar("unidad de paperless no sale",

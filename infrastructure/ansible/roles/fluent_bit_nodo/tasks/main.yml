@@ -1,0 +1,93 @@
+---
+- name: Add the Fluent Bit repository key
+  ansible.builtin.get_url:
+    url: https://packages.fluentbit.io/fluentbit.key
+    dest: /usr/share/keyrings/fluentbit.asc
+    checksum: "sha256:{{ fluent_bit_nodo_key_sha256 }}"
+    mode: "0644"
+
+- name: Add the Fluent Bit repository
+  ansible.builtin.copy:
+    content: >
+      deb [signed-by=/usr/share/keyrings/fluentbit.asc]
+      https://packages.fluentbit.io/debian/{{ ansible_facts['distribution_release'] }}
+      {{ ansible_facts['distribution_release'] }} main
+    dest: /etc/apt/sources.list.d/fluentbit.list
+    mode: "0644"
+  register: fluent_bit_nodo_repo
+
+- name: Install Fluent Bit
+  ansible.builtin.apt:
+    name: "fluent-bit={{ fluent_bit_nodo_version }}"
+    update_cache: true
+  when: not ansible_check_mode or not fluent_bit_nodo_repo.changed
+
+- name: Create directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - "{{ fluent_bit_nodo_config_dir }}"
+    - "{{ fluent_bit_nodo_state_dir }}"
+    - /etc/systemd/system/fluent-bit.service.d
+
+- name: Read the VictoriaLogs password from its host
+  ansible.builtin.slurp:
+    src: "{{ fluent_bit_nodo_vl_password_file }}"
+  register: fluent_bit_nodo_vl_password
+  delegate_to: "{{ fluent_bit_nodo_server }}"
+  no_log: true
+
+- name: Copy the configuration
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../services/docker-compose/monitoring/fluent-bit/{{ item.src }}"
+    dest: "{{ fluent_bit_nodo_config_dir }}/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {src: fluent-bit-nodo.yaml, dest: fluent-bit.yaml}
+    - {src: filtro.lua, dest: filtro.lua}
+  notify: Restart Fluent Bit
+
+- name: Write the service environment
+  ansible.builtin.template:
+    src: fluent-bit.env.j2
+    dest: "{{ fluent_bit_nodo_config_dir }}/env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart Fluent Bit
+
+- name: Point the service at this configuration
+  ansible.builtin.template:
+    src: override.conf.j2
+    dest: /etc/systemd/system/fluent-bit.service.d/override.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Fluent Bit
+
+- name: Apply the changes before checking the service
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start Fluent Bit
+  ansible.builtin.systemd_service:
+    name: fluent-bit
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Check that Fluent Bit keeps running
+  ansible.builtin.systemd_service:
+    name: fluent-bit
+  register: fluent_bit_nodo_status
+  until: fluent_bit_nodo_status.status.ActiveState == 'active' and fluent_bit_nodo_status.status.NRestarts == '0'
+  retries: 3
+  delay: 10
+  when: not ansible_check_mode

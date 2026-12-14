@@ -108,6 +108,13 @@
     - role: fluent_bit
       tags: [fluent_bit]
 
+- name: Deploy the Fluent Bit agents on the Proxmox nodes
+  hosts: proxmox
+  become: true
+  roles:
+    - role: fluent_bit_nodo
+      tags: [fluent_bit]
+
 - name: Deploy Grafana
   hosts: monitoring
   become: true

@@ -1,0 +1,35 @@
+# Fluent Bit en los nodos Proxmox: solo el journal (no hay Docker). Lo instala el rol
+# fluent_bit_nodo; lo que se envía y cómo se limpia está en el mismo filtro.lua.
+service:
+  flush: 5
+  log_level: warn
+  storage.path: /var/lib/fluent-bit/buffer
+
+pipeline:
+  inputs:
+    - name: systemd
+      tag: journal
+      path: /var/log/journal
+      db: /var/lib/fluent-bit/journal.db
+      read_from_tail: true
+      storage.type: filesystem
+
+  filters:
+    - name: lua
+      match: "*"
+      script: filtro.lua
+      call: filtrar
+
+  outputs:
+    - name: http
+      match: "*"
+      host: ${VL_HOST}
+      port: 9428
+      uri: /insert/jsonline?_stream_fields=host,source,project,service,identifier&_msg_field=_msg&_time_field=date
+      format: json_lines
+      json_date_format: iso8601
+      compress: gzip
+      http_user: ${VL_USER}
+      http_passwd: ${VL_PASSWORD}
+      retry_limit: no_limits
+      storage.total_limit_size: 256M

@@ -1,0 +1,2 @@
+# Falso positivo: hash SHA-256 de la clave pública del repositorio de Fluent Bit
+f66583d3c735565d0018be4090a34647ba048f6b:infrastructure/ansible/roles/fluent_bit_nodo/defaults/main.yml:generic-api-key:5
