@@ -1,0 +1,69 @@
+---
+- name: Check required variables
+  ansible.builtin.assert:
+    that: victorialogs_container_ip | length > 0
+    fail_msg: "Falta victorialogs_container_ip en el host_vars de {{ inventory_hostname }}"
+    quiet: true
+
+- name: Create directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ victorialogs_stack_dir }}"
+    - "{{ victorialogs_appdata }}"
+    - "{{ victorialogs_appdata }}/data"
+
+# force: false: la contraseña solo se genera si el fichero no existe
+- name: Generate the password on the first run
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.password', '/dev/null', length=32, chars=['ascii_letters', 'digits']) }}"
+    dest: "{{ victorialogs_password_file }}"
+    force: false
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Copy the repo compose file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../services/docker-compose/monitoring/victorialogs/docker-compose.yml"
+    dest: "{{ victorialogs_stack_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the stack environment
+  ansible.builtin.template:
+    src: victorialogs.env.j2
+    dest: "{{ victorialogs_stack_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Start the stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ victorialogs_stack_dir }}"
+    project_name: victorialogs
+    state: present
+
+- name: Wait until VictoriaLogs answers
+  ansible.builtin.uri:
+    url: "http://{{ victorialogs_container_ip }}:9428/health"
+  register: victorialogs_health
+  until: victorialogs_health.status == 200
+  retries: 12
+  delay: 5
+  changed_when: false
+  when: not ansible_check_mode
+
+# Sin autenticación, cualquiera que llegue a la VLAN leería todos los logs
+- name: Check that queries require the password
+  ansible.builtin.uri:
+    url: "http://{{ victorialogs_container_ip }}:9428/select/logsql/query?query=*&limit=1"
+    status_code: 401
+  changed_when: false
+  when: not ansible_check_mode

@@ -1,0 +1,25 @@
+# Fluent Bit — agente que envía a VictoriaLogs el journal del host y los logs de sus contenedores.
+# Lo despliega el rol fluent_bit de Ansible. No monta docker.sock: lee los ficheros de log en solo
+# lectura. filtro.lua decide qué sale del host y enmascara las claves antes de enviar.
+services:
+  fluent-bit:
+    image: fluent/fluent-bit:5.2.1
+    container_name: fluent-bit
+    restart: unless-stopped
+    command: ["/fluent-bit/bin/fluent-bit", "-c", "/config/fluent-bit.yaml"]
+    # Solo hace conexiones salientes: red bridge, sin IP en srv-net
+    network_mode: bridge
+    environment:
+      - TZ=${TZ}
+      - HOST_NAME=${HOST_NAME}
+      - VL_HOST=${VL_HOST}
+      - VL_USER=${VL_USER}
+      - VL_PASSWORD=${VL_PASSWORD}
+    volumes:
+      - ./fluent-bit.yaml:/config/fluent-bit.yaml:ro
+      - ./filtro.lua:/config/filtro.lua:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/log/journal:/var/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      # Posición de lectura y búfer en disco para cuando VictoriaLogs no responde
+      - ${APPDATA}/state:/state

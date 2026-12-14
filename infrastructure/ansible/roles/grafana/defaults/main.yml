@@ -16,3 +16,8 @@ grafana_admin_password: "{{ lookup('ansible.builtin.env', 'GRAFANA_ADMIN_PASS') 
 
 # Datasource de Prometheus (misma red srv-net)
 grafana_prometheus_url: "http://{{ prometheus_container_ip }}:9090"
+
+# Datasource de VictoriaLogs (rol victorialogs, mismo host). La contraseña se lee de su fichero
+grafana_victorialogs_url: "http://{{ victorialogs_container_ip }}:9428"
+grafana_victorialogs_user: logs
+grafana_victorialogs_password_file: /srv/victorialogs/http-password

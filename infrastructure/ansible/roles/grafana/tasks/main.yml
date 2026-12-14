@@ -29,6 +29,12 @@
     fail_msg: "Falta la contraseña de admin: exporta GRAFANA_ADMIN_PASS al lanzar el playbook"
     quiet: true
 
+- name: Read the VictoriaLogs password
+  ansible.builtin.slurp:
+    src: "{{ grafana_victorialogs_password_file }}"
+  register: grafana_vl_password
+  no_log: true
+
 - name: Create directories
   ansible.builtin.file:
     path: "{{ item.path }}"
@@ -74,6 +80,15 @@
     mode: "0644"
   register: grafana_datasource
 
+- name: Write the VictoriaLogs datasource
+  ansible.builtin.template:
+    src: victorialogs.yml.j2
+    dest: "{{ grafana_appdata }}/provisioning/datasources/victorialogs.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: grafana_vl_datasource
+
 - name: Write the dashboards provider
   ansible.builtin.copy:
     src: dashboards.yml
@@ -102,7 +117,7 @@
 # migraciones de la primera vez.
 - name: Restart Grafana to load a changed datasource
   ansible.builtin.command: docker restart grafana
-  when: grafana_datasource.changed and not grafana_stack.changed
+  when: (grafana_datasource.changed or grafana_vl_datasource.changed) and not grafana_stack.changed
   changed_when: true
 
 - name: Wait until Grafana is healthy
@@ -124,6 +139,16 @@
     force_basic_auth: true
     return_content: true
   register: grafana_ds_health
+  changed_when: false
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Check the VictoriaLogs datasource
+  ansible.builtin.uri:
+    url: "http://{{ grafana_container_ip }}:3000/api/datasources/uid/victorialogs/health"
+    user: "{{ grafana_admin_user }}"
+    password: "{{ grafana_effective_password }}"
+    force_basic_auth: true
   changed_when: false
   no_log: true
   when: not ansible_check_mode

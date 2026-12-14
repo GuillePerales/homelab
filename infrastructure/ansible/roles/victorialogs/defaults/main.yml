@@ -1,0 +1,13 @@
+---
+# VictoriaLogs en docker-aux, con el compose del repo (`docker compose -p victorialogs up -d`).
+
+# IP fija en srv-net (bloque de docker-aux: .50–.63)
+victorialogs_container_ip: ""
+
+victorialogs_stack_dir: /opt/victorialogs
+victorialogs_appdata: /srv/victorialogs
+
+# Usuario de la autenticación básica. La contraseña se genera en el host la primera vez y queda en
+# victorialogs_password_file (0600): no está en el repo. Los roles fluent_bit y grafana la leen de ahí.
+victorialogs_user: logs
+victorialogs_password_file: "{{ victorialogs_appdata }}/http-password"

@@ -74,5 +74,8 @@ trivy_scan_ntfy_url: "http://10.0.30.31/"
 trivy_scan_ignore: ["salud:local", "finextract:local"]
 
 
+# VictoriaLogs (rol victorialogs): IP fija en srv-net
+victorialogs_container_ip: 10.0.30.61
+
 # Métricas del clúster K3s en Prometheus (jobs k3s, k3s-cadvisor y kube-state-metrics)
 prometheus_k3s_address: "{{ hostvars['k3s-01'].monitoring_address }}"

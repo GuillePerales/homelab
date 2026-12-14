@@ -1,0 +1,12 @@
+---
+# Fluent Bit en los hosts Docker, con el compose del repo (`docker compose -p fluent-bit up -d`).
+# Necesita que daemon.json añada al log las etiquetas de Compose (docker-lxc-setup.yml) y que los
+# contenedores se hayan recreado después: sin proyecto de Compose, su log no se envía.
+fluent_bit_stack_dir: /opt/fluent-bit
+fluent_bit_appdata: /srv/fluent-bit
+
+# VictoriaLogs: la dirección, el usuario y la contraseña salen del host que lo aloja
+fluent_bit_server: "{{ groups['monitoring'][0] }}"
+fluent_bit_vl_host: "{{ hostvars[fluent_bit_server].victorialogs_container_ip }}"
+fluent_bit_vl_user: logs
+fluent_bit_vl_password_file: /srv/victorialogs/http-password
