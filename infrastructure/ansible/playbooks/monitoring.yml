@@ -94,6 +94,20 @@
     - role: alertmanager
       tags: [alertmanager]
 
+- name: Deploy VictoriaLogs
+  hosts: monitoring
+  become: true
+  roles:
+    - role: victorialogs
+      tags: [victorialogs]
+
+- name: Deploy the Fluent Bit agents
+  hosts: fluent_bit
+  become: true
+  roles:
+    - role: fluent_bit
+      tags: [fluent_bit]
+
 - name: Deploy Grafana
   hosts: monitoring
   become: true

@@ -110,7 +110,8 @@
           {{ {
             'data-root': '/var/lib/docker',
             'log-driver': 'json-file',
-            'log-opts': {'max-size': '10m', 'max-file': '3'},
+            'log-opts': {'max-size': '10m', 'max-file': '3',
+                         'labels': 'com.docker.compose.project,com.docker.compose.service'},
             'storage-driver': 'overlay2'
           } | combine({'insecure-registries': docker_insecure_registries}
                       if docker_insecure_registries | default([]) | length > 0 else {}) }}

@@ -1,0 +1,31 @@
+# VictoriaLogs — almacén de logs con historial (30 días) y búsqueda. Lo despliega el rol victorialogs
+# de Ansible. Autenticación básica con la contraseña en un fichero del host, fuera del repo. El puerto
+# de syslog (514/TCP) no tiene autenticación: es para los equipos que no llevan agente.
+services:
+  victorialogs:
+    image: victoriametrics/victoria-logs:v1.56.0
+    container_name: victorialogs
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+    command:
+      - -storageDataPath=/data
+      - -retentionPeriod=30d
+      # Tope de disco: si se llena, borra los días más antiguos
+      - -retention.maxDiskSpaceUsageBytes=10GB
+      - -httpAuth.username=${HTTP_USER}
+      - -httpAuth.password=file:///secrets/http-password
+      - -syslog.listenAddr.tcp=:514
+      - -syslog.timezone=Europe/Madrid
+    volumes:
+      - ${APPDATA}/data:/data
+      - ${APPDATA}/http-password:/secrets/http-password:ro
+    # Sin healthcheck: la imagen no trae shell ni wget. El rol comprueba /health desde fuera
+    networks:
+      srv-net:
+        ipv4_address: ${CONTAINER_IP}
+
+networks:
+  srv-net:
+    external: true
+    name: srv-net

@@ -1,0 +1,13 @@
+# Generado por Ansible (rol grafana): no editar a mano.
+apiVersion: 1
+datasources:
+  - name: VictoriaLogs
+    uid: victorialogs
+    type: victoriametrics-logs-datasource
+    access: proxy
+    url: {{ grafana_victorialogs_url }}
+    basicAuth: true
+    basicAuthUser: {{ grafana_victorialogs_user }}
+    secureJsonData:
+      basicAuthPassword: $VICTORIALOGS_PASSWORD
+    editable: false

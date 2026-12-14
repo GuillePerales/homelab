@@ -243,7 +243,9 @@ Phase 8 — metrics stack on `docker-aux`, deployed with Ansible roles (`infrast
 | mon-smartctl-01 | smartctl_exporter | Proxmox nodes, NAS | 9633 | ✅ Operational | Read-only S.M.A.R.T. health and temperature, with 12 alert rules; replaces Scrutiny |
 | mon-blackbox-01 | Blackbox Exporter | docker-aux | 9115 | ✅ Operational | HTTP probes of the same services Gatus watches (targets read from its config, so no addresses in the repo): availability, latency and certificate expiry in a dashboard; Gatus keeps the down alerts |
 | mon-qbit-01 | qBittorrent exporter | docker-aux | 8090 | ✅ Operational | Torrents, speeds, global ratio and connectability, read with an API key; per-tracker upload and ratio as an approximation (tracker labels cut to the domain), with a dashboard and alerts for not being connectable, having queued torrents or a VPN restart loop (Gluetun restarts are counted from its logs) |
-| mon-dozzle-01 | Dozzle (hub + agents) | docker-aux; agents on the other Docker hosts | 8080 | ✅ Operational | Live container logs from every Docker host in one web UI, behind a login; nothing is stored (log history would need Loki) |
+| mon-dozzle-01 | Dozzle (hub + agents) | docker-aux; agents on the other Docker hosts | 8080 | ✅ Operational | Live container logs from every Docker host in one web UI, behind a login; nothing is stored (history lives in VictoriaLogs) |
+| mon-vlogs-01 | VictoriaLogs | docker-aux | 9428 | 🧪 Pilot | 30 days of log history searchable from Grafana, behind authentication; for now it only receives the logs of its own host |
+| mon-fluentbit-01 | Fluent Bit | docker-aux | — | 🧪 Pilot | Ships the journal and container logs to VictoriaLogs without mounting the Docker socket; a tested Lua filter drops apps holding personal data and masks secrets before anything leaves the host |
 | mon-pve-01 | Proxmox exporter | docker-aux | 9221 | ✅ Operational | Cluster, quorum, nodes, VMs, containers and storage read from the Proxmox API with a read-only token |
 | mon-opnsense-01 | OPNsense exporter | docker-aux | 8080 | ✅ Operational | Per-VLAN traffic and errors, gateways, firewall state table and packets, WireGuard and services, read from the OPNsense API with a read-only user |
 | mon-pbs-01 | PBS exporter | docker-aux | 10019 | ✅ Operational | Backup age and count per VM and container, datastore usage and host health, read from the PBS API with a read-only token |
@@ -254,7 +256,6 @@ Still planned, outside Phase 8:
 
 | ID | Service | Host | Port | Function |
 |---|---|---|---|---|
-| mon-loki-01 | Loki | docker-aux | 3100 | Centralized log aggregation |
 | mon-homepage-01 | Homepage | docker-aux | 3003 | Landing dashboard |
 | mon-ipmi-01 | IPMI Exporter | docker-aux | 9290 | Dell hardware metrics |
 

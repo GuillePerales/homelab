@@ -1,0 +1,63 @@
+---
+- name: Create directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - "{{ fluent_bit_stack_dir }}"
+    - "{{ fluent_bit_appdata }}"
+    - "{{ fluent_bit_appdata }}/state"
+
+- name: Read the VictoriaLogs password from its host
+  ansible.builtin.slurp:
+    src: "{{ fluent_bit_vl_password_file }}"
+  register: fluent_bit_vl_password
+  delegate_to: "{{ fluent_bit_server }}"
+  no_log: true
+
+- name: Copy the repo files
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../services/docker-compose/monitoring/fluent-bit/{{ item }}"
+    dest: "{{ fluent_bit_stack_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - docker-compose.yml
+    - fluent-bit.yaml
+    - filtro.lua
+  register: fluent_bit_files
+
+- name: Write the stack environment
+  ansible.builtin.template:
+    src: fluent-bit.env.j2
+    dest: "{{ fluent_bit_stack_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Start the stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ fluent_bit_stack_dir }}"
+    project_name: fluent-bit
+    state: present
+  register: fluent_bit_stack
+
+# Compose no recrea el contenedor si solo cambia un fichero montado
+- name: Restart Fluent Bit to load a changed configuration
+  ansible.builtin.command: docker restart fluent-bit
+  when: fluent_bit_files.changed and not fluent_bit_stack.changed
+  changed_when: true
+
+- name: Check that Fluent Bit keeps running
+  ansible.builtin.command: docker inspect -f "{% raw %}{{.State.Status}} {{.RestartCount}}{% endraw %}" fluent-bit
+  register: fluent_bit_state
+  until: fluent_bit_state.stdout == 'running 0'
+  retries: 3
+  delay: 10
+  changed_when: false
+  when: not ansible_check_mode
