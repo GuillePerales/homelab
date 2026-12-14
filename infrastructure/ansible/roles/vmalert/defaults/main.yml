@@ -1,0 +1,17 @@
+---
+# vmalert en docker-aux: alertas sobre los logs (`docker compose -p vmalert up -d`).
+
+# IP fija en srv-net (bloque de docker-aux: .50–.63)
+vmalert_container_ip: ""
+
+vmalert_stack_dir: /opt/vmalert
+vmalert_appdata: /srv/vmalert
+
+# Alertmanager al que se avisa (host:puerto)
+vmalert_alertmanager: ""
+
+# Orígenes desde los que es normal entrar por SSH como root. Cualquier otro avisa
+vmalert_ssh_root_origins: []
+
+# Intentos desde un mismo origen en 10 minutos a partir de los que se avisa
+vmalert_failed_logins: 5

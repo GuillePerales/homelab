@@ -1,0 +1,58 @@
+---
+- name: Check required variables
+  ansible.builtin.assert:
+    that:
+      - vmalert_container_ip | length > 0
+      - vmalert_alertmanager | length > 0
+      - vmalert_ssh_root_origins | length > 0
+      - victorialogs_container_ip | default('') | length > 0
+    fail_msg: "Faltan variables de vmalert en el host_vars de {{ inventory_hostname }}"
+    quiet: true
+
+- name: Create directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ vmalert_stack_dir }}"
+    - "{{ vmalert_appdata }}"
+    - "{{ vmalert_appdata }}/rules"
+
+- name: Copy the repo compose file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../services/docker-compose/monitoring/vmalert/docker-compose.yml"
+    dest: "{{ vmalert_stack_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the stack environment
+  ansible.builtin.template:
+    src: vmalert.env.j2
+    dest: "{{ vmalert_stack_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the alert rules
+  ansible.builtin.template:
+    src: alerts-logs.yml.j2
+    dest: "{{ vmalert_appdata }}/rules/alerts-logs.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload vmalert rules
+
+- name: Start the stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ vmalert_stack_dir }}"
+    project_name: vmalert
+    state: present
+
+- name: Validate the alert rules
+  ansible.builtin.command: docker exec vmalert /vmalert-prod -dryRun -rule=/rules/*.yml -rule.defaultRuleType=vlogs
+  changed_when: false
+  when: not ansible_check_mode

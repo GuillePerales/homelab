@@ -1,0 +1,106 @@
+# Generado por Ansible (rol vmalert): no editar a mano.
+# Los equipos con agente mandan el campo `host`; los que entran por syslog, `hostname`.
+# kind: evento -> aviso puntual, sin mensaje de "resuelto".
+groups:
+  - name: logs-accesos
+    interval: 1m
+    rules:
+      # Cuenta conexiones distintas (puerto de origen), no líneas: sshd escribe varias por intento
+      - alert: SshFallido
+        expr: >-
+          _time:10m (identifier:~"^sshd" or app_name:~"^sshd")
+          ("Failed password" or "Failed publickey" or "Invalid user" or "authenticating user")
+          | extract_regexp "(from|user [^ ]+) (?P<ip>[0-9a-fA-F.:]+) port (?P<puerto>[0-9]+)"
+          | filter ip:*
+          | stats by (ip) count_uniq(puerto) as intentos
+          | filter intentos:>={{ vmalert_failed_logins }}
+        labels:
+          severity: warning
+          kind: evento
+        annotations:
+          summary: "SSH: intentos fallidos desde {% raw %}{{ $labels.ip }}{% endraw %}"
+          description: "{% raw %}{{ $value }}{% endraw %} conexiones fallidas en 10 minutos."
+
+      - alert: LoginWebFallido
+        expr: >-
+          _time:10m identifier:~"^pve(daemon|proxy)$" "authentication failure"
+          | extract_regexp "rhost=(::ffff:)?(?P<ip>[^ ]+)"
+          | stats by (ip) count() as intentos
+          | filter intentos:>={{ vmalert_failed_logins }}
+        labels:
+          severity: warning
+          kind: evento
+          app: proxmox
+        annotations:
+          summary: "Proxmox: logins web fallidos desde {% raw %}{{ $labels.ip }}{% endraw %}"
+          description: "{% raw %}{{ $value }}{% endraw %} en 10 minutos."
+
+      - alert: LoginWebFallido
+        expr: >-
+          _time:10m app_name:=audit "Web GUI authentication error"
+          | extract_regexp "from (?P<ip>[0-9a-fA-F.:]+)"
+          | stats by (ip) count() as intentos
+          | filter intentos:>={{ vmalert_failed_logins }}
+        labels:
+          severity: warning
+          kind: evento
+          app: opnsense
+        annotations:
+          summary: "OPNsense: logins web fallidos desde {% raw %}{{ $labels.ip }}{% endraw %}"
+          description: "{% raw %}{{ $value }}{% endraw %} en 10 minutos."
+
+      - alert: LoginWebFallido
+        expr: >-
+          _time:10m app_name:=TNAUDIT_MIDDLEWARE "TNAUDIT.event":=AUTHENTICATION "TNAUDIT.success":=false
+          | rename "TNAUDIT.addr" as ip
+          | stats by (ip) count() as intentos
+          | filter intentos:>={{ vmalert_failed_logins }}
+        labels:
+          severity: warning
+          kind: evento
+          app: truenas
+        annotations:
+          summary: "TrueNAS: logins web fallidos desde {% raw %}{{ $labels.ip }}{% endraw %}"
+          description: "{% raw %}{{ $value }}{% endraw %} en 10 minutos."
+
+      - alert: SshRootOrigenNoEsperado
+        expr: >-
+          _time:5m (identifier:~"^sshd" or app_name:~"^sshd") "Accepted" "for root from"
+          | format if (host:"") "<hostname>" as host
+          | extract "for root from <ip> port"
+          | filter !ip:in({% for ip in vmalert_ssh_root_origins %}"{{ ip }}"{% if not loop.last %},{% endif %}{% endfor %})
+          | stats by (host, ip) count() as accesos
+        labels:
+          severity: critical
+          kind: evento
+        annotations:
+          summary: "SSH de root en {% raw %}{{ $labels.host }}{% endraw %} desde {% raw %}{{ $labels.ip }}{% endraw %}"
+          description: "Origen fuera de la lista habitual."
+
+      - alert: CambioConfiguracionOpnsense
+        expr: >-
+          _time:5m app_name:=audit "changed configuration to"
+          | extract_regexp "user (?P<usuario>[^ ]+) changed configuration to [^ ]+ in (?P<donde>[^ ]+)"
+          | stats by (usuario, donde) count() as cambios
+        labels:
+          severity: info
+          kind: evento
+        annotations:
+          summary: "OPNsense: {% raw %}{{ $labels.usuario }}{% endraw %} cambió la configuración"
+          description: "{% raw %}{{ $labels.donde }}{% endraw %}"
+
+  - name: logs-silencio
+    interval: 5m
+    rules:
+      # Con líneas en las últimas 24 h y ninguna en los últimos 30 minutos
+      - alert: EquipoSinLogs
+        expr: >-
+          _time:24h *
+          | format if (host:"") "<hostname>" as host
+          | stats by (host) count() if (_time:30m) as recientes
+          | filter recientes:=0 host:!""
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}{{ $labels.host }}{% endraw %} no envía logs"
+          description: "Nada en los últimos 30 minutos."
