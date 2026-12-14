@@ -100,6 +100,15 @@ resource "proxmox_virtual_environment_container" "docker_aux" {
     size         = 60
   }
 
+  # Datos de VictoriaLogs en un volumen aparte sin copia: los logs no deben acabar en PBS ni,
+  # de ahí, en restic. Tras restaurar el CT desde PBS hay que volver a crearlo (apply).
+  mount_point {
+    volume = "local-lvm"
+    size   = "12G" # el rol corta la retención en 10 GB
+    path   = "/srv/victorialogs/data"
+    backup = false
+  }
+
   features {
     keyctl = true
   }
