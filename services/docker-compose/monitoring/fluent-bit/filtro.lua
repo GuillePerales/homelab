@@ -4,7 +4,7 @@
 
 -- Aplicaciones cuyos logs llevan datos personales: no salen del host. Se comparan con el
 -- proyecto de Compose y, en journald, con la unidad y el identificador de syslog.
-local EXCLUIDOS = { "^paperless", "^finextract" }
+local EXCLUIDOS = { "^paperless", "^finextract", "^salud" }
 
 local DESCARTAR = -1
 local CAMBIAR = 2 -- cambia el registro y conserva la marca de tiempo
