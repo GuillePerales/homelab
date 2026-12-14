@@ -79,3 +79,18 @@ victorialogs_container_ip: 10.0.30.61
 
 # Métricas del clúster K3s en Prometheus (jobs k3s, k3s-cadvisor y kube-state-metrics)
 prometheus_k3s_address: "{{ hostvars['k3s-01'].monitoring_address }}"
+
+# vmalert (rol vmalert): IP fija en srv-net, Alertmanager y orígenes habituales de SSH como root
+# (PC de administración, nas-01, los nodos entre sí y las interfaces de fw-01, por donde entra Tailscale)
+vmalert_container_ip: 10.0.30.62
+vmalert_alertmanager: "{{ alertmanager_container_ip }}:9093"
+vmalert_ssh_root_origins:
+  - 10.0.5.30
+  - 10.0.5.10
+  - 10.0.5.11
+  - 10.0.5.12
+  - 10.0.5.13
+  - 10.0.5.1
+  - 10.0.30.1
+  - 10.0.10.1
+  - 192.168.1.139

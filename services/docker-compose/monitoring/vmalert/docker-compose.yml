@@ -1,0 +1,28 @@
+# vmalert — evalúa las alertas de logs contra VictoriaLogs y las manda al Alertmanager. Lo despliega el
+# rol vmalert de Ansible, que genera las reglas. La contraseña de VictoriaLogs va en un fichero del host.
+services:
+  vmalert:
+    image: victoriametrics/vmalert:v1.158.0
+    container_name: vmalert
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+    command:
+      - -rule=/rules/*.yml
+      - -rule.defaultRuleType=vlogs
+      - -datasource.url=${DATASOURCE_URL}
+      - -datasource.basicAuth.username=${HTTP_USER}
+      - -datasource.basicAuth.passwordFile=/secrets/http-password
+      - -notifier.url=${NOTIFIER_URL}
+      - -evaluationInterval=1m
+    volumes:
+      - ${APPDATA}/rules:/rules:ro
+      - ${PASSWORD_FILE}:/secrets/http-password:ro
+    networks:
+      srv-net:
+        ipv4_address: ${CONTAINER_IP}
+
+networks:
+  srv-net:
+    external: true
+    name: srv-net

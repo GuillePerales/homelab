@@ -101,6 +101,13 @@
     - role: victorialogs
       tags: [victorialogs]
 
+- name: Deploy vmalert
+  hosts: monitoring
+  become: true
+  roles:
+    - role: vmalert
+      tags: [vmalert]
+
 - name: Deploy the Fluent Bit agents
   hosts: fluent_bit
   become: true

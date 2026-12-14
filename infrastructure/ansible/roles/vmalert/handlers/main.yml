@@ -1,0 +1,5 @@
+---
+- name: Reload vmalert rules
+  ansible.builtin.command: docker kill --signal=HUP vmalert
+  changed_when: true
+  when: not ansible_check_mode
