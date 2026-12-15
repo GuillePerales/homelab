@@ -10,8 +10,9 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=${ADMIN_PASS}
       - GF_USERS_ALLOW_SIGN_UP=false
       - GF_SERVER_ROOT_URL=http://${CONTAINER_IP}:3000
-      # Plugin del datasource de VictoriaLogs, instalado antes de cargar el provisioning
-      - GF_PLUGINS_PREINSTALL_SYNC=victoriametrics-logs-datasource@0.36.1
+      # Plugins de los datasources de VictoriaLogs y de salud (Infinity: JSON por HTTP), instalados antes de
+      # cargar el provisioning
+      - GF_PLUGINS_PREINSTALL_SYNC=victoriametrics-logs-datasource@0.36.1,yesoreyeram-infinity-datasource@4.1.9
       # La usa el datasource de VictoriaLogs: el fichero de provisioning no lleva la contraseña
       - VICTORIALOGS_PASSWORD=${VICTORIALOGS_PASSWORD:-}
     volumes:

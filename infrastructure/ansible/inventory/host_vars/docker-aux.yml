@@ -33,6 +33,7 @@ prometheus_alertmanagers: ["{{ alertmanager_container_ip }}:9093"]
 
 # Grafana (rol grafana): IP fija en srv-net
 grafana_container_ip: 10.0.30.53
+grafana_salud_url: "http://10.0.30.38:8080"
 prometheus_grafana_targets: ["{{ grafana_container_ip }}:3000"]
 
 # Blackbox Exporter (rol blackbox): IP fija en srv-net

@@ -25,6 +25,11 @@ Despliega Grafana en el host del grupo `monitoring` (docker-aux) como los roles
   dibujo no es editable en la interfaz, sale de `infrastructure/scripts/grafana-mapa/generar.py`
   (inventario dentro del script). Tras cambiarlo: `python3 infrastructure/scripts/grafana-mapa/generar.py`
   y relanzar el rol.
+- **`Salud · Body Ops`**: métricas personales del Garmin (FC, sueño, HRV, pasos y entrenamiento). No salen de
+  Prometheus: las sirve el servicio `salud` (`GET /grafana/TABLA`) y las lee el datasource `Salud`, con el plugin
+  Infinity (uid `salud`, dirección en `grafana_salud_url`). Lo genera
+  `python3 infrastructure/scripts/grafana-salud/generar.py`. Con un periodo relativo, cada panel usa su propio rango
+  (30 días o un año) y solo la sección «Detalle» sigue el selector; con fechas fijas, todos siguen el selector.
 - Comprueba al final que Grafana responde, que el datasource conecta con
   Prometheus y que los dashboards están cargados.
 

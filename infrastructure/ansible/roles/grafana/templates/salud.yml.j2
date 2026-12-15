@@ -1,0 +1,11 @@
+# Generado por Ansible (rol grafana): no editar a mano.
+apiVersion: 1
+datasources:
+  - name: Salud
+    uid: salud
+    type: yesoreyeram-infinity-datasource
+    access: proxy
+    url: {{ grafana_salud_url }}
+    jsonData:
+      allowedHosts: ["{{ grafana_salud_url }}"]
+    editable: false
