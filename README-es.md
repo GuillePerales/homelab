@@ -718,6 +718,7 @@ La CI (`sops-check`) falla si se sube algún `sops.env` sin cifrar.
 | **Phase 7** | Multimedia: Jellyfin y Seerr (✅ adelantado); biblioteca de juegos (Romm ✅ desplegado) | ✅ Completada |
 | **Phase 8** | Observabilidad y operación: Prometheus, Alertmanager, Grafana (10 dashboards, con los de Proxmox, red/OPNsense, K3s, el mapa en vivo y vulnerabilidades), exporters de nodos, contenedores, S.M.A.R.T., sondas HTTP y qBittorrent, un visor de logs en vivo (Dozzle) y exporters del clúster Proxmox, el firewall y PBS, desplegados con roles de Ansible, más las métricas y alertas del clúster K3s y la potencia de CPU (RAPL) en los nodos Proxmox, y un escaneo semanal con Trivy de las imágenes de los hosts Docker. Se descartó medir el consumo con enchufes. A continuación, fuera de esta fase: planificador de tareas; Loki en evaluación | ✅ Completada |
 | **Phase 9** | Agente IA acotado y siempre encendido, con mínimo privilegio (replanteada) | ⏳ Planificada |
+| **Phase 10** | Mejoras finales y modo mantenimiento: políticas sobre los compose, despliegue automático al fusionar, actualizaciones de imágenes con Renovate y aviso de parches pendientes del SO | ⏳ Planificada |
 | **Postimplantación** | Práctica de data engineering con datos reales del homelab: lakehouse, streaming CDC | ⏳ Ideas |
 
 > Replanteado en octubre de 2026: el alcance original de la fase 5 (proxy inverso, SSO, gestor de contraseñas) y los elementos de Nextcloud y Uptime Kuma se descartaron tras revisarlos (un solo usuario, alternativas más ligeras ya en marcha).
