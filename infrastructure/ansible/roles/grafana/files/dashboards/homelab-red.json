@@ -20,11 +20,161 @@
   },
   "panels": [
     {
+      "id": 23,
+      "type": "timeseries",
+      "title": "WAN en tiempo real (bytes/s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "rate(node_network_receive_bytes_total{host=\"fw-01\",device=\"vtnet0\"}[$__rate_interval])",
+          "legendFormat": "WAN bajada"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "-rate(node_network_transmit_bytes_total{host=\"fw-01\",device=\"vtnet0\"}[$__rate_interval])",
+          "legendFormat": "WAN subida"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": {
+            "fillOpacity": 15,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "Bajada ahora",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "rate(node_network_receive_bytes_total{host=\"fw-01\",device=\"vtnet0\"}[$__rate_interval])*8"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 25,
+      "type": "stat",
+      "title": "Subida ahora",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 4,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "rate(node_network_transmit_bytes_total{host=\"fw-01\",device=\"vtnet0\"}[$__rate_interval])*8"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "value"
+      }
+    },
+    {
       "type": "stat",
       "title": "Gateway de ProtonVPN",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 9,
         "w": 4,
         "h": 4
       },
@@ -117,7 +267,7 @@
       "title": "Latencia de la VPN",
       "gridPos": {
         "x": 4,
-        "y": 0,
+        "y": 9,
         "w": 4,
         "h": 4
       },
@@ -172,7 +322,7 @@
       "title": "Pérdida de paquetes",
       "gridPos": {
         "x": 8,
-        "y": 0,
+        "y": 9,
         "w": 4,
         "h": 4
       },
@@ -227,7 +377,7 @@
       "title": "Estados de pf (% del límite)",
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 9,
         "w": 4,
         "h": 4
       },
@@ -283,7 +433,7 @@
       "title": "Servicios parados",
       "gridPos": {
         "x": 16,
-        "y": 0,
+        "y": 9,
         "w": 4,
         "h": 4
       },
@@ -333,7 +483,7 @@
       "title": "CPU del firewall",
       "gridPos": {
         "x": 20,
-        "y": 0,
+        "y": 9,
         "w": 4,
         "h": 4
       },
@@ -388,7 +538,7 @@
       "title": "Tráfico recibido por interfaz",
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 13,
         "w": 12,
         "h": 9
       },
@@ -422,7 +572,7 @@
       "title": "Tráfico enviado por interfaz",
       "gridPos": {
         "x": 12,
-        "y": 4,
+        "y": 13,
         "w": 12,
         "h": 9
       },
@@ -456,7 +606,7 @@
       "title": "Errores por interfaz (por hora)",
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -490,7 +640,7 @@
       "title": "Paquetes bloqueados por interfaz (entrada)",
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -524,7 +674,7 @@
       "title": "Paquetes permitidos por interfaz (entrada)",
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 30,
         "w": 12,
         "h": 8
       },
@@ -557,7 +707,7 @@
       "title": "Estados de pf",
       "gridPos": {
         "x": 12,
-        "y": 21,
+        "y": 30,
         "w": 12,
         "h": 8
       },
@@ -599,7 +749,7 @@
       "title": "Latencia de la gateway (ms)",
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 38,
         "w": 8,
         "h": 8
       },
@@ -632,7 +782,7 @@
       "title": "Pérdida de la gateway (%)",
       "gridPos": {
         "x": 8,
-        "y": 29,
+        "y": 38,
         "w": 8,
         "h": 8
       },
@@ -665,7 +815,7 @@
       "title": "WireGuard: tráfico del peer",
       "gridPos": {
         "x": 16,
-        "y": 29,
+        "y": 38,
         "w": 8,
         "h": 8
       },
@@ -706,7 +856,7 @@
       "title": "Servicios de OPNsense",
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 46,
         "w": 12,
         "h": 10
       },
@@ -808,7 +958,7 @@
       "title": "CPU y memoria del firewall (%)",
       "gridPos": {
         "x": 12,
-        "y": 37,
+        "y": 46,
         "w": 12,
         "h": 5
       },
@@ -851,7 +1001,7 @@
       "title": "Carga del firewall",
       "gridPos": {
         "x": 12,
-        "y": 42,
+        "y": 51,
         "w": 12,
         "h": 5
       },
@@ -893,7 +1043,7 @@
       "title": "Interfaces del firewall según el propio sistema (bytes/s)",
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 56,
         "w": 12,
         "h": 8
       },
@@ -935,7 +1085,7 @@
       "title": "Memoria de red del kernel (mbuf, % del límite)",
       "gridPos": {
         "x": 12,
-        "y": 47,
+        "y": 56,
         "w": 12,
         "h": 8
       },
@@ -973,7 +1123,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 55,
+        "y": 64,
         "w": 12,
         "h": 10
       },
@@ -1005,7 +1155,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 55,
+        "y": 64,
         "w": 12,
         "h": 10
       },
