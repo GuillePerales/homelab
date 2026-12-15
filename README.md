@@ -718,6 +718,7 @@ CI (`sops-check`) fails if any `sops.env` is committed unencrypted.
 | **Phase 7** | Media: Jellyfin and Seerr (✅ deployed early); game library (Romm ✅ deployed) | ✅ Done |
 | **Phase 8** | Observability & operations: Prometheus, Alertmanager, Grafana (10 dashboards, including Proxmox, network/OPNsense, K3s, the live map and vulnerabilities), node, container, S.M.A.R.T., HTTP-probe and qBittorrent exporters, a live log viewer (Dozzle) and exporters for the Proxmox cluster, the firewall and PBS, deployed with Ansible roles, plus the K3s cluster metrics and alerts and CPU power (RAPL) on the Proxmox nodes, and a weekly Trivy scan of the Docker hosts' images. Wall-power metering with smart plugs was dropped. Next, outside this phase: job scheduler; Loki under evaluation | ✅ Done |
 | **Phase 9** | Restricted, always-on AI agent with least privilege (replanned) | ⏳ Planned |
+| **Phase 10** | Final improvements and maintenance mode: stack policies, automated deployment on merge, Renovate image updates and pending-OS-patches alerting | ⏳ Planned |
 | **Post-deployment** | Data-engineering practice on real homelab data: lakehouse, CDC streaming | ⏳ Ideas |
 
 > Replanned in October 2026: the original reverse proxy / SSO / password-manager scope of Phase 5 and the Nextcloud and Uptime Kuma items were dropped after review (single-user setup, lighter alternatives already in place).
