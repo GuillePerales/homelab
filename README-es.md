@@ -292,6 +292,68 @@ Todavía planificado, fuera de la fase 8:
 | media-shelfmark-01 | Shelfmark | docker-nas | Docker macvlan | 8084 | ✅ Operativo | Búsqueda y descarga de ebooks hacia la carpeta de ingesta de Calibre-Web NextGen |
 | media-romm-01 | Romm | docker-nas | Docker macvlan | 8080 | ✅ Operativo | Biblioteca de ROMs con metadatos y juego en el navegador, sobre la carpeta de juegos del NAS |
 
+#### Flujo de media
+
+Cómo llega una petición a la pantalla. Seerr recibe la petición, las *arr buscan a través de Prowlarr y sacan la descarga por ProtonVPN, los ficheros caen en una biblioteca compartida por hardlink y Jellyfin los sirve. Las líneas continuas mueven peticiones o datos; las discontinuas son consultas.
+
+<!-- flujo:media:inicio (generado desde el inventario del homelab: no editar a mano) -->
+```mermaid
+flowchart LR
+    subgraph g_main["docker-main"]
+        seerr["Seerr<br/>peticiones y watchlist"]
+    end
+    subgraph g_nas["docker-nas"]
+        prowlarr["Prowlarr<br/>indexers"]
+        arr["Sonarr · Radarr · Lidarr"]
+        bazarr["Bazarr"]
+        cross_seed["cross-seed"]
+        tank_data[("Descargas y biblioteca<br/>hardlinks")]
+        jellyfin["Jellyfin"]
+        subgraph g_vpng["Gluetun propio, con reenvío de puerto"]
+            qbittorrent["qBittorrent"]
+            mularr["Mularr · eMule"]
+        end
+    end
+    subgraph g_ext["Fuera de casa"]
+        protonvpn["ProtonVPN"]
+        trackers["Trackers privados"]
+        ed2k["Red eD2k / Kad"]
+        subtitulos["Proveedores<br/>de subtítulos"]
+    end
+
+    tele["Tele del salón"]
+
+    seerr -->|"película o serie"| arr
+    seerr -.->|"¿ya está?"| jellyfin
+    prowlarr -.->|"sincroniza indexers"| arr
+    arr -->|"envía torrent"| qbittorrent
+    arr -->|"cliente y Torznab"| mularr
+    prowlarr -->|"búsquedas, túnel del firewall"| protonvpn
+    qbittorrent --> protonvpn
+    mularr --> protonvpn
+    protonvpn --> trackers
+    protonvpn --> ed2k
+    qbittorrent -->|"descarga"| tank_data
+    mularr -->|"descarga"| tank_data
+    arr -->|"importa"| tank_data
+    cross_seed -.->|"lee y añade torrents"| qbittorrent
+    bazarr -.->|"lee la biblioteca"| arr
+    bazarr -->|"subtítulos"| tank_data
+    tank_data --> jellyfin
+    tele -->|"Tailscale, solo Jellyfin"| jellyfin
+    bazarr -.-> subtitulos
+
+    classDef ext fill:#e5e7eb,stroke:#6b7280,color:#111827
+    classDef vpn fill:#fef3c7,stroke:#d97706,color:#111827
+    class trackers,ed2k,subtitulos ext
+    class prowlarr,qbittorrent,mularr,protonvpn vpn
+```
+<!-- flujo:media:fin -->
+
+- Las *arr, qBittorrent, Mularr y Bazarr comparten un mismo árbol de datos (estructura de las guías TRaSH), así que importar es un hardlink, no una copia.
+- qBittorrent y Mularr salen por su propio Gluetun con reenvío de puerto; las búsquedas de Prowlarr usan el túnel WireGuard del firewall.
+- cross-seed busca en otros trackers lo que ya está completo y lo siembra desde los mismos ficheros.
+
 ### 4.7 DevOps (VLAN 30 — SRV)
 
 | ID | Servicio | Host | Tipo | Puerto | Estado | Función |
