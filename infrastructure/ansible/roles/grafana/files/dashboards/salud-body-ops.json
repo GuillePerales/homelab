@@ -1,0 +1,6899 @@
+{
+ "uid": "salud-body-ops",
+ "title": "Salud · Body Ops",
+ "tags": [
+  "salud"
+ ],
+ "timezone": "browser",
+ "editable": false,
+ "graphTooltip": 1,
+ "refresh": "15m",
+ "schemaVersion": 41,
+ "version": 1,
+ "time": {
+  "from": "now-48h",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "type": "text",
+   "title": "",
+   "transparent": true,
+   "datasource": null,
+   "options": {
+    "mode": "markdown",
+    "content": "# Body Ops\nCorazón, sueño, movimiento y entrenamiento con los datos del Garmin. Los huecos son días sin reloj."
+   },
+   "id": 1,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Sin datos"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Último día con datos",
+   "transparent": true,
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/estado",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "ultimo_dia",
+       "text": "Último día",
+       "type": "string"
+      }
+     ]
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#8b93a7"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/",
+     "values": false
+    },
+    "graphMode": "none",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "text": {
+     "valueSize": 28
+    }
+   },
+   "id": 2,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   }
+  },
+  {
+   "type": "row",
+   "title": "Último dato, con los 30 días anteriores",
+   "id": 3,
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Sueño",
+   "description": "Último valor disponible en los 30 días anteriores: puede no ser de hoy (ver «Último día con datos»).",
+   "hideTimeOverride": true,
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "sueno_h",
+       "text": "Sueño",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: h",
+     "decimals": 1,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#7c5cff"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": true
+   },
+   "id": 4,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 4,
+    "h": 5
+   },
+   "timeFrom": "30d"
+  },
+  {
+   "type": "stat",
+   "title": "HRV",
+   "description": "Último valor disponible en los 30 días anteriores: puede no ser de hoy (ver «Último día con datos»).",
+   "hideTimeOverride": true,
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "hrv",
+       "text": "HRV",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: ms",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#22c3b5"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": true
+   },
+   "id": 5,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 4,
+    "y": 5,
+    "w": 4,
+    "h": 5
+   },
+   "timeFrom": "30d"
+  },
+  {
+   "type": "stat",
+   "title": "FC en reposo",
+   "description": "Último valor disponible en los 30 días anteriores: puede no ser de hoy (ver «Último día con datos»).",
+   "hideTimeOverride": true,
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "fc_reposo",
+       "text": "FC en reposo",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: ppm",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff5d73"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": true
+   },
+   "id": 6,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 5,
+    "w": 4,
+    "h": 5
+   },
+   "timeFrom": "30d"
+  },
+  {
+   "type": "stat",
+   "title": "Pasos",
+   "description": "Último valor disponible en los 30 días anteriores: puede no ser de hoy (ver «Último día con datos»).",
+   "hideTimeOverride": true,
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "pasos",
+       "text": "Pasos",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#3b82f6"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": true
+   },
+   "id": 7,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 5,
+    "w": 4,
+    "h": 5
+   },
+   "timeFrom": "30d"
+  },
+  {
+   "type": "stat",
+   "title": "Body Battery máximo",
+   "description": "Último valor disponible en los 30 días anteriores: puede no ser de hoy (ver «Último día con datos»).",
+   "hideTimeOverride": true,
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "body_battery_max",
+       "text": "Body Battery máximo",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#4ade80"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": true
+   },
+   "id": 8,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 5,
+    "w": 4,
+    "h": 5
+   },
+   "timeFrom": "30d"
+  },
+  {
+   "type": "stat",
+   "title": "Estrés medio",
+   "description": "Último valor disponible en los 30 días anteriores: puede no ser de hoy (ver «Último día con datos»).",
+   "hideTimeOverride": true,
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "estres",
+       "text": "Estrés medio",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#f5a524"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": true
+   },
+   "id": 9,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 5,
+    "w": 4,
+    "h": 5
+   },
+   "timeFrom": "30d"
+  },
+  {
+   "type": "row",
+   "title": "Detalle del periodo elegido arriba (48 horas por defecto)",
+   "id": 10,
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 10,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Frecuencia cardiaca",
+   "description": "Una lectura cada 2 minutos; en periodos de más de 8 días, la media de cada hora.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/fc?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "fc",
+       "text": "FC",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "FC": 1
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: ppm",
+     "custom": {
+      "drawStyle": "line",
+      "fillOpacity": 15,
+      "lineWidth": 2,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 0,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "gradientMode": "opacity"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "FC"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff5d73"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 11,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 11,
+    "w": 24,
+    "h": 8
+   }
+  },
+  {
+   "type": "state-timeline",
+   "title": "Sueño y entrenamientos",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/tramos?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "sueno",
+       "text": "Sueño",
+       "type": "string"
+      },
+      {
+       "selector": "entreno",
+       "text": "Entreno",
+       "type": "string"
+      }
+     ]
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#8b93a7"
+     },
+     "custom": {
+      "fillOpacity": 85,
+      "lineWidth": 0,
+      "spanNulls": false
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "Sueño": {
+         "color": "#7c5cff",
+         "index": 0,
+         "text": "Sueño"
+        },
+        "Correr": {
+         "color": "#ff5d73",
+         "index": 1,
+         "text": "Correr"
+        },
+        "Fuerza": {
+         "color": "#f5a524",
+         "index": 2,
+         "text": "Fuerza"
+        },
+        "Bici": {
+         "color": "#3b82f6",
+         "index": 3,
+         "text": "Bici"
+        },
+        "Caminar": {
+         "color": "#4ade80",
+         "index": 4,
+         "text": "Caminar"
+        },
+        "Otros": {
+         "color": "#8b93a7",
+         "index": 5,
+         "text": "Otros"
+        }
+       }
+      }
+     ],
+     "noValue": "Sin datos"
+    },
+    "overrides": []
+   },
+   "options": {
+    "showValue": "auto",
+    "mergeValues": true,
+    "rowHeight": 0.8,
+    "legend": {
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single"
+    }
+   },
+   "id": 12,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 19,
+    "w": 24,
+    "h": 5
+   }
+  },
+  {
+   "type": "row",
+   "title": "El año",
+   "id": 13,
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 24,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "type": "heatmap",
+   "title": "FC por hora del día",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/fc_horas?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "h00",
+       "text": "00",
+       "type": "number"
+      },
+      {
+       "selector": "h01",
+       "text": "01",
+       "type": "number"
+      },
+      {
+       "selector": "h02",
+       "text": "02",
+       "type": "number"
+      },
+      {
+       "selector": "h03",
+       "text": "03",
+       "type": "number"
+      },
+      {
+       "selector": "h04",
+       "text": "04",
+       "type": "number"
+      },
+      {
+       "selector": "h05",
+       "text": "05",
+       "type": "number"
+      },
+      {
+       "selector": "h06",
+       "text": "06",
+       "type": "number"
+      },
+      {
+       "selector": "h07",
+       "text": "07",
+       "type": "number"
+      },
+      {
+       "selector": "h08",
+       "text": "08",
+       "type": "number"
+      },
+      {
+       "selector": "h09",
+       "text": "09",
+       "type": "number"
+      },
+      {
+       "selector": "h10",
+       "text": "10",
+       "type": "number"
+      },
+      {
+       "selector": "h11",
+       "text": "11",
+       "type": "number"
+      },
+      {
+       "selector": "h12",
+       "text": "12",
+       "type": "number"
+      },
+      {
+       "selector": "h13",
+       "text": "13",
+       "type": "number"
+      },
+      {
+       "selector": "h14",
+       "text": "14",
+       "type": "number"
+      },
+      {
+       "selector": "h15",
+       "text": "15",
+       "type": "number"
+      },
+      {
+       "selector": "h16",
+       "text": "16",
+       "type": "number"
+      },
+      {
+       "selector": "h17",
+       "text": "17",
+       "type": "number"
+      },
+      {
+       "selector": "h18",
+       "text": "18",
+       "type": "number"
+      },
+      {
+       "selector": "h19",
+       "text": "19",
+       "type": "number"
+      },
+      {
+       "selector": "h20",
+       "text": "20",
+       "type": "number"
+      },
+      {
+       "selector": "h21",
+       "text": "21",
+       "type": "number"
+      },
+      {
+       "selector": "h22",
+       "text": "22",
+       "type": "number"
+      },
+      {
+       "selector": "h23",
+       "text": "23",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "description": "Cada columna es un día y cada fila una hora (medianoche abajo). Más claro, más pulsaciones.",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: ppm",
+     "noValue": "Sin datos"
+    },
+    "overrides": []
+   },
+   "options": {
+    "calculate": false,
+    "rowsFrame": {
+     "layout": "unknown"
+    },
+    "cellGap": 0,
+    "yAxis": {
+     "axisPlacement": "left",
+     "reverse": false,
+     "axisLabel": "Hora"
+    },
+    "cellValues": {
+     "unit": "suffix: ppm",
+     "decimals": 0
+    },
+    "color": {
+     "mode": "scheme",
+     "scheme": "Magma",
+     "steps": 64,
+     "exponent": 0.5,
+     "reverse": false,
+     "min": 45,
+     "max": 120
+    },
+    "legend": {
+     "show": true
+    },
+    "tooltip": {
+     "mode": "single",
+     "yHistogram": false
+    }
+   },
+   "id": 14,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 25,
+    "w": 24,
+    "h": 10
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "timeseries",
+   "title": "Fases del sueño por noche",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "profundo_h",
+       "text": "Profundo",
+       "type": "number"
+      },
+      {
+       "selector": "ligero_h",
+       "text": "Ligero",
+       "type": "number"
+      },
+      {
+       "selector": "rem_h",
+       "text": "REM",
+       "type": "number"
+      },
+      {
+       "selector": "despierto_h",
+       "text": "Despierto",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "Profundo": 1,
+       "Ligero": 2,
+       "REM": 3,
+       "Despierto": 4
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: h",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 85,
+      "lineWidth": 0,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 1,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "decimals": 1,
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Profundo"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#7c5cff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Ligero"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3b82f6"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "REM"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#22c3b5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Despierto"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f5a524"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 15,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 35,
+    "w": 12,
+    "h": 9
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "timeseries",
+   "title": "Cuándo me dormí y me desperté",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "despertar",
+       "text": "Despertar",
+       "type": "number"
+      },
+      {
+       "selector": "dormir",
+       "text": "Dormir",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "Despertar": 1,
+       "Dormir": 2
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "drawStyle": "points",
+      "fillOpacity": 0,
+      "lineWidth": 2,
+      "showPoints": "always",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 0,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "mappings": [
+      {
+       "type": "range",
+       "options": {
+        "from": 12.0,
+        "to": 12.083233333333334,
+        "result": {
+         "text": "12:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.083333333333334,
+        "to": 12.166566666666666,
+        "result": {
+         "text": "12:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.166666666666666,
+        "to": 12.2499,
+        "result": {
+         "text": "12:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.25,
+        "to": 12.333233333333334,
+        "result": {
+         "text": "12:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.333333333333334,
+        "to": 12.416566666666666,
+        "result": {
+         "text": "12:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.416666666666666,
+        "to": 12.4999,
+        "result": {
+         "text": "12:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.5,
+        "to": 12.583233333333334,
+        "result": {
+         "text": "12:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.583333333333334,
+        "to": 12.666566666666666,
+        "result": {
+         "text": "12:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.666666666666666,
+        "to": 12.7499,
+        "result": {
+         "text": "12:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.75,
+        "to": 12.833233333333334,
+        "result": {
+         "text": "12:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.833333333333334,
+        "to": 12.916566666666666,
+        "result": {
+         "text": "12:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 12.916666666666666,
+        "to": 12.9999,
+        "result": {
+         "text": "12:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.0,
+        "to": 13.083233333333334,
+        "result": {
+         "text": "13:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.083333333333334,
+        "to": 13.166566666666666,
+        "result": {
+         "text": "13:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.166666666666666,
+        "to": 13.2499,
+        "result": {
+         "text": "13:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.25,
+        "to": 13.333233333333334,
+        "result": {
+         "text": "13:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.333333333333334,
+        "to": 13.416566666666666,
+        "result": {
+         "text": "13:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.416666666666666,
+        "to": 13.4999,
+        "result": {
+         "text": "13:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.5,
+        "to": 13.583233333333334,
+        "result": {
+         "text": "13:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.583333333333334,
+        "to": 13.666566666666666,
+        "result": {
+         "text": "13:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.666666666666666,
+        "to": 13.7499,
+        "result": {
+         "text": "13:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.75,
+        "to": 13.833233333333334,
+        "result": {
+         "text": "13:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.833333333333334,
+        "to": 13.916566666666666,
+        "result": {
+         "text": "13:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 13.916666666666666,
+        "to": 13.9999,
+        "result": {
+         "text": "13:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.0,
+        "to": 14.083233333333334,
+        "result": {
+         "text": "14:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.083333333333334,
+        "to": 14.166566666666666,
+        "result": {
+         "text": "14:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.166666666666666,
+        "to": 14.2499,
+        "result": {
+         "text": "14:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.25,
+        "to": 14.333233333333334,
+        "result": {
+         "text": "14:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.333333333333334,
+        "to": 14.416566666666666,
+        "result": {
+         "text": "14:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.416666666666666,
+        "to": 14.4999,
+        "result": {
+         "text": "14:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.5,
+        "to": 14.583233333333334,
+        "result": {
+         "text": "14:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.583333333333334,
+        "to": 14.666566666666666,
+        "result": {
+         "text": "14:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.666666666666666,
+        "to": 14.7499,
+        "result": {
+         "text": "14:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.75,
+        "to": 14.833233333333334,
+        "result": {
+         "text": "14:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.833333333333334,
+        "to": 14.916566666666666,
+        "result": {
+         "text": "14:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 14.916666666666666,
+        "to": 14.9999,
+        "result": {
+         "text": "14:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.0,
+        "to": 15.083233333333334,
+        "result": {
+         "text": "15:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.083333333333334,
+        "to": 15.166566666666666,
+        "result": {
+         "text": "15:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.166666666666666,
+        "to": 15.2499,
+        "result": {
+         "text": "15:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.25,
+        "to": 15.333233333333334,
+        "result": {
+         "text": "15:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.333333333333334,
+        "to": 15.416566666666666,
+        "result": {
+         "text": "15:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.416666666666666,
+        "to": 15.4999,
+        "result": {
+         "text": "15:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.5,
+        "to": 15.583233333333334,
+        "result": {
+         "text": "15:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.583333333333334,
+        "to": 15.666566666666666,
+        "result": {
+         "text": "15:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.666666666666666,
+        "to": 15.7499,
+        "result": {
+         "text": "15:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.75,
+        "to": 15.833233333333334,
+        "result": {
+         "text": "15:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.833333333333334,
+        "to": 15.916566666666666,
+        "result": {
+         "text": "15:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 15.916666666666666,
+        "to": 15.9999,
+        "result": {
+         "text": "15:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.0,
+        "to": 16.083233333333332,
+        "result": {
+         "text": "16:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.083333333333332,
+        "to": 16.166566666666668,
+        "result": {
+         "text": "16:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.166666666666668,
+        "to": 16.2499,
+        "result": {
+         "text": "16:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.25,
+        "to": 16.333233333333332,
+        "result": {
+         "text": "16:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.333333333333332,
+        "to": 16.416566666666668,
+        "result": {
+         "text": "16:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.416666666666668,
+        "to": 16.4999,
+        "result": {
+         "text": "16:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.5,
+        "to": 16.583233333333332,
+        "result": {
+         "text": "16:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.583333333333332,
+        "to": 16.666566666666668,
+        "result": {
+         "text": "16:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.666666666666668,
+        "to": 16.7499,
+        "result": {
+         "text": "16:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.75,
+        "to": 16.833233333333332,
+        "result": {
+         "text": "16:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.833333333333332,
+        "to": 16.916566666666668,
+        "result": {
+         "text": "16:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 16.916666666666668,
+        "to": 16.9999,
+        "result": {
+         "text": "16:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.0,
+        "to": 17.083233333333332,
+        "result": {
+         "text": "17:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.083333333333332,
+        "to": 17.166566666666668,
+        "result": {
+         "text": "17:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.166666666666668,
+        "to": 17.2499,
+        "result": {
+         "text": "17:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.25,
+        "to": 17.333233333333332,
+        "result": {
+         "text": "17:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.333333333333332,
+        "to": 17.416566666666668,
+        "result": {
+         "text": "17:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.416666666666668,
+        "to": 17.4999,
+        "result": {
+         "text": "17:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.5,
+        "to": 17.583233333333332,
+        "result": {
+         "text": "17:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.583333333333332,
+        "to": 17.666566666666668,
+        "result": {
+         "text": "17:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.666666666666668,
+        "to": 17.7499,
+        "result": {
+         "text": "17:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.75,
+        "to": 17.833233333333332,
+        "result": {
+         "text": "17:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.833333333333332,
+        "to": 17.916566666666668,
+        "result": {
+         "text": "17:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 17.916666666666668,
+        "to": 17.9999,
+        "result": {
+         "text": "17:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.0,
+        "to": 18.083233333333332,
+        "result": {
+         "text": "18:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.083333333333332,
+        "to": 18.166566666666668,
+        "result": {
+         "text": "18:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.166666666666668,
+        "to": 18.2499,
+        "result": {
+         "text": "18:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.25,
+        "to": 18.333233333333332,
+        "result": {
+         "text": "18:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.333333333333332,
+        "to": 18.416566666666668,
+        "result": {
+         "text": "18:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.416666666666668,
+        "to": 18.4999,
+        "result": {
+         "text": "18:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.5,
+        "to": 18.583233333333332,
+        "result": {
+         "text": "18:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.583333333333332,
+        "to": 18.666566666666668,
+        "result": {
+         "text": "18:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.666666666666668,
+        "to": 18.7499,
+        "result": {
+         "text": "18:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.75,
+        "to": 18.833233333333332,
+        "result": {
+         "text": "18:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.833333333333332,
+        "to": 18.916566666666668,
+        "result": {
+         "text": "18:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 18.916666666666668,
+        "to": 18.9999,
+        "result": {
+         "text": "18:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.0,
+        "to": 19.083233333333332,
+        "result": {
+         "text": "19:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.083333333333332,
+        "to": 19.166566666666668,
+        "result": {
+         "text": "19:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.166666666666668,
+        "to": 19.2499,
+        "result": {
+         "text": "19:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.25,
+        "to": 19.333233333333332,
+        "result": {
+         "text": "19:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.333333333333332,
+        "to": 19.416566666666668,
+        "result": {
+         "text": "19:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.416666666666668,
+        "to": 19.4999,
+        "result": {
+         "text": "19:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.5,
+        "to": 19.583233333333332,
+        "result": {
+         "text": "19:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.583333333333332,
+        "to": 19.666566666666668,
+        "result": {
+         "text": "19:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.666666666666668,
+        "to": 19.7499,
+        "result": {
+         "text": "19:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.75,
+        "to": 19.833233333333332,
+        "result": {
+         "text": "19:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.833333333333332,
+        "to": 19.916566666666668,
+        "result": {
+         "text": "19:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 19.916666666666668,
+        "to": 19.9999,
+        "result": {
+         "text": "19:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.0,
+        "to": 20.083233333333332,
+        "result": {
+         "text": "20:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.083333333333332,
+        "to": 20.166566666666668,
+        "result": {
+         "text": "20:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.166666666666668,
+        "to": 20.2499,
+        "result": {
+         "text": "20:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.25,
+        "to": 20.333233333333332,
+        "result": {
+         "text": "20:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.333333333333332,
+        "to": 20.416566666666668,
+        "result": {
+         "text": "20:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.416666666666668,
+        "to": 20.4999,
+        "result": {
+         "text": "20:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.5,
+        "to": 20.583233333333332,
+        "result": {
+         "text": "20:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.583333333333332,
+        "to": 20.666566666666668,
+        "result": {
+         "text": "20:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.666666666666668,
+        "to": 20.7499,
+        "result": {
+         "text": "20:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.75,
+        "to": 20.833233333333332,
+        "result": {
+         "text": "20:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.833333333333332,
+        "to": 20.916566666666668,
+        "result": {
+         "text": "20:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 20.916666666666668,
+        "to": 20.9999,
+        "result": {
+         "text": "20:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.0,
+        "to": 21.083233333333332,
+        "result": {
+         "text": "21:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.083333333333332,
+        "to": 21.166566666666668,
+        "result": {
+         "text": "21:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.166666666666668,
+        "to": 21.2499,
+        "result": {
+         "text": "21:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.25,
+        "to": 21.333233333333332,
+        "result": {
+         "text": "21:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.333333333333332,
+        "to": 21.416566666666668,
+        "result": {
+         "text": "21:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.416666666666668,
+        "to": 21.4999,
+        "result": {
+         "text": "21:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.5,
+        "to": 21.583233333333332,
+        "result": {
+         "text": "21:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.583333333333332,
+        "to": 21.666566666666668,
+        "result": {
+         "text": "21:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.666666666666668,
+        "to": 21.7499,
+        "result": {
+         "text": "21:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.75,
+        "to": 21.833233333333332,
+        "result": {
+         "text": "21:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.833333333333332,
+        "to": 21.916566666666668,
+        "result": {
+         "text": "21:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 21.916666666666668,
+        "to": 21.9999,
+        "result": {
+         "text": "21:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.0,
+        "to": 22.083233333333332,
+        "result": {
+         "text": "22:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.083333333333332,
+        "to": 22.166566666666668,
+        "result": {
+         "text": "22:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.166666666666668,
+        "to": 22.2499,
+        "result": {
+         "text": "22:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.25,
+        "to": 22.333233333333332,
+        "result": {
+         "text": "22:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.333333333333332,
+        "to": 22.416566666666668,
+        "result": {
+         "text": "22:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.416666666666668,
+        "to": 22.4999,
+        "result": {
+         "text": "22:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.5,
+        "to": 22.583233333333332,
+        "result": {
+         "text": "22:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.583333333333332,
+        "to": 22.666566666666668,
+        "result": {
+         "text": "22:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.666666666666668,
+        "to": 22.7499,
+        "result": {
+         "text": "22:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.75,
+        "to": 22.833233333333332,
+        "result": {
+         "text": "22:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.833333333333332,
+        "to": 22.916566666666668,
+        "result": {
+         "text": "22:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 22.916666666666668,
+        "to": 22.9999,
+        "result": {
+         "text": "22:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.0,
+        "to": 23.083233333333332,
+        "result": {
+         "text": "23:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.083333333333332,
+        "to": 23.166566666666668,
+        "result": {
+         "text": "23:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.166666666666668,
+        "to": 23.2499,
+        "result": {
+         "text": "23:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.25,
+        "to": 23.333233333333332,
+        "result": {
+         "text": "23:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.333333333333332,
+        "to": 23.416566666666668,
+        "result": {
+         "text": "23:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.416666666666668,
+        "to": 23.4999,
+        "result": {
+         "text": "23:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.5,
+        "to": 23.583233333333332,
+        "result": {
+         "text": "23:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.583333333333332,
+        "to": 23.666566666666668,
+        "result": {
+         "text": "23:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.666666666666668,
+        "to": 23.7499,
+        "result": {
+         "text": "23:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.75,
+        "to": 23.833233333333332,
+        "result": {
+         "text": "23:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.833333333333332,
+        "to": 23.916566666666668,
+        "result": {
+         "text": "23:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 23.916666666666668,
+        "to": 23.9999,
+        "result": {
+         "text": "23:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.0,
+        "to": 24.083233333333332,
+        "result": {
+         "text": "00:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.083333333333332,
+        "to": 24.166566666666668,
+        "result": {
+         "text": "00:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.166666666666668,
+        "to": 24.2499,
+        "result": {
+         "text": "00:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.25,
+        "to": 24.333233333333332,
+        "result": {
+         "text": "00:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.333333333333332,
+        "to": 24.416566666666668,
+        "result": {
+         "text": "00:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.416666666666668,
+        "to": 24.4999,
+        "result": {
+         "text": "00:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.5,
+        "to": 24.583233333333332,
+        "result": {
+         "text": "00:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.583333333333332,
+        "to": 24.666566666666668,
+        "result": {
+         "text": "00:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.666666666666668,
+        "to": 24.7499,
+        "result": {
+         "text": "00:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.75,
+        "to": 24.833233333333332,
+        "result": {
+         "text": "00:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.833333333333332,
+        "to": 24.916566666666668,
+        "result": {
+         "text": "00:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 24.916666666666668,
+        "to": 24.9999,
+        "result": {
+         "text": "00:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.0,
+        "to": 25.083233333333332,
+        "result": {
+         "text": "01:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.083333333333332,
+        "to": 25.166566666666668,
+        "result": {
+         "text": "01:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.166666666666668,
+        "to": 25.2499,
+        "result": {
+         "text": "01:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.25,
+        "to": 25.333233333333332,
+        "result": {
+         "text": "01:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.333333333333332,
+        "to": 25.416566666666668,
+        "result": {
+         "text": "01:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.416666666666668,
+        "to": 25.4999,
+        "result": {
+         "text": "01:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.5,
+        "to": 25.583233333333332,
+        "result": {
+         "text": "01:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.583333333333332,
+        "to": 25.666566666666668,
+        "result": {
+         "text": "01:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.666666666666668,
+        "to": 25.7499,
+        "result": {
+         "text": "01:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.75,
+        "to": 25.833233333333332,
+        "result": {
+         "text": "01:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.833333333333332,
+        "to": 25.916566666666668,
+        "result": {
+         "text": "01:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 25.916666666666668,
+        "to": 25.9999,
+        "result": {
+         "text": "01:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.0,
+        "to": 26.083233333333332,
+        "result": {
+         "text": "02:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.083333333333332,
+        "to": 26.166566666666668,
+        "result": {
+         "text": "02:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.166666666666668,
+        "to": 26.2499,
+        "result": {
+         "text": "02:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.25,
+        "to": 26.333233333333332,
+        "result": {
+         "text": "02:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.333333333333332,
+        "to": 26.416566666666668,
+        "result": {
+         "text": "02:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.416666666666668,
+        "to": 26.4999,
+        "result": {
+         "text": "02:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.5,
+        "to": 26.583233333333332,
+        "result": {
+         "text": "02:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.583333333333332,
+        "to": 26.666566666666668,
+        "result": {
+         "text": "02:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.666666666666668,
+        "to": 26.7499,
+        "result": {
+         "text": "02:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.75,
+        "to": 26.833233333333332,
+        "result": {
+         "text": "02:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.833333333333332,
+        "to": 26.916566666666668,
+        "result": {
+         "text": "02:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 26.916666666666668,
+        "to": 26.9999,
+        "result": {
+         "text": "02:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.0,
+        "to": 27.083233333333332,
+        "result": {
+         "text": "03:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.083333333333332,
+        "to": 27.166566666666668,
+        "result": {
+         "text": "03:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.166666666666668,
+        "to": 27.2499,
+        "result": {
+         "text": "03:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.25,
+        "to": 27.333233333333332,
+        "result": {
+         "text": "03:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.333333333333332,
+        "to": 27.416566666666668,
+        "result": {
+         "text": "03:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.416666666666668,
+        "to": 27.4999,
+        "result": {
+         "text": "03:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.5,
+        "to": 27.583233333333332,
+        "result": {
+         "text": "03:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.583333333333332,
+        "to": 27.666566666666668,
+        "result": {
+         "text": "03:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.666666666666668,
+        "to": 27.7499,
+        "result": {
+         "text": "03:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.75,
+        "to": 27.833233333333332,
+        "result": {
+         "text": "03:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.833333333333332,
+        "to": 27.916566666666668,
+        "result": {
+         "text": "03:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 27.916666666666668,
+        "to": 27.9999,
+        "result": {
+         "text": "03:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.0,
+        "to": 28.083233333333332,
+        "result": {
+         "text": "04:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.083333333333332,
+        "to": 28.166566666666668,
+        "result": {
+         "text": "04:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.166666666666668,
+        "to": 28.2499,
+        "result": {
+         "text": "04:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.25,
+        "to": 28.333233333333332,
+        "result": {
+         "text": "04:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.333333333333332,
+        "to": 28.416566666666668,
+        "result": {
+         "text": "04:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.416666666666668,
+        "to": 28.4999,
+        "result": {
+         "text": "04:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.5,
+        "to": 28.583233333333332,
+        "result": {
+         "text": "04:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.583333333333332,
+        "to": 28.666566666666668,
+        "result": {
+         "text": "04:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.666666666666668,
+        "to": 28.7499,
+        "result": {
+         "text": "04:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.75,
+        "to": 28.833233333333332,
+        "result": {
+         "text": "04:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.833333333333332,
+        "to": 28.916566666666668,
+        "result": {
+         "text": "04:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 28.916666666666668,
+        "to": 28.9999,
+        "result": {
+         "text": "04:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.0,
+        "to": 29.083233333333332,
+        "result": {
+         "text": "05:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.083333333333332,
+        "to": 29.166566666666668,
+        "result": {
+         "text": "05:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.166666666666668,
+        "to": 29.2499,
+        "result": {
+         "text": "05:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.25,
+        "to": 29.333233333333332,
+        "result": {
+         "text": "05:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.333333333333332,
+        "to": 29.416566666666668,
+        "result": {
+         "text": "05:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.416666666666668,
+        "to": 29.4999,
+        "result": {
+         "text": "05:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.5,
+        "to": 29.583233333333332,
+        "result": {
+         "text": "05:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.583333333333332,
+        "to": 29.666566666666668,
+        "result": {
+         "text": "05:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.666666666666668,
+        "to": 29.7499,
+        "result": {
+         "text": "05:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.75,
+        "to": 29.833233333333332,
+        "result": {
+         "text": "05:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.833333333333332,
+        "to": 29.916566666666668,
+        "result": {
+         "text": "05:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 29.916666666666668,
+        "to": 29.9999,
+        "result": {
+         "text": "05:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.0,
+        "to": 30.083233333333332,
+        "result": {
+         "text": "06:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.083333333333332,
+        "to": 30.166566666666668,
+        "result": {
+         "text": "06:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.166666666666668,
+        "to": 30.2499,
+        "result": {
+         "text": "06:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.25,
+        "to": 30.333233333333332,
+        "result": {
+         "text": "06:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.333333333333332,
+        "to": 30.416566666666668,
+        "result": {
+         "text": "06:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.416666666666668,
+        "to": 30.4999,
+        "result": {
+         "text": "06:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.5,
+        "to": 30.583233333333332,
+        "result": {
+         "text": "06:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.583333333333332,
+        "to": 30.666566666666668,
+        "result": {
+         "text": "06:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.666666666666668,
+        "to": 30.7499,
+        "result": {
+         "text": "06:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.75,
+        "to": 30.833233333333332,
+        "result": {
+         "text": "06:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.833333333333332,
+        "to": 30.916566666666668,
+        "result": {
+         "text": "06:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 30.916666666666668,
+        "to": 30.9999,
+        "result": {
+         "text": "06:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.0,
+        "to": 31.083233333333332,
+        "result": {
+         "text": "07:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.083333333333332,
+        "to": 31.166566666666668,
+        "result": {
+         "text": "07:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.166666666666668,
+        "to": 31.2499,
+        "result": {
+         "text": "07:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.25,
+        "to": 31.333233333333332,
+        "result": {
+         "text": "07:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.333333333333332,
+        "to": 31.416566666666668,
+        "result": {
+         "text": "07:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.416666666666668,
+        "to": 31.4999,
+        "result": {
+         "text": "07:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.5,
+        "to": 31.583233333333332,
+        "result": {
+         "text": "07:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.583333333333332,
+        "to": 31.666566666666668,
+        "result": {
+         "text": "07:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.666666666666668,
+        "to": 31.7499,
+        "result": {
+         "text": "07:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.75,
+        "to": 31.833233333333332,
+        "result": {
+         "text": "07:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.833333333333332,
+        "to": 31.916566666666668,
+        "result": {
+         "text": "07:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 31.916666666666668,
+        "to": 31.9999,
+        "result": {
+         "text": "07:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.0,
+        "to": 32.08323333333333,
+        "result": {
+         "text": "08:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.083333333333336,
+        "to": 32.16656666666666,
+        "result": {
+         "text": "08:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.166666666666664,
+        "to": 32.2499,
+        "result": {
+         "text": "08:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.25,
+        "to": 32.33323333333333,
+        "result": {
+         "text": "08:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.333333333333336,
+        "to": 32.41656666666666,
+        "result": {
+         "text": "08:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.416666666666664,
+        "to": 32.4999,
+        "result": {
+         "text": "08:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.5,
+        "to": 32.58323333333333,
+        "result": {
+         "text": "08:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.583333333333336,
+        "to": 32.66656666666666,
+        "result": {
+         "text": "08:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.666666666666664,
+        "to": 32.7499,
+        "result": {
+         "text": "08:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.75,
+        "to": 32.83323333333333,
+        "result": {
+         "text": "08:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.833333333333336,
+        "to": 32.91656666666666,
+        "result": {
+         "text": "08:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 32.916666666666664,
+        "to": 32.9999,
+        "result": {
+         "text": "08:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.0,
+        "to": 33.08323333333333,
+        "result": {
+         "text": "09:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.083333333333336,
+        "to": 33.16656666666666,
+        "result": {
+         "text": "09:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.166666666666664,
+        "to": 33.2499,
+        "result": {
+         "text": "09:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.25,
+        "to": 33.33323333333333,
+        "result": {
+         "text": "09:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.333333333333336,
+        "to": 33.41656666666666,
+        "result": {
+         "text": "09:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.416666666666664,
+        "to": 33.4999,
+        "result": {
+         "text": "09:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.5,
+        "to": 33.58323333333333,
+        "result": {
+         "text": "09:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.583333333333336,
+        "to": 33.66656666666666,
+        "result": {
+         "text": "09:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.666666666666664,
+        "to": 33.7499,
+        "result": {
+         "text": "09:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.75,
+        "to": 33.83323333333333,
+        "result": {
+         "text": "09:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.833333333333336,
+        "to": 33.91656666666666,
+        "result": {
+         "text": "09:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 33.916666666666664,
+        "to": 33.9999,
+        "result": {
+         "text": "09:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.0,
+        "to": 34.08323333333333,
+        "result": {
+         "text": "10:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.083333333333336,
+        "to": 34.16656666666666,
+        "result": {
+         "text": "10:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.166666666666664,
+        "to": 34.2499,
+        "result": {
+         "text": "10:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.25,
+        "to": 34.33323333333333,
+        "result": {
+         "text": "10:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.333333333333336,
+        "to": 34.41656666666666,
+        "result": {
+         "text": "10:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.416666666666664,
+        "to": 34.4999,
+        "result": {
+         "text": "10:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.5,
+        "to": 34.58323333333333,
+        "result": {
+         "text": "10:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.583333333333336,
+        "to": 34.66656666666666,
+        "result": {
+         "text": "10:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.666666666666664,
+        "to": 34.7499,
+        "result": {
+         "text": "10:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.75,
+        "to": 34.83323333333333,
+        "result": {
+         "text": "10:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.833333333333336,
+        "to": 34.91656666666666,
+        "result": {
+         "text": "10:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 34.916666666666664,
+        "to": 34.9999,
+        "result": {
+         "text": "10:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.0,
+        "to": 35.08323333333333,
+        "result": {
+         "text": "11:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.083333333333336,
+        "to": 35.16656666666666,
+        "result": {
+         "text": "11:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.166666666666664,
+        "to": 35.2499,
+        "result": {
+         "text": "11:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.25,
+        "to": 35.33323333333333,
+        "result": {
+         "text": "11:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.333333333333336,
+        "to": 35.41656666666666,
+        "result": {
+         "text": "11:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.416666666666664,
+        "to": 35.4999,
+        "result": {
+         "text": "11:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.5,
+        "to": 35.58323333333333,
+        "result": {
+         "text": "11:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.583333333333336,
+        "to": 35.66656666666666,
+        "result": {
+         "text": "11:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.666666666666664,
+        "to": 35.7499,
+        "result": {
+         "text": "11:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.75,
+        "to": 35.83323333333333,
+        "result": {
+         "text": "11:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.833333333333336,
+        "to": 35.91656666666666,
+        "result": {
+         "text": "11:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 35.916666666666664,
+        "to": 35.9999,
+        "result": {
+         "text": "11:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.0,
+        "to": 36.08323333333333,
+        "result": {
+         "text": "12:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.083333333333336,
+        "to": 36.16656666666666,
+        "result": {
+         "text": "12:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.166666666666664,
+        "to": 36.2499,
+        "result": {
+         "text": "12:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.25,
+        "to": 36.33323333333333,
+        "result": {
+         "text": "12:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.333333333333336,
+        "to": 36.41656666666666,
+        "result": {
+         "text": "12:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.416666666666664,
+        "to": 36.4999,
+        "result": {
+         "text": "12:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.5,
+        "to": 36.58323333333333,
+        "result": {
+         "text": "12:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.583333333333336,
+        "to": 36.66656666666666,
+        "result": {
+         "text": "12:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.666666666666664,
+        "to": 36.7499,
+        "result": {
+         "text": "12:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.75,
+        "to": 36.83323333333333,
+        "result": {
+         "text": "12:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.833333333333336,
+        "to": 36.91656666666666,
+        "result": {
+         "text": "12:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 36.916666666666664,
+        "to": 36.9999,
+        "result": {
+         "text": "12:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.0,
+        "to": 37.08323333333333,
+        "result": {
+         "text": "13:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.083333333333336,
+        "to": 37.16656666666666,
+        "result": {
+         "text": "13:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.166666666666664,
+        "to": 37.2499,
+        "result": {
+         "text": "13:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.25,
+        "to": 37.33323333333333,
+        "result": {
+         "text": "13:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.333333333333336,
+        "to": 37.41656666666666,
+        "result": {
+         "text": "13:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.416666666666664,
+        "to": 37.4999,
+        "result": {
+         "text": "13:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.5,
+        "to": 37.58323333333333,
+        "result": {
+         "text": "13:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.583333333333336,
+        "to": 37.66656666666666,
+        "result": {
+         "text": "13:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.666666666666664,
+        "to": 37.7499,
+        "result": {
+         "text": "13:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.75,
+        "to": 37.83323333333333,
+        "result": {
+         "text": "13:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.833333333333336,
+        "to": 37.91656666666666,
+        "result": {
+         "text": "13:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 37.916666666666664,
+        "to": 37.9999,
+        "result": {
+         "text": "13:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.0,
+        "to": 38.08323333333333,
+        "result": {
+         "text": "14:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.083333333333336,
+        "to": 38.16656666666666,
+        "result": {
+         "text": "14:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.166666666666664,
+        "to": 38.2499,
+        "result": {
+         "text": "14:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.25,
+        "to": 38.33323333333333,
+        "result": {
+         "text": "14:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.333333333333336,
+        "to": 38.41656666666666,
+        "result": {
+         "text": "14:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.416666666666664,
+        "to": 38.4999,
+        "result": {
+         "text": "14:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.5,
+        "to": 38.58323333333333,
+        "result": {
+         "text": "14:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.583333333333336,
+        "to": 38.66656666666666,
+        "result": {
+         "text": "14:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.666666666666664,
+        "to": 38.7499,
+        "result": {
+         "text": "14:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.75,
+        "to": 38.83323333333333,
+        "result": {
+         "text": "14:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.833333333333336,
+        "to": 38.91656666666666,
+        "result": {
+         "text": "14:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 38.916666666666664,
+        "to": 38.9999,
+        "result": {
+         "text": "14:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.0,
+        "to": 39.08323333333333,
+        "result": {
+         "text": "15:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.083333333333336,
+        "to": 39.16656666666666,
+        "result": {
+         "text": "15:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.166666666666664,
+        "to": 39.2499,
+        "result": {
+         "text": "15:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.25,
+        "to": 39.33323333333333,
+        "result": {
+         "text": "15:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.333333333333336,
+        "to": 39.41656666666666,
+        "result": {
+         "text": "15:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.416666666666664,
+        "to": 39.4999,
+        "result": {
+         "text": "15:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.5,
+        "to": 39.58323333333333,
+        "result": {
+         "text": "15:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.583333333333336,
+        "to": 39.66656666666666,
+        "result": {
+         "text": "15:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.666666666666664,
+        "to": 39.7499,
+        "result": {
+         "text": "15:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.75,
+        "to": 39.83323333333333,
+        "result": {
+         "text": "15:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.833333333333336,
+        "to": 39.91656666666666,
+        "result": {
+         "text": "15:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 39.916666666666664,
+        "to": 39.9999,
+        "result": {
+         "text": "15:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.0,
+        "to": 40.08323333333333,
+        "result": {
+         "text": "16:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.083333333333336,
+        "to": 40.16656666666666,
+        "result": {
+         "text": "16:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.166666666666664,
+        "to": 40.2499,
+        "result": {
+         "text": "16:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.25,
+        "to": 40.33323333333333,
+        "result": {
+         "text": "16:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.333333333333336,
+        "to": 40.41656666666666,
+        "result": {
+         "text": "16:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.416666666666664,
+        "to": 40.4999,
+        "result": {
+         "text": "16:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.5,
+        "to": 40.58323333333333,
+        "result": {
+         "text": "16:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.583333333333336,
+        "to": 40.66656666666666,
+        "result": {
+         "text": "16:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.666666666666664,
+        "to": 40.7499,
+        "result": {
+         "text": "16:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.75,
+        "to": 40.83323333333333,
+        "result": {
+         "text": "16:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.833333333333336,
+        "to": 40.91656666666666,
+        "result": {
+         "text": "16:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 40.916666666666664,
+        "to": 40.9999,
+        "result": {
+         "text": "16:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.0,
+        "to": 41.08323333333333,
+        "result": {
+         "text": "17:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.083333333333336,
+        "to": 41.16656666666666,
+        "result": {
+         "text": "17:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.166666666666664,
+        "to": 41.2499,
+        "result": {
+         "text": "17:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.25,
+        "to": 41.33323333333333,
+        "result": {
+         "text": "17:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.333333333333336,
+        "to": 41.41656666666666,
+        "result": {
+         "text": "17:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.416666666666664,
+        "to": 41.4999,
+        "result": {
+         "text": "17:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.5,
+        "to": 41.58323333333333,
+        "result": {
+         "text": "17:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.583333333333336,
+        "to": 41.66656666666666,
+        "result": {
+         "text": "17:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.666666666666664,
+        "to": 41.7499,
+        "result": {
+         "text": "17:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.75,
+        "to": 41.83323333333333,
+        "result": {
+         "text": "17:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.833333333333336,
+        "to": 41.91656666666666,
+        "result": {
+         "text": "17:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 41.916666666666664,
+        "to": 41.9999,
+        "result": {
+         "text": "17:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.0,
+        "to": 42.08323333333333,
+        "result": {
+         "text": "18:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.083333333333336,
+        "to": 42.16656666666666,
+        "result": {
+         "text": "18:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.166666666666664,
+        "to": 42.2499,
+        "result": {
+         "text": "18:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.25,
+        "to": 42.33323333333333,
+        "result": {
+         "text": "18:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.333333333333336,
+        "to": 42.41656666666666,
+        "result": {
+         "text": "18:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.416666666666664,
+        "to": 42.4999,
+        "result": {
+         "text": "18:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.5,
+        "to": 42.58323333333333,
+        "result": {
+         "text": "18:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.583333333333336,
+        "to": 42.66656666666666,
+        "result": {
+         "text": "18:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.666666666666664,
+        "to": 42.7499,
+        "result": {
+         "text": "18:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.75,
+        "to": 42.83323333333333,
+        "result": {
+         "text": "18:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.833333333333336,
+        "to": 42.91656666666666,
+        "result": {
+         "text": "18:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 42.916666666666664,
+        "to": 42.9999,
+        "result": {
+         "text": "18:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.0,
+        "to": 43.08323333333333,
+        "result": {
+         "text": "19:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.083333333333336,
+        "to": 43.16656666666666,
+        "result": {
+         "text": "19:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.166666666666664,
+        "to": 43.2499,
+        "result": {
+         "text": "19:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.25,
+        "to": 43.33323333333333,
+        "result": {
+         "text": "19:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.333333333333336,
+        "to": 43.41656666666666,
+        "result": {
+         "text": "19:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.416666666666664,
+        "to": 43.4999,
+        "result": {
+         "text": "19:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.5,
+        "to": 43.58323333333333,
+        "result": {
+         "text": "19:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.583333333333336,
+        "to": 43.66656666666666,
+        "result": {
+         "text": "19:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.666666666666664,
+        "to": 43.7499,
+        "result": {
+         "text": "19:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.75,
+        "to": 43.83323333333333,
+        "result": {
+         "text": "19:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.833333333333336,
+        "to": 43.91656666666666,
+        "result": {
+         "text": "19:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 43.916666666666664,
+        "to": 43.9999,
+        "result": {
+         "text": "19:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.0,
+        "to": 44.08323333333333,
+        "result": {
+         "text": "20:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.083333333333336,
+        "to": 44.16656666666666,
+        "result": {
+         "text": "20:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.166666666666664,
+        "to": 44.2499,
+        "result": {
+         "text": "20:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.25,
+        "to": 44.33323333333333,
+        "result": {
+         "text": "20:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.333333333333336,
+        "to": 44.41656666666666,
+        "result": {
+         "text": "20:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.416666666666664,
+        "to": 44.4999,
+        "result": {
+         "text": "20:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.5,
+        "to": 44.58323333333333,
+        "result": {
+         "text": "20:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.583333333333336,
+        "to": 44.66656666666666,
+        "result": {
+         "text": "20:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.666666666666664,
+        "to": 44.7499,
+        "result": {
+         "text": "20:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.75,
+        "to": 44.83323333333333,
+        "result": {
+         "text": "20:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.833333333333336,
+        "to": 44.91656666666666,
+        "result": {
+         "text": "20:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 44.916666666666664,
+        "to": 44.9999,
+        "result": {
+         "text": "20:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.0,
+        "to": 45.08323333333333,
+        "result": {
+         "text": "21:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.083333333333336,
+        "to": 45.16656666666666,
+        "result": {
+         "text": "21:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.166666666666664,
+        "to": 45.2499,
+        "result": {
+         "text": "21:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.25,
+        "to": 45.33323333333333,
+        "result": {
+         "text": "21:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.333333333333336,
+        "to": 45.41656666666666,
+        "result": {
+         "text": "21:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.416666666666664,
+        "to": 45.4999,
+        "result": {
+         "text": "21:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.5,
+        "to": 45.58323333333333,
+        "result": {
+         "text": "21:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.583333333333336,
+        "to": 45.66656666666666,
+        "result": {
+         "text": "21:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.666666666666664,
+        "to": 45.7499,
+        "result": {
+         "text": "21:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.75,
+        "to": 45.83323333333333,
+        "result": {
+         "text": "21:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.833333333333336,
+        "to": 45.91656666666666,
+        "result": {
+         "text": "21:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 45.916666666666664,
+        "to": 45.9999,
+        "result": {
+         "text": "21:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.0,
+        "to": 46.08323333333333,
+        "result": {
+         "text": "22:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.083333333333336,
+        "to": 46.16656666666666,
+        "result": {
+         "text": "22:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.166666666666664,
+        "to": 46.2499,
+        "result": {
+         "text": "22:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.25,
+        "to": 46.33323333333333,
+        "result": {
+         "text": "22:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.333333333333336,
+        "to": 46.41656666666666,
+        "result": {
+         "text": "22:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.416666666666664,
+        "to": 46.4999,
+        "result": {
+         "text": "22:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.5,
+        "to": 46.58323333333333,
+        "result": {
+         "text": "22:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.583333333333336,
+        "to": 46.66656666666666,
+        "result": {
+         "text": "22:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.666666666666664,
+        "to": 46.7499,
+        "result": {
+         "text": "22:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.75,
+        "to": 46.83323333333333,
+        "result": {
+         "text": "22:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.833333333333336,
+        "to": 46.91656666666666,
+        "result": {
+         "text": "22:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 46.916666666666664,
+        "to": 46.9999,
+        "result": {
+         "text": "22:55"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.0,
+        "to": 47.08323333333333,
+        "result": {
+         "text": "23:00"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.083333333333336,
+        "to": 47.16656666666666,
+        "result": {
+         "text": "23:05"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.166666666666664,
+        "to": 47.2499,
+        "result": {
+         "text": "23:10"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.25,
+        "to": 47.33323333333333,
+        "result": {
+         "text": "23:15"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.333333333333336,
+        "to": 47.41656666666666,
+        "result": {
+         "text": "23:20"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.416666666666664,
+        "to": 47.4999,
+        "result": {
+         "text": "23:25"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.5,
+        "to": 47.58323333333333,
+        "result": {
+         "text": "23:30"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.583333333333336,
+        "to": 47.66656666666666,
+        "result": {
+         "text": "23:35"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.666666666666664,
+        "to": 47.7499,
+        "result": {
+         "text": "23:40"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.75,
+        "to": 47.83323333333333,
+        "result": {
+         "text": "23:45"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.833333333333336,
+        "to": 47.91656666666666,
+        "result": {
+         "text": "23:50"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 47.916666666666664,
+        "to": 47.9999,
+        "result": {
+         "text": "23:55"
+        }
+       }
+      }
+     ],
+     "decimals": 1,
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Despertar"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f5a524"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Dormir"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#7c5cff"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 16,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 35,
+    "w": 12,
+    "h": 9
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "timeseries",
+   "title": "FC en reposo y HRV, media de 7 días",
+   "description": "Media de los días con datos; hacen falta al menos 3 de los 7.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "fc_reposo_7d",
+       "text": "FC en reposo (ppm)",
+       "type": "number"
+      },
+      {
+       "selector": "hrv_7d",
+       "text": "HRV (ms)",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "FC en reposo (ppm)": 1,
+       "HRV (ms)": 2
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineWidth": 2,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 0,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "FC en reposo (ppm)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff5d73"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "HRV (ms)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#22c3b5"
+        }
+       },
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 17,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 44,
+    "w": 12,
+    "h": 8
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "timeseries",
+   "title": "Pasos por día",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "pasos",
+       "text": "Pasos",
+       "type": "number"
+      },
+      {
+       "selector": "pasos_7d",
+       "text": "Media de 7 días",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "Pasos": 1,
+       "Media de 7 días": 2
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineWidth": 2,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 0,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Pasos"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3b82f6"
+        }
+       },
+       {
+        "id": "custom.drawStyle",
+        "value": "bars"
+       },
+       {
+        "id": "custom.lineWidth",
+        "value": 0
+       },
+       {
+        "id": "custom.fillOpacity",
+        "value": 55
+       },
+       {
+        "id": "custom.barAlignment",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Media de 7 días"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f5a524"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 18,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 44,
+    "w": 12,
+    "h": 8
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "timeseries",
+   "title": "Minutos de ejercicio por día",
+   "description": "Duración de las actividades grabadas con el reloj.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "ejercicio_min",
+       "text": "Ejercicio",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "Ejercicio": 1
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: min",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "lineWidth": 0,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 1,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Ejercicio"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#4ade80"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 19,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 52,
+    "w": 8,
+    "h": 8
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "timeseries",
+   "title": "Kcal activas por día",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "kcal_activas",
+       "text": "Kcal activas",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "Kcal activas": 1
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: kcal",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "lineWidth": 0,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 1,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kcal activas"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff5d73"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 20,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 52,
+    "w": 8,
+    "h": 8
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "timeseries",
+   "title": "Body Battery y estrés, media de 7 días",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/dias?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "body_battery_max_7d",
+       "text": "Body Battery máximo",
+       "type": "number"
+      },
+      {
+       "selector": "body_battery_min_7d",
+       "text": "Body Battery mínimo",
+       "type": "number"
+      },
+      {
+       "selector": "estres_7d",
+       "text": "Estrés medio",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "Body Battery máximo": 1,
+       "Body Battery mínimo": 2,
+       "Estrés medio": 3
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineWidth": 2,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 0,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "min": 0,
+     "max": 100,
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Body Battery máximo"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#4ade80"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Body Battery mínimo"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3b82f6"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Estrés medio"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f5a524"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 21,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 52,
+    "w": 8,
+    "h": 8
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "row",
+   "title": "Entrenamiento por semana",
+   "id": 22,
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 60,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Minutos por tipo",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/semanas?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "min_correr",
+       "text": "Correr",
+       "type": "number"
+      },
+      {
+       "selector": "min_fuerza",
+       "text": "Fuerza",
+       "type": "number"
+      },
+      {
+       "selector": "min_bici",
+       "text": "Bici",
+       "type": "number"
+      },
+      {
+       "selector": "min_caminar",
+       "text": "Caminar",
+       "type": "number"
+      },
+      {
+       "selector": "min_otros",
+       "text": "Otros",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "Correr": 1,
+       "Fuerza": 2,
+       "Bici": 3,
+       "Caminar": 4,
+       "Otros": 5
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: min",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 85,
+      "lineWidth": 0,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 1,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Correr"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff5d73"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Fuerza"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f5a524"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Bici"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3b82f6"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Caminar"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#4ade80"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Otros"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#8b93a7"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 23,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 61,
+    "w": 12,
+    "h": 8
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "timeseries",
+   "title": "Minutos por zona de FC",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/semanas?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "z1",
+       "text": "Z1",
+       "type": "number"
+      },
+      {
+       "selector": "z2",
+       "text": "Z2",
+       "type": "number"
+      },
+      {
+       "selector": "z3",
+       "text": "Z3",
+       "type": "number"
+      },
+      {
+       "selector": "z4",
+       "text": "Z4",
+       "type": "number"
+      },
+      {
+       "selector": "z5",
+       "text": "Z5",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "Z1": 1,
+       "Z2": 2,
+       "Z3": 3,
+       "Z4": 4,
+       "Z5": 5
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: min",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 85,
+      "lineWidth": 0,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 1,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Z1"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#8b93a7"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Z2"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3b82f6"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Z3"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#4ade80"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Z4"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f5a524"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Z5"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff5d73"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 24,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 61,
+    "w": 12,
+    "h": 8
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "timeseries",
+   "title": "Kilómetros corriendo",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/semanas?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "km_correr",
+       "text": "Km",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "Km": 1
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: km",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 85,
+      "lineWidth": 0,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 1,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Km"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff5d73"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 25,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 69,
+    "w": 12,
+    "h": 8
+   },
+   "timeFrom": "365d"
+  },
+  {
+   "type": "timeseries",
+   "title": "Carga de entrenamiento",
+   "description": "Suma de la carga que calcula Garmin para cada actividad.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/semanas?desde=${__from}&hasta=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "t",
+       "text": "Hora",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "carga",
+       "text": "Carga",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Hora": 0,
+       "Carga": 1
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 85,
+      "lineWidth": 0,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": false,
+      "barAlignment": 1,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "gradientMode": "none"
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Carga"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#7c5cff"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 26,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 69,
+    "w": 12,
+    "h": 8
+   },
+   "timeFrom": "365d"
+  }
+ ],
+ "templating": {
+  "list": []
+ },
+ "annotations": {
+  "list": []
+ }
+}

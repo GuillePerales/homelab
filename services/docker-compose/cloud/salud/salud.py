@@ -19,6 +19,8 @@ HTTP: GET /health · GET /estado
       GET /mes?mes=AAAA-MM                          resumen del mes en JSON (cifras, semanas, señales)
       GET /informe?mes=AAAA-MM                      informe del mes en PDF (el guardado; el mes en curso, al vuelo)
       GET /informes                                 meses con informe guardado
+      GET /grafana/TABLA?desde=MS&hasta=MS          filas planas para Grafana (plugin Infinity); TABLA es
+                                                    dias, fc, fc_horas, tramos o semanas
 
 Informe mensual: el día INFORME_DIA de cada mes, en la primera sincronización, se genera el PDF del
 mes anterior en $DATOS/informes y se avisa por NTFY_URL. Reglas y PDF en informe.py.
@@ -584,6 +586,161 @@ def programador():
         informe_pendiente()
 
 
+# ── Tablas para Grafana ───────────────────────────────────────────────────────
+# Listas de filas planas con "t" en milisegundos. Un día sin datos sale con sus valores a None: así Grafana
+# deja el hueco en lugar de unir los puntos de los lados.
+
+HUECO_FC = 30  # minutos sin lecturas a partir de los que se corta la línea de FC
+FAMILIAS = {"correr": ("running",), "fuerza": ("strength",), "bici": ("cycling", "biking"),
+            "caminar": ("walking", "hiking")}
+
+
+def ms(fecha, minuto=0):
+    """Milisegundos de una fecha local (date) y un minuto del día (puede pasar de 1440)."""
+    d = dt.datetime.combine(fecha, dt.time()) + dt.timedelta(minutes=minuto)
+    return int(d.replace(tzinfo=TZ).timestamp() * 1000)
+
+
+def ms_local(texto):
+    """Milisegundos de una hora local en texto ("2026-11-05T23:10" o con espacio y segundos)."""
+    return int(dt.datetime.fromisoformat(texto).replace(tzinfo=TZ).timestamp() * 1000) if texto else None
+
+
+def rango(desde, hasta):
+    d = desde
+    while d <= hasta:
+        yield d
+        d += dt.timedelta(days=1)
+
+
+def por_fecha(desde, hasta):
+    return {d["fecha"]: d for d in dias(desde.isoformat(), hasta.isoformat())}
+
+
+def media(valores, minimo):
+    v = [x for x in valores if x is not None]
+    return round(sum(v) / len(v), 1) if len(v) >= minimo else None
+
+
+def hora_noche(texto, fecha):
+    """Horas desde la medianoche anterior al día al que pertenece el sueño, más 24: 23,5 = 23:30 y 31 = 07:00."""
+    if not texto:
+        return None
+    return round((dt.datetime.fromisoformat(texto) - dt.datetime.combine(fecha, dt.time())).total_seconds() / 3600 + 24, 2)
+
+
+def g_dias(desde, hasta):
+    ds, filas = por_fecha(desde - dt.timedelta(days=6), hasta), []
+    for f in rango(desde - dt.timedelta(days=6), hasta):
+        d = ds.get(f.isoformat()) or {}
+        s = d.get("sueno") or {}
+        h = lambda k: round(s[k] / 60, 2) if s.get("total_min") and s.get(k) is not None else None
+        filas.append({
+            "t": ms(f), "fecha": f.isoformat(),
+            "sueno_h": h("total_min"), "profundo_h": h("profundo_min"), "ligero_h": h("ligero_min"),
+            "rem_h": h("rem_min"), "despierto_h": h("despierto_min"), "sueno_puntos": s.get("puntuacion"),
+            "dormir": hora_noche(s.get("inicio"), f), "despertar": hora_noche(s.get("fin"), f),
+            "fc_reposo": g(d, "fc", "reposo"), "hrv": g(d, "hrv", "noche"),
+            "pasos": g(d, "actividad", "pasos"), "kcal_activas": g(d, "actividad", "kcal_activas"),
+            "body_battery_max": g(d, "body_battery", "max"), "body_battery_min": g(d, "body_battery", "min"),
+            "estres": g(d, "estres", "medio"), "spo2": g(d, "spo2", "medio"), "respiracion": d.get("respiracion"),
+            "ejercicio_min": sum(a.get("min") or 0 for a in d.get("actividades") or []) if d else None,
+        })
+    for i in range(6, len(filas)):  # medias de 7 días, con 3 días con datos como mínimo
+        for k in ("fc_reposo", "hrv", "pasos", "body_battery_max", "body_battery_min", "estres"):
+            filas[i][f"{k}_7d"] = media([x[k] for x in filas[i - 6:i + 1]], 3)
+    return filas[6:]
+
+
+def g_fc(desde, hasta, t0, t1):
+    """FC entre dos instantes. Hasta 8 días, cada lectura; en rangos mayores, la media de cada hora."""
+    paso = 60 if (hasta - desde).days > 8 else 0
+    filas, previo = [], None
+    for f in rango(desde, hasta):
+        puntos = fc_de(f.isoformat())
+        if paso:
+            horas = {}
+            for m, v in puntos:
+                horas.setdefault(m // paso, []).append(v)
+            puntos = [[h * paso, round(sum(v) / len(v))] for h, v in sorted(horas.items())]
+        for m, v in puntos:
+            t = ms(f, m)
+            if not t0 <= t <= t1:
+                continue
+            if previo and t - previo > max(HUECO_FC, 2 * paso) * 60000:
+                filas.append({"t": previo + 60000, "fc": None})
+            filas.append({"t": t, "fc": v})
+            previo = t
+    return filas
+
+
+def g_fc_horas(desde, hasta):
+    """Una fila por día y una columna por hora (h00…h23) con la FC media, para el mapa de calor."""
+    filas = []
+    for f in rango(desde, hasta):
+        horas = {}
+        for m, v in fc_de(f.isoformat()):
+            if 0 <= m < 1440:
+                horas.setdefault(m // 60, []).append(v)
+        # El mapa de calor toma la marca de tiempo como el final de la columna: va la medianoche siguiente
+        filas.append({"t": ms(f, 1440), **{f"h{h:02d}": round(sum(horas[h]) / len(horas[h])) if h in horas else None
+                                           for h in range(24)}})
+    return filas
+
+
+def familia(tipo):
+    return next((k for k, claves in FAMILIAS.items() if any(c in (tipo or "") for c in claves)), "otros")
+
+
+def g_tramos(desde, hasta):
+    """Cuándo dormí y cuándo entrené: una fila por cada cambio de estado."""
+    cambios = []
+    for d in por_fecha(desde, hasta + dt.timedelta(days=1)).values():
+        ini, fin = ms_local(g(d, "sueno", "inicio")), ms_local(g(d, "sueno", "fin"))
+        if ini and fin:
+            cambios += [(ini, 1, "sueno", "Sueño"), (fin, 0, "sueno", None)]
+        for a in d.get("actividades") or []:
+            ini = ms_local(a.get("inicio"))
+            if ini and a.get("min"):
+                cambios += [(ini, 1, "entreno", familia(a.get("tipo")).capitalize()),
+                            (ini + a["min"] * 60000, 0, "entreno", None)]
+    estado = {"sueno": None, "entreno": None}
+    filas = {ms(desde): {"t": ms(desde), **estado}}  # sin tramos, el panel necesita al menos una fila con la hora
+    for t, _, clave, valor in sorted(cambios, key=lambda c: c[:3]):
+        estado[clave] = valor
+        filas[t] = {"t": t, **estado}
+    return list(filas.values())
+
+
+def g_semanas(desde, hasta):
+    """Entrenamiento por semana (t = lunes): minutos por tipo, km corriendo, carga y minutos por zona de FC."""
+    lunes = desde - dt.timedelta(days=desde.weekday())
+    ds, filas = por_fecha(lunes, hasta), []
+    while lunes <= hasta:
+        r = {"t": ms(lunes), **{f"min_{k}": 0 for k in (*FAMILIAS, "otros")}, "km_correr": 0, "carga": 0,
+             **{f"z{i}": 0 for i in range(1, 6)}}
+        for f in rango(lunes, lunes + dt.timedelta(days=6)):
+            for a in (ds.get(f.isoformat()) or {}).get("actividades") or []:
+                k = familia(a.get("tipo"))
+                r[f"min_{k}"] += a.get("min") or 0
+                r["km_correr"] += (a.get("km") or 0) if k == "correr" else 0
+                r["carga"] += a.get("carga") or 0
+                for i, z in enumerate(a.get("zonas_min") or [], 1):
+                    r[f"z{i}"] += z
+        filas.append({k: round(v, 1) for k, v in r.items()})
+        lunes += dt.timedelta(days=7)
+    return filas
+
+
+def grafana(tabla, t0, t1):
+    desde, hasta = (dt.datetime.fromtimestamp(t / 1000, TZ).date() for t in (t0, t1))
+    if not 0 <= (hasta - desde).days <= 800:
+        raise ValueError("rango de fechas no válido (máximo 800 días)")
+    if tabla == "fc":
+        return g_fc(desde, hasta, t0, t1)
+    return {"dias": g_dias, "fc_horas": g_fc_horas, "tramos": g_tramos, "semanas": g_semanas}[tabla](desde, hasta)
+
+
 # ── HTTP ──────────────────────────────────────────────────────────────────────
 
 class Handler(BaseHTTPRequestHandler):
@@ -641,6 +798,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._pdf(datos, f"salud-{mes}.pdf")
             elif url.path == "/informes":
                 self._json(200, {"informes": sorted(p.stem for p in INFORMES.glob("*.pdf")) if INFORMES.exists() else []})
+            elif url.path.startswith("/grafana/"):
+                self._json(200, grafana(url.path.removeprefix("/grafana/"), int(q["desde"][0]), int(q["hasta"][0])))
             else:
                 self._json(404, {"error": "no existe"})
         except (KeyError, ValueError) as e:

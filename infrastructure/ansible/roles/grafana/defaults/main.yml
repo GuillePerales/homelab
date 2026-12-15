@@ -21,3 +21,6 @@ grafana_prometheus_url: "http://{{ prometheus_container_ip }}:9090"
 grafana_victorialogs_url: "http://{{ victorialogs_container_ip }}:9428"
 grafana_victorialogs_user: logs
 grafana_victorialogs_password_file: /srv/victorialogs/http-password
+
+# Datasource del servicio salud (plugin Infinity, métricas del Garmin). Su URL va en el host_vars
+grafana_salud_url: ""

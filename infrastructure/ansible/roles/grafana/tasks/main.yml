@@ -4,7 +4,8 @@
     that:
       - grafana_container_ip | length > 0
       - prometheus_container_ip is defined
-    fail_msg: "Faltan grafana_container_ip o prometheus_container_ip"
+      - grafana_salud_url | length > 0
+    fail_msg: "Faltan grafana_container_ip, prometheus_container_ip o grafana_salud_url"
     quiet: true
 
 - name: Read the existing stack environment
@@ -89,6 +90,15 @@
     mode: "0644"
   register: grafana_vl_datasource
 
+- name: Write the salud datasource
+  ansible.builtin.template:
+    src: salud.yml.j2
+    dest: "{{ grafana_appdata }}/provisioning/datasources/salud.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: grafana_salud_datasource
+
 - name: Write the dashboards provider
   ansible.builtin.copy:
     src: dashboards.yml
@@ -117,7 +127,9 @@
 # migraciones de la primera vez.
 - name: Restart Grafana to load a changed datasource
   ansible.builtin.command: docker restart grafana
-  when: (grafana_datasource.changed or grafana_vl_datasource.changed) and not grafana_stack.changed
+  when: >-
+    (grafana_datasource.changed or grafana_vl_datasource.changed or grafana_salud_datasource.changed)
+    and not grafana_stack.changed
   changed_when: true
 
 - name: Wait until Grafana is healthy
@@ -146,6 +158,16 @@
 - name: Check the VictoriaLogs datasource
   ansible.builtin.uri:
     url: "http://{{ grafana_container_ip }}:3000/api/datasources/uid/victorialogs/health"
+    user: "{{ grafana_admin_user }}"
+    password: "{{ grafana_effective_password }}"
+    force_basic_auth: true
+  changed_when: false
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Check the salud datasource
+  ansible.builtin.uri:
+    url: "http://{{ grafana_container_ip }}:3000/api/datasources/uid/salud/health"
     user: "{{ grafana_admin_user }}"
     password: "{{ grafana_effective_password }}"
     force_basic_auth: true
