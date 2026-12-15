@@ -249,6 +249,19 @@ if [ "$(date +%d)" = 01 ]; then
   rclone check "$RESTIC_REPOSITORY" "$RCLONE_DEST" --size-only --one-way
 fi
 
+STEP="tamaño en Proton Drive"
+# Cuánto ocupa la copia en Proton, medido con la misma sesión que la subida (un login manual
+# con 2FA desde fuera del script falla). Solo lectura: los domingos, ya hecha la poda semanal,
+# y el día 1 junto a la comprobación. Dentro de un if, para que un fallo no tumbe la copia.
+if [ "$(date +%u)" = 7 ] || [ "$(date +%d)" = 01 ]; then
+  if tam=$(rclone size "$RCLONE_DEST" --json 2>>"$LOG"); then
+    bytes=$(printf '%s' "$tam" | sed -nE 's/.*"bytes": ?([0-9]+).*/\1/p')
+    echo "$(date -Is) tamaño en Proton: ${bytes:-?} bytes ($(awk -v b="${bytes:-0}" 'BEGIN {printf "%.1f GiB", b / 2^30}'))"
+  else
+    echo "$(date -Is) no se pudo medir el tamaño en Proton (no afecta a la copia)"
+  fi
+fi
+
 STEP="restic backup (PBS); el resto se ha copiado y subido"
 [ "$pbs_rc" = 0 ] || exit "$pbs_rc"
 
