@@ -44,6 +44,7 @@ prometheus_blackbox_address: "{{ blackbox_container_ip }}:9115"
 qbittorrent_exporter_container_ip: 10.0.30.56
 qbittorrent_exporter_url: "http://10.0.30.15:8080"
 prometheus_qbittorrent_address: "{{ qbittorrent_exporter_container_ip }}:8090"
+prometheus_speedtest_address: "10.0.30.37:80"
 
 # Dozzle (rol dozzle): IP fija en srv-net y agentes de los demás hosts Docker (docker-main y el NAS)
 dozzle_container_ip: 10.0.30.57
