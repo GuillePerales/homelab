@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera el dashboard de Grafana «Salud · Body Ops» con las métricas del Garmin.
+"""Genera los dashboards de Grafana «Salud · Body Ops» y «Salud · Sesión» con las métricas del Garmin.
 
 Los datos los sirve el servicio salud (GET /grafana/TABLA) y Grafana los lee con el plugin Infinity.
 Diseño inspirado en Body Ops, de Marrow Health (MIT):
@@ -11,7 +11,7 @@ Después, relanzar el rol grafana (los dashboards no se editan en la interfaz).
 import json
 from pathlib import Path
 
-SALIDA = Path(__file__).resolve().parents[2] / "ansible/roles/grafana/files/dashboards/salud-body-ops.json"
+CARPETA = Path(__file__).resolve().parents[2] / "ansible/roles/grafana/files/dashboards"
 DS = {"type": "yesoreyeram-infinity-datasource", "uid": "salud"}
 VIOLETA, AZUL, TURQUESA, AMBAR, CORAL, VERDE, GRIS = (
     "#7c5cff", "#3b82f6", "#22c3b5", "#f5a524", "#ff5d73", "#4ade80", "#8b93a7")
@@ -189,9 +189,155 @@ series("Carga de entrenamiento", "semanas", {"carga": ("Carga", VIOLETA)}, 12, 1
        leyenda=False, desc="Suma de la carga que calcula Garmin para cada actividad.")
 bajar(8)
 
-SALIDA.write_text(json.dumps({
-    "uid": "salud-body-ops", "title": "Salud · Body Ops", "tags": ["salud"], "timezone": "browser", "editable": False,
-    "graphTooltip": 1, "refresh": "15m", "schemaVersion": 41, "version": 1, "time": {"from": "now-48h", "to": "now"},
-    "panels": paneles, "templating": {"list": []}, "annotations": {"list": []},
-}, ensure_ascii=False, indent=1) + "\n", encoding="utf8")
-print(f"{SALIDA.name}: {len(paneles)} paneles")
+# ── Sesiones ──────────────────────────────────────────────────────────────────
+
+RITMO = "time:m:ss"  # los ritmos llegan en milisegundos por km
+CAMPOS_SESION = [  # columna, título, unidad, ancho
+    ("tipo", "Tipo", None, 120), ("nombre", "Sesión", None, None), ("duracion_s", "Duración", "dthms", 100), ("km", "Km", None, 70),
+    ("ritmo_ms", "Ritmo /km", RITMO, 100), ("fc_media", "FC media", None, 90), ("fc_max", "FC máx.", None, 90),
+    ("kcal", "Kcal", None, 80), ("carga", "Carga", None, 80), ("aerobico", "Aeróbico", None, 95),
+    ("anaerobico", "Anaeróbico", None, 110), ("efecto", "Efecto", None, 130)]
+TEXTO = ("id", "tipo", "nombre", "efecto")
+DECIMALES = {"Km": 2, "Carga": 0, "Aeróbico": 1, "Anaeróbico": 1}
+
+
+def ajuste(nombre, **props):
+    return {"matcher": {"id": "byName", "options": nombre},
+            "properties": [{"id": k.replace("__", "."), "value": v} for k, v in props.items() if v is not None]}
+
+
+def orden(nombres):
+    return [{"id": "organize", "options": {"indexByName": {n: i for i, n in enumerate(nombres)}}}]
+
+
+fila("Sesiones")
+sesiones = consulta("sesiones", {})
+sesiones[0]["columns"] += [{"selector": k, "text": n, "type": "string" if k in TEXTO else "number"}
+                           for k, n in (("id", "id"), *((c[0], c[1]) for c in CAMPOS_SESION))]
+anadir({"type": "table", "title": "Todas las sesiones", "targets": sesiones,
+        "description": "Pulsa el nombre de una sesión para abrir su detalle. Cada columna se puede ordenar y filtrar.",
+        "transformations": orden(["Hora", *(c[1] for c in CAMPOS_SESION), "id"]),
+        "fieldConfig": {"defaults": {"noValue": "—", "custom": {"filterable": True, "align": "left"}}, "overrides": [
+            ajuste("Hora", unit="time:YYYY-MM-DD HH:mm", custom__width=150),
+            *(ajuste(n, unit=u, custom__width=w) for _, n, u, w in CAMPOS_SESION if u or w),
+            ajuste("Sesión", links=[{"title": "Ver la sesión", "url": "/d/salud-sesion?var-id=${__data.fields.id}"}]),
+            *(ajuste(n, decimals=d) for n, d in DECIMALES.items()),
+            ajuste("id", custom__hideFrom__viz=True)]},
+        "options": {"showHeader": True, "cellHeight": "sm", "sortBy": [{"displayName": "Hora", "desc": True}]}},
+       0, 24, 11, ANIO)
+bajar(11)
+
+fila("Progreso corriendo")
+
+
+def carreras(titulo, campos, x, w, desc, **k):
+    """Solo carreras de 1 km o más: quita el resto de filas."""
+    series(titulo, "sesiones", campos, x, w, 8, desc=desc, dibujo="points", puntos="always", **k)
+    p = paneles[-1]
+    p["targets"][0]["columns"] += [{"selector": "familia", "text": "familia", "type": "string"},
+                                   {"selector": "km", "text": "km_total", "type": "number"}]
+    p["transformations"] = [
+        {"id": "filterByValue", "options": {"type": "include", "match": "all", "filters": [
+            {"fieldName": "familia", "config": {"id": "equal", "options": {"value": "correr"}}},
+            {"fieldName": "km_total", "config": {"id": "greaterOrEqual", "options": {"value": 1}}}]}},
+        {"id": "organize", "options": {"excludeByName": {"familia": True, "km_total": True}}}, *p["transformations"]]
+
+
+carreras("Ritmo y FC media por carrera", {"ritmo_ms": ("Ritmo (min/km)", CORAL), "fc_media": ("FC media (ppm)", AZUL)}, 0, 12,
+         "Ritmo medio de toda la sesión, con los tramos andando incluidos. En el ritmo, más abajo es más rápido.",
+         extra={"Ritmo (min/km)": [{"id": "unit", "value": RITMO}],
+                "FC media (ppm)": [{"id": "custom.axisPlacement", "value": "right"}]})
+carreras("Metros por latido", {"m_latido": ("Metros por latido", TURQUESA)}, 12, 6, leyenda=False, decimales=2,
+         desc="Distancia entre el total de pulsaciones de la carrera. Si sube, avanzas más con el mismo esfuerzo; "
+              "también influyen el calor, las cuestas y los tramos andando.")
+carreras("Distancia por carrera", {"km": ("Km", VIOLETA)}, 18, 6, "", leyenda=False, unidad="suffix: km",
+         defecto={"min": 0})
+bajar(8)
+
+
+# ── Escritura ─────────────────────────────────────────────────────────────────
+
+def guardar(uid, titulo, variables=(), **extra):
+    """Escribe el dashboard con los paneles acumulados y empieza otro."""
+    global y
+    ruta = CARPETA / f"{uid}.json"
+    ruta.write_text(json.dumps({
+        "uid": uid, "title": titulo, "tags": ["salud"], "timezone": "browser", "editable": False,
+        "graphTooltip": 1, "schemaVersion": 41, "version": 1, "time": {"from": "now-48h", "to": "now"},
+        "panels": paneles, "templating": {"list": list(variables)}, "annotations": {"list": []}, **extra,
+    }, ensure_ascii=False, indent=1) + "\n", encoding="utf8")
+    print(f"{ruta.name}: {len(paneles)} paneles")
+    paneles.clear()
+    y = 0
+
+
+guardar("salud-body-ops", "Salud · Body Ops", refresh="15m")
+
+# ── Segundo dashboard: una sesión ─────────────────────────────────────────────
+# No depende del selector de tiempo: los gráficos van por minuto de sesión (panel «trend»).
+
+
+def de_sesion(parte, campos):
+    """campos: {columna: título}; parte: lista dentro de la respuesta de /grafana/sesion."""
+    return [{**consulta("sesion", {})[0], "url": "/grafana/sesion?id=${id}", "root_selector": parte, "columns": [
+        {"selector": k, "text": n, "type": "string" if k in TEXTO else "number"} for k, n in campos.items()]}]
+
+
+resumen = {c[0]: c[1] for c in CAMPOS_SESION if c[0] not in TEXTO}
+anadir({"type": "stat", "title": "${id:text}", "targets": de_sesion("resumen", resumen),
+        "transformations": orden(resumen.values()),
+        "fieldConfig": {"defaults": {"noValue": "—", "color": color(AZUL)}, "overrides": [
+            *(ajuste(n, decimals=d) for n, d in DECIMALES.items()),
+            ajuste("Duración", unit="dthms", color=color(VERDE)), ajuste("Km", color=color(VERDE)),
+            ajuste("Ritmo /km", unit=RITMO, color=color(TURQUESA)),
+            ajuste("FC media", unit="suffix: ppm", color=color(CORAL)), ajuste("FC máx.", unit="suffix: ppm", color=color(CORAL)),
+            ajuste("Kcal", color=color(AMBAR)), ajuste("Carga", color=color(VIOLETA)),
+            ajuste("Aeróbico", color=color(AZUL)), ajuste("Anaeróbico", color=color(AZUL))]},
+        "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}, "graphMode": "none",
+                    "colorMode": "value", "textMode": "value_and_name", "justifyMode": "center",
+                    "orientation": "vertical"}}, 0, 24, 5)
+bajar(5)
+
+
+def curva(titulo, campo, nombre, c, x, w, h, unidad, desc="", relleno=15):
+    anadir({"type": "trend", "title": titulo, "description": desc, "targets": de_sesion("puntos", {"min": "Minuto", campo: nombre}),
+            "transformations": orden(["Minuto", nombre]),
+            "fieldConfig": {"defaults": {"unit": unidad, "color": color(c), "custom": {
+                "drawStyle": "line", "lineWidth": 2, "fillOpacity": relleno, "gradientMode": "opacity",
+                "showPoints": "never", "spanNulls": False}}, "overrides": [ajuste("Minuto", unit="suffix: min", decimals=0)]},
+            "options": {"xField": "Minuto", "legend": {"showLegend": False, "displayMode": "list", "placement": "bottom"},
+                        "tooltip": {"mode": "multi", "sort": "none"}}}, x, w, h)
+
+
+curva("Frecuencia cardiaca", "fc", "FC", CORAL, 0, 16, 9, "suffix: ppm")
+ZONAS = {"z1": ("Z1", GRIS), "z2": ("Z2", AZUL), "z3": ("Z3", VERDE), "z4": ("Z4", AMBAR), "z5": ("Z5", CORAL)}
+anadir({"type": "bargauge", "title": "Minutos por zona de FC", "targets":
+        de_sesion("zonas", {k: n for k, (n, _) in ZONAS.items()}),
+        "transformations": orden(n for n, _ in ZONAS.values()),
+        "fieldConfig": {"defaults": {"unit": "suffix: min", "decimals": 1, "min": 0},
+                        "overrides": [ajuste(n, color=color(c)) for n, c in ZONAS.values()]},
+        "options": {"orientation": "horizontal", "displayMode": "basic", "showUnfilled": True, "valueMode": "color",
+                    "namePlacement": "left", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}}},
+       16, 8, 9)
+bajar(9)
+EXTERIOR = "Solo en las actividades en las que el reloj lo mide."
+curva("Ritmo", "ritmo_ms", "Ritmo /km", TURQUESA, 0, 8, 8, RITMO, f"Más abajo es más rápido. {EXTERIOR}", 0)
+curva("Cadencia", "cadencia", "Cadencia", VIOLETA, 8, 8, 8, "suffix: p/min", f"Pasos por minuto a pie. {EXTERIOR}", 0)
+curva("Altitud", "altitud", "Altitud", VERDE, 16, 8, 8, "suffix: m", EXTERIOR)
+bajar(8)
+vueltas = {"n": "Vuelta", "km": "Km", "duracion_s": "Duración", "ritmo_ms": "Ritmo /km", "fc_media": "FC media",
+           "fc_max": "FC máx.", "cadencia": "Cadencia", "subida": "Subida", "bajada": "Bajada"}
+anadir({"type": "table", "title": "Vueltas", "targets": de_sesion("vueltas", vueltas),
+        "transformations": orden(vueltas.values()),
+        "fieldConfig": {"defaults": {"noValue": "—", "custom": {"align": "left"}}, "overrides": [
+            ajuste("Duración", unit="dthms"), ajuste("Ritmo /km", unit=RITMO), ajuste("Km", decimals=2),
+            ajuste("Subida", unit="suffix: m"), ajuste("Bajada", unit="suffix: m")]},
+        "options": {"showHeader": True, "cellHeight": "sm"}}, 0, 24, 9)
+
+lista = {**consulta("sesiones", {})[0], "url": "/grafana/sesiones", "columns": [
+    {"selector": "etiqueta", "text": "__text", "type": "string"}, {"selector": "id", "text": "__value", "type": "string"}]}
+guardar("salud-sesion", "Salud · Sesión", [{
+    "name": "id", "label": "Sesión", "type": "query", "datasource": DS, "refresh": 1, "sort": 2, "multi": False,
+    "includeAll": False, "query": {"queryType": "infinity", "refId": "variable", "infinityQuery": lista}}],
+    timepicker={"hidden": True},
+    links=[{"type": "link", "title": "Salud · Body Ops", "url": "/d/salud-body-ops", "icon": "arrow-left"}])

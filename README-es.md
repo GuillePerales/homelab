@@ -237,7 +237,7 @@ Phase 8 — stack de métricas en `docker-aux`, desplegado con roles de Ansible 
 |---|---|---|---|---|---|
 | mon-prometheus-01 | Prometheus | docker-aux | 9090 | ✅ Operativo | Base de datos de métricas y reglas de alertas (retención de 30 días, configuración de scrape generada desde el inventario de Ansible) |
 | mon-alertmanager-01 | Alertmanager | docker-aux | 9093 | ✅ Operativo | Reparte las alertas a ntfy con una prioridad por gravedad e inhibe el ruido de un host caído |
-| mon-grafana-01 | Grafana | docker-aux | 3000 | ✅ Operativo | Once dashboards provisionados desde ficheros del repo: visión global, contenedores, salud de discos, sondas HTTP, torrents, Proxmox, red, K3s, mapa de la infraestructura en vivo, vulnerabilidades de las imágenes y métricas personales de salud de la API Salud |
+| mon-grafana-01 | Grafana | docker-aux | 3000 | ✅ Operativo | Doce dashboards provisionados desde ficheros del repo: visión global, contenedores, salud de discos, sondas HTTP, torrents, Proxmox, red, K3s, mapa de la infraestructura en vivo, vulnerabilidades de las imágenes y métricas personales de salud y sesiones de entrenamiento de la API Salud |
 | mon-nodeexp-01 | Node Exporter | Nodos Proxmox, hosts Docker, K3s, NAS (contenedor) y el firewall (plugin de OPNsense) | 9100 | ✅ Operativo | Métricas de CPU, RAM, disco y red, más la potencia de CPU (RAPL) en los nodos Proxmox (binario fijado, unidad systemd endurecida) |
 | mon-cadvisor-01 | cAdvisor | docker-main, docker-aux, NAS | 8080 | ✅ Operativo | Métricas por contenedor |
 | mon-smartctl-01 | smartctl_exporter | Nodos Proxmox, NAS | 9633 | ✅ Operativo | Salud y temperatura S.M.A.R.T. en solo lectura, con 12 reglas de alerta; sustituye a Scrutiny |

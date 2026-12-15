@@ -20,7 +20,9 @@ HTTP: GET /health · GET /estado
       GET /informe?mes=AAAA-MM                      informe del mes en PDF (el guardado; el mes en curso, al vuelo)
       GET /informes                                 meses con informe guardado
       GET /grafana/TABLA?desde=MS&hasta=MS          filas planas para Grafana (plugin Infinity); TABLA es
-                                                    dias, fc, fc_horas, tramos o semanas
+                                                    dias, fc, fc_horas, tramos, semanas o sesiones
+                                                    (sesiones, sin fechas: las de los últimos 800 días)
+      GET /grafana/sesion?id=N                      una actividad: resumen, puntos, vueltas y zonas
 
 Informe mensual: el día INFORME_DIA de cada mes, en la primera sincronización, se genera el PDF del
 mes anterior en $DATOS/informes y se avisa por NTFY_URL. Reglas y PDF en informe.py.
@@ -732,13 +734,65 @@ def g_semanas(desde, hasta):
     return filas
 
 
+EFECTOS = {"RECOVERY": "Recuperación", "AEROBIC_BASE": "Base aeróbica", "TEMPO": "Tempo",
+           "LACTATE_THRESHOLD": "Umbral", "VO2MAX": "VO2max", "ANAEROBIC_CAPACITY": "Anaeróbico", "SPEED": "Velocidad"}
+TIPOS = {"running": "Correr", "strength_training": "Fuerza", "indoor_cycling": "Bici estática", "walking": "Caminar",
+         "hiking": "Senderismo", "paddelball": "Pádel", "snorkeling": "Esnórquel", "stair_climbing": "Escaleras"}
+RITMO_MAX = 1800  # s/km: por encima es estar parado, no un ritmo
+
+
+def fila_sesion(a):
+    """Una actividad en una fila. El ritmo va en milisegundos por km (Grafana lo formatea como m:ss)."""
+    f = familia(a.get("tipo"))
+    km, mins, fc = a.get("km") or None, a.get("min"), a.get("fc_media")
+    ritmo = round(mins * 60 / km) if km and mins and f in ("correr", "caminar") else None
+    return {
+        "t": ms_local(a.get("inicio")), "id": str(a["id"]), "nombre": a.get("nombre"), "familia": f,
+        "tipo": TIPOS.get(a.get("tipo"), (a.get("tipo") or "Otros").replace("_", " ").capitalize()),
+        "duracion_s": mins * 60 if mins else None, "km": km, "ritmo_ms": ritmo * 1000 if ritmo and ritmo <= RITMO_MAX else None,
+        "fc_media": fc, "fc_max": a.get("fc_max"), "kcal": a.get("kcal"), "carga": a.get("carga"),
+        "aerobico": redondear(a.get("efecto_aerobico")), "anaerobico": redondear(a.get("efecto_anaerobico")),
+        "efecto": EFECTOS.get(a.get("efecto")),
+        "m_latido": round(km * 1000 / (fc * mins), 2) if f == "correr" and km and fc and mins else None,
+    }
+
+
+def g_sesiones(desde, hasta):
+    """Una fila por actividad, de la más antigua a la más reciente."""
+    filas = [fila_sesion(a) for d in por_fecha(desde, hasta).values() for a in d.get("actividades") or []]
+    for f in filas:
+        f["etiqueta"] = f"{dt.datetime.fromtimestamp(f['t'] / 1000, TZ):%Y-%m-%d %H:%M} · {f['tipo']}"
+    return sorted(filas, key=lambda f: f["t"])
+
+
+def g_sesion(aid):
+    a = actividad(aid)
+    if not a:
+        return None
+    fit, zonas = a["fit"] or {}, a["actividad"].get("zonas_min") or []
+    s = fit.get("series") or {}
+    col = lambda k, i: s[k][i] if k in s else None
+    ritmo = lambda v: v * 1000 if v and v <= RITMO_MAX else None
+    return {
+        "resumen": [fila_sesion(a["actividad"])],
+        "puntos": [{"min": round(t / 60, 2), "fc": col("fc", i), "ritmo_ms": ritmo(col("ritmo_s_km", i)),
+                    "cadencia": col("cadencia", i) or None, "altitud": col("altitud", i)}
+                   for i, t in enumerate(s.get("t") or [])],
+        "vueltas": [{**{k: v.get(k) for k in ("n", "km", "fc_media", "fc_max", "cadencia", "subida", "bajada")},
+                     "duracion_s": v.get("seg"), "ritmo_ms": ritmo(v.get("ritmo_s_km"))}
+                    for v in fit.get("vueltas") or []],
+        "zonas": [{f"z{i}": z for i, z in enumerate(zonas, 1)}] if zonas else [],
+    }
+
+
 def grafana(tabla, t0, t1):
     desde, hasta = (dt.datetime.fromtimestamp(t / 1000, TZ).date() for t in (t0, t1))
     if not 0 <= (hasta - desde).days <= 800:
         raise ValueError("rango de fechas no válido (máximo 800 días)")
     if tabla == "fc":
         return g_fc(desde, hasta, t0, t1)
-    return {"dias": g_dias, "fc_horas": g_fc_horas, "tramos": g_tramos, "semanas": g_semanas}[tabla](desde, hasta)
+    return {"dias": g_dias, "fc_horas": g_fc_horas, "tramos": g_tramos, "semanas": g_semanas,
+            "sesiones": g_sesiones}[tabla](desde, hasta)
 
 
 # ── HTTP ──────────────────────────────────────────────────────────────────────
@@ -798,8 +852,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._pdf(datos, f"salud-{mes}.pdf")
             elif url.path == "/informes":
                 self._json(200, {"informes": sorted(p.stem for p in INFORMES.glob("*.pdf")) if INFORMES.exists() else []})
+            elif url.path == "/grafana/sesion":
+                a = g_sesion(int(q["id"][0]))
+                self._json(200 if a else 404, a or {"error": "no existe esa actividad"})
             elif url.path.startswith("/grafana/"):
-                self._json(200, grafana(url.path.removeprefix("/grafana/"), int(q["desde"][0]), int(q["hasta"][0])))
+                t1 = int(q["hasta"][0]) if "hasta" in q else int(time.time() * 1000)
+                t0 = int(q["desde"][0]) if "desde" in q else t1 - 800 * 86400000
+                self._json(200, grafana(url.path.removeprefix("/grafana/"), t0, t1))
             else:
                 self._json(404, {"error": "no existe"})
         except (KeyError, ValueError) as e:
