@@ -1,0 +1,14 @@
+---
+- name: Check that polkit is installed
+  ansible.builtin.stat:
+    path: /etc/polkit-1/rules.d
+  register: exporters_polkit_dir
+  failed_when: not exporters_polkit_dir.stat.exists
+
+- name: Let the user start and stop the exporters
+  ansible.builtin.template:
+    src: 50-exporters-control.rules.j2
+    dest: "{{ exporters_polkit_rule }}"
+    owner: root
+    group: root
+    mode: "0644"
