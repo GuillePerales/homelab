@@ -79,6 +79,18 @@ el rol `prometheus` basta para que lo recoja. Los dashboards leen las etiquetas 
 
 Si el nodo se conecta como otro usuario, pasarlo con `-e ansible_user=<usuario>`.
 
+## Actualizar los paquetes
+
+La actualización completa solo corre con `--tags upgrade`; sin la etiqueta, los playbooks no actualizan nada.
+En los hosts Docker reinicia Docker y corta sus servicios: antes, una copia del LXC en PBS.
+
+    ansible-playbook playbooks/docker-lxc-setup.yml --tags upgrade --check --limit docker-aux
+    ansible-playbook playbooks/docker-lxc-setup.yml --tags upgrade --limit docker-aux
+    ansible-playbook playbooks/proxmox-node-setup.yml --tags upgrade --limit <nodo>
+
+En los hosts Docker va de uno en uno y al final espera a que estén en marcha los mismos contenedores que
+antes. Si falta alguno a los tres minutos, falla y no pasa al siguiente host.
+
 ## Quitar un nodo
 
 1. Sacarlo de `hosts.yml` y borrar su `host_vars`.
