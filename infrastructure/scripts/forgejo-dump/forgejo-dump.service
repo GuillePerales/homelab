@@ -1,0 +1,11 @@
+[Unit]
+Description=Volcado de la base de datos de Forgejo
+Wants=docker.service
+After=docker.service
+OnFailure=forgejo-dump-fallo.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/forgejo-dump.sh
+# Debe terminar antes del backup de PBS (03:00)
+TimeoutStartSec=1500

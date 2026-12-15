@@ -1,0 +1,9 @@
+[Unit]
+Description=Volcado diario de Forgejo (02:30, antes del backup de PBS de las 03:00)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target
