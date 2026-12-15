@@ -3,6 +3,7 @@
 # Proyecto de compose "speedtest-tracker" (enlace desde /opt/appdata/speedtest-tracker/compose).
 # Sale por la línea normal (no por la VPN): mide lo que tiene la casa. El test de Ookla usa TCP 8080
 # hacia sus servidores, que OPNsense tiene que permitir para esta IP.
+# Prometheus lee /prometheus (ajuste «Data integration» de su web, con IP permitida la de Prometheus).
 # Homarr lo lee con la integración de Speedtest Tracker (API token creado en su web).
 # .env (secretos en sops.env): CONTAINER_IP, TZ, APPDATA (/opt/appdata/speedtest-tracker),
 # APP_KEY (clave de Laravel: base64 de 32 bytes aleatorios)
@@ -26,7 +27,7 @@ services:
       - APP_TIMEZONE=${TZ}
       - DISPLAY_TIMEZONE=${TZ}
       - DB_CONNECTION=sqlite
-      - SPEEDTEST_SCHEDULE=0 */6 * * *   # cada 6 h: ~4 tests al día
+      - SPEEDTEST_SCHEDULE=0 * * * *     # cada hora: 24 tests al día (~1,3 GB de descarga cada uno si la línea da 1 Gb)
       - PRUNE_RESULTS_OLDER_THAN=180     # días de historial
     volumes:
       - ${APPDATA}/config:/config

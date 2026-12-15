@@ -133,6 +133,14 @@ scrape_configs:
         replacement: {{ prometheus_blackbox_address }}
 {% endif %}
 
+{% if prometheus_speedtest_address %}
+  - job_name: speedtest
+    scrape_interval: 1m
+    metrics_path: /prometheus
+    static_configs:
+      - targets: ["{{ prometheus_speedtest_address }}"]
+{% endif %}
+
 {% if prometheus_qbittorrent_address %}
   - job_name: qbittorrent
     scrape_interval: 1m

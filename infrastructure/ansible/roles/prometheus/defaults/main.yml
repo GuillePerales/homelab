@@ -48,6 +48,10 @@ prometheus_blackbox_address: ""
 # se reducen a dominio: la URL de announce puede llevar el passkey.
 prometheus_qbittorrent_address: ""
 
+# Speedtest Tracker (host:puerto): último test en /prometheus; vacío desactiva el job.
+# El ajuste de métricas se activa en su web (Data integration) con la IP de Prometheus permitida.
+prometheus_speedtest_address: ""
+
 # Exporter de Proxmox (host:puerto) y nodo al que preguntar; vacío desactiva el job.
 prometheus_pve_exporter_address: ""
 prometheus_pve_target: ""
