@@ -9,3 +9,6 @@ monitoring_address: 10.0.5.30
 node_exporter_listen: "{{ monitoring_address }}:9100"
 nvidia_gpu_exporter_listen: "{{ monitoring_address }}:9835"
 ebpf_exporter_listen: "{{ monitoring_address }}:9435"
+smartctl_exporter_listen: "{{ monitoring_address }}:9633"
+# En CachyOS /usr/sbin es un enlace a /usr/bin
+smartctl_exporter_smartctl: /usr/bin/smartctl

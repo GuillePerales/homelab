@@ -80,6 +80,18 @@ scrape_configs:
           host: {{ h }}
 {% endfor %}
 
+  # SMART del PC: mismo exporter que los Proxmox, en job aparte para que el dashboard de
+  # discos lo recoja por la etiqueta host y apagar el PC no cuente como exporter caído.
+  - job_name: workstation_smartctl
+    scrape_interval: 1m
+    scrape_timeout: 30s
+    static_configs:
+{% for h in prometheus_workstation_hosts %}
+      - targets: ["{{ hostvars[h].monitoring_address }}:{{ prometheus_workstation_smartctl_port }}"]
+        labels:
+          host: {{ h }}
+{% endfor %}
+
 {% endif %}
 {% if prometheus_cadvisor_hosts %}
   - job_name: cadvisor

@@ -1,7 +1,7 @@
 # infrastructure/ansible/playbooks/workstation.yml
 #
-# Monitorización del PC de gaming (wks-01): node_exporter, nvidia_gpu_exporter y ebpf_exporter
-# (red por aplicación). Prometheus los lee como jobs aparte (workstation*), porque el equipo
+# Monitorización del PC de gaming (wks-01): node_exporter, nvidia_gpu_exporter, ebpf_exporter
+# (red por aplicación) y smartctl_exporter (SMART del NVMe, para el dashboard de discos). Prometheus los lee como jobs aparte (workstation*), porque el equipo
 # se apaga y no debe contar como un nodo caído.
 #
 # wks-01 se gestiona a sí mismo (conexión local): el playbook se ejecuta DESDE ese equipo, y
@@ -32,3 +32,5 @@
       tags: [nvidia_gpu_exporter]
     - role: ebpf_exporter
       tags: [ebpf_exporter]
+    - role: smartctl_exporter
+      tags: [smartctl_exporter]
