@@ -1,0 +1,11 @@
+---
+# PC de gaming (CachyOS, VLAN 5). Ansible corre en el propio equipo, no por SSH.
+ansible_connection: local
+ansible_user: gpg
+
+# IP en INFRA (reserva DHCP infra-wks-01), de donde lo lee Prometheus. Los tres exporters
+# escuchan solo ahí, no en todas las interfaces (wlan, Tailscale).
+monitoring_address: 10.0.5.30
+node_exporter_listen: "{{ monitoring_address }}:9100"
+nvidia_gpu_exporter_listen: "{{ monitoring_address }}:9835"
+ebpf_exporter_listen: "{{ monitoring_address }}:9435"

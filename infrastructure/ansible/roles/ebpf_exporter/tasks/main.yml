@@ -1,0 +1,122 @@
+---
+- name: Check architecture
+  ansible.builtin.assert:
+    that: ansible_facts['architecture'] == 'x86_64'
+    fail_msg: "El rol descarga el binario x86_64 y compila para x86"
+
+- name: Check that the kernel exposes BTF
+  ansible.builtin.stat:
+    path: /sys/kernel/btf/vmlinux
+  register: ebpf_exporter_btf
+  failed_when: not ebpf_exporter_btf.stat.exists
+
+- name: Install the packages to build the BPF program
+  ansible.builtin.package:
+    name: "{{ ebpf_exporter_build_packages[ansible_facts['os_family']] }}"
+    state: present
+
+- name: Create directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ ebpf_exporter_install_dir }}"
+    - "{{ ebpf_exporter_install_dir }}/{{ ebpf_exporter_version }}"
+    - "{{ ebpf_exporter_config_dir }}"
+    - "{{ ebpf_exporter_build_dir }}"
+
+- name: Download the binary
+  ansible.builtin.get_url:
+    url: "{{ ebpf_exporter_release_url }}/v{{ ebpf_exporter_version }}/ebpf_exporter.x86_64"
+    dest: "{{ ebpf_exporter_install_dir }}/{{ ebpf_exporter_version }}/ebpf_exporter"
+    checksum: "sha256:{{ ebpf_exporter_sha256 }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Point the binary link at this version
+  ansible.builtin.file:
+    src: "{{ ebpf_exporter_install_dir }}/{{ ebpf_exporter_version }}/ebpf_exporter"
+    dest: "{{ ebpf_exporter_bin }}"
+    state: link
+  notify: Restart ebpf_exporter
+
+- name: Generate vmlinux.h from the running kernel
+  ansible.builtin.shell:
+    cmd: bpftool btf dump file /sys/kernel/btf/vmlinux format c > vmlinux.h
+    chdir: "{{ ebpf_exporter_build_dir }}"
+    creates: "{{ ebpf_exporter_build_dir }}/vmlinux.h"
+
+- name: Copy the BPF program sources
+  ansible.builtin.copy:
+    src: "{{ item }}.bpf.c"
+    dest: "{{ ebpf_exporter_build_dir }}/{{ item }}.bpf.c"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ ebpf_exporter_programs }}"
+  register: ebpf_exporter_sources
+
+- name: Look for the compiled programs
+  ansible.builtin.stat:
+    path: "{{ ebpf_exporter_config_dir }}/{{ item }}.bpf.o"
+  loop: "{{ ebpf_exporter_programs }}"
+  register: ebpf_exporter_objects
+
+# -Wno-missing-declarations: el vmlinux.h de algunos kernels trae declaraciones vacías
+- name: Compile the BPF programs
+  ansible.builtin.command:
+    cmd: >-
+      clang -mcpu=v3 -g -O2 -Wall -Wno-missing-declarations -D__TARGET_ARCH_x86
+      -I{{ ebpf_exporter_build_dir }} -c -target bpf
+      {{ ebpf_exporter_build_dir }}/{{ item.item }}.bpf.c
+      -o {{ ebpf_exporter_config_dir }}/{{ item.item }}.bpf.o
+  loop: "{{ ebpf_exporter_sources.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.changed or not (ebpf_exporter_objects.results | selectattr('item', 'equalto', item.item) | first).stat.exists
+  changed_when: true
+  notify: Restart ebpf_exporter
+
+- name: Install the metric definitions
+  ansible.builtin.copy:
+    src: "{{ item }}.yaml"
+    dest: "{{ ebpf_exporter_config_dir }}/{{ item }}.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ ebpf_exporter_programs }}"
+  notify: Restart ebpf_exporter
+
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: ebpf_exporter.service.j2
+    dest: /etc/systemd/system/ebpf_exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart ebpf_exporter
+
+- name: Enable and start ebpf_exporter
+  ansible.builtin.systemd_service:
+    name: ebpf_exporter
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply pending restart
+  ansible.builtin.meta: flush_handlers
+
+- name: Check that metrics are served
+  ansible.builtin.uri:
+    url: "http://{{ ebpf_exporter_listen }}/metrics"
+    return_content: true
+  register: ebpf_exporter_metrics
+  until: ebpf_exporter_metrics.status == 200
+  retries: 5
+  delay: 2
+  changed_when: false
+  failed_when: "'ebpf_exporter' not in ebpf_exporter_metrics.content"

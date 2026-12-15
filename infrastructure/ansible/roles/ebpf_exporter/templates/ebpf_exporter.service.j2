@@ -1,0 +1,21 @@
+[Unit]
+Description=Prometheus ebpf_exporter (red por aplicación)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# Cargar programas BPF de tipo fentry/fexit pide CAP_BPF y CAP_PERFMON; como root solo
+# se endurece lo que no toca el kernel (sin ProtectKernel*, que estorbarían a BPF).
+ExecStart={{ ebpf_exporter_bin }} \
+  --config.dir={{ ebpf_exporter_config_dir }} \
+  --config.names={{ ebpf_exporter_programs | join(',') }} \
+  --web.listen-address={{ ebpf_exporter_listen }}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

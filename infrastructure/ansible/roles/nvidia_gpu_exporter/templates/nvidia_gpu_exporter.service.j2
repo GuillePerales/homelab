@@ -1,0 +1,20 @@
+[Unit]
+Description=Prometheus nvidia_gpu_exporter
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User={{ nvidia_gpu_exporter_user }}
+Group={{ nvidia_gpu_exporter_user }}
+ExecStart={{ nvidia_gpu_exporter_bin }} \
+  --web.listen-address={{ nvidia_gpu_exporter_listen }} \
+  --nvidia-smi-command={{ nvidia_gpu_exporter_smi_bin }}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

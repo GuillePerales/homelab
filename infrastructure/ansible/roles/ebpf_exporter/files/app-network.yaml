@@ -1,0 +1,27 @@
+# Config de ebpf_exporter para app-network.bpf.c: la clave del mapa son 16 bytes de nombre
+# de proceso, 1 de dirección y 1 de protocolo (sin relleno: todo son bytes).
+metrics:
+  counters:
+    - name: app_network_bytes_total
+      help: Bytes de datos de aplicación enviados y recibidos por TCP y UDP, por proceso
+      labels:
+        - name: comm
+          size: 16
+          decoders:
+            - name: string
+        - name: direction
+          size: 1
+          decoders:
+            - name: uint
+            - name: static_map
+              static_map:
+                1: tx
+                2: rx
+        - name: protocol
+          size: 1
+          decoders:
+            - name: uint
+            - name: static_map
+              static_map:
+                1: tcp
+                2: udp

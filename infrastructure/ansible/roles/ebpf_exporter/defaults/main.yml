@@ -1,0 +1,26 @@
+---
+# Versión fijada y checksum de sha256sums.txt de la release de GitHub (un solo binario
+# estático con libbpf dentro). Actualizar: cambiar las dos y relanzar; la versión anterior
+# se queda en disco para volver atrás cambiando solo el enlace.
+ebpf_exporter_version: "2.5.1"
+ebpf_exporter_sha256: "2b21037e0abe2d2ad5f025a96214cb699a95d7d09aaf1a889c5b357cb0f6f6ee"
+
+ebpf_exporter_release_url: https://github.com/cloudflare/ebpf_exporter/releases/download
+ebpf_exporter_install_dir: /opt/ebpf_exporter
+ebpf_exporter_bin: /usr/local/bin/ebpf_exporter
+
+# Config y programa compilado. El nombre del programa (app-network) es el del .yaml y el .bpf.o.
+ebpf_exporter_config_dir: /etc/ebpf_exporter
+ebpf_exporter_build_dir: /var/lib/ebpf_exporter/build
+ebpf_exporter_programs:
+  - app-network
+
+# Dirección de escucha. Por defecto solo loopback: en cada equipo se pone la IP desde la que
+# lo lee Prometheus (host_vars) y el firewall decide quién llega.
+ebpf_exporter_listen: "127.0.0.1:9435"
+
+# Paquetes para compilar el programa BPF en el propio equipo (clang, bpftool y las cabeceras
+# de libbpf). El programa usa CO-RE: el vmlinux.h sale del BTF del kernel que corre.
+ebpf_exporter_build_packages:
+  Archlinux: [clang, bpf, libbpf]
+  Debian: [clang, bpftool, libbpf-dev]

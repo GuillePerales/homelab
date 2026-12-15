@@ -1,0 +1,83 @@
+---
+- name: Check architecture
+  ansible.builtin.assert:
+    that: ansible_facts['architecture'] == 'x86_64'
+    fail_msg: "El rol descarga el binario linux-x86_64"
+
+- name: Look for nvidia-smi
+  ansible.builtin.stat:
+    path: "{{ nvidia_gpu_exporter_smi_bin }}"
+  register: nvidia_gpu_exporter_smi
+  failed_when: not nvidia_gpu_exporter_smi.stat.exists
+
+- name: Create service user
+  ansible.builtin.user:
+    name: "{{ nvidia_gpu_exporter_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Create directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ nvidia_gpu_exporter_install_dir }}"
+    - "{{ nvidia_gpu_exporter_install_dir }}/{{ nvidia_gpu_exporter_version }}"
+
+- name: Download release
+  ansible.builtin.get_url:
+    url: "{{ nvidia_gpu_exporter_release_url }}/v{{ nvidia_gpu_exporter_version }}/nvidia_gpu_exporter_{{ nvidia_gpu_exporter_version }}_linux_x86_64.tar.gz"
+    dest: "{{ nvidia_gpu_exporter_install_dir }}/nvidia_gpu_exporter-{{ nvidia_gpu_exporter_version }}.tar.gz"
+    checksum: "sha256:{{ nvidia_gpu_exporter_sha256 }}"
+    mode: "0644"
+
+- name: Unpack binary
+  ansible.builtin.unarchive:
+    src: "{{ nvidia_gpu_exporter_install_dir }}/nvidia_gpu_exporter-{{ nvidia_gpu_exporter_version }}.tar.gz"
+    dest: "{{ nvidia_gpu_exporter_install_dir }}/{{ nvidia_gpu_exporter_version }}"
+    remote_src: true
+    extra_opts: ["--wildcards", "nvidia_gpu_exporter"]
+    owner: root
+    group: root
+    creates: "{{ nvidia_gpu_exporter_install_dir }}/{{ nvidia_gpu_exporter_version }}/nvidia_gpu_exporter"
+
+- name: Point the binary link at this version
+  ansible.builtin.file:
+    src: "{{ nvidia_gpu_exporter_install_dir }}/{{ nvidia_gpu_exporter_version }}/nvidia_gpu_exporter"
+    dest: "{{ nvidia_gpu_exporter_bin }}"
+    state: link
+  notify: Restart nvidia_gpu_exporter
+
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: nvidia_gpu_exporter.service.j2
+    dest: /etc/systemd/system/nvidia_gpu_exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nvidia_gpu_exporter
+
+- name: Enable and start nvidia_gpu_exporter
+  ansible.builtin.systemd_service:
+    name: nvidia_gpu_exporter
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply pending restart
+  ansible.builtin.meta: flush_handlers
+
+- name: Check that metrics are served
+  ansible.builtin.uri:
+    url: "http://{{ nvidia_gpu_exporter_listen }}/metrics"
+    return_content: true
+  register: nvidia_gpu_exporter_metrics
+  until: nvidia_gpu_exporter_metrics.status == 200
+  retries: 5
+  delay: 3
+  changed_when: false
+  failed_when: "'nvidia_smi_utilization_gpu_ratio' not in nvidia_gpu_exporter_metrics.content"
