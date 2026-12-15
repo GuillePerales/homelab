@@ -1,0 +1,7 @@
+[Unit]
+Description=Aviso por ntfy de que forgejo-dump ha fallado
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/forgejo-dump.env
+ExecStart=/usr/bin/curl -fsS -m 10 --retry 3 -H "Priority: 4" -H "Tags: rotating_light" -H "Title: Volcado de Forgejo fallido" -d "La base de datos de Forgejo se ha quedado sin copia de hoy. Log: journalctl -u forgejo-dump en docker-main." ${NTFY_URL}
