@@ -14,6 +14,9 @@
 /mnt/tank/media/videos/mejorados
 /mnt/tank/media/videos/pruebas
 
+# Romm: carátulas y capturas que se vuelven a bajar al reescanear (2 GB). Las partidas y estados van en assets, que sí entra
+/mnt/vault/apps/romm/data/resources
+
 # Docker antiguo del NAS (hoy vive en boot-pool) y descargas de JDownloader
 /mnt/vault/apps/jdownloader
 
