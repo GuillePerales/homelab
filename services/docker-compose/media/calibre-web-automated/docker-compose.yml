@@ -5,7 +5,7 @@ networks:
 
 services:
   calibre-web-automated:
-    image: crocodilestick/calibre-web-automated:v4.0.8
+    image: ghcr.io/new-usemame/calibre-web-nextgen:v4.1.84
     container_name: calibre-web-automated
     restart: unless-stopped
     networks:

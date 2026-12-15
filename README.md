@@ -42,7 +42,7 @@ Personal homelab managed entirely as Infrastructure as Code. Two parallel object
 |---|---|
 | NAS | TrueNAS Scale on Dell R230 |
 | Storage | ZFS pools: `tank` (HDD mirror) + `vault` (SSD mirror) |
-| Media stack | Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, qBittorrent, Calibre-Web Automated, Shelfmark, Romm — all operational |
+| Media stack | Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, qBittorrent, Calibre-Web NextGen, Shelfmark, Romm — all operational |
 | Backup | Proxmox Backup Server (PBS) in Docker on NAS |
 | Sync | Syncthing for mobile device sync |
 
@@ -285,11 +285,11 @@ Still planned, outside Phase 8:
 | arr-prowlarr-01 | Prowlarr | docker-nas | Docker macvlan | 9696 | ✅ Operational | Centralized indexer manager |
 | arr-bazarr-01 | Bazarr | docker-nas | Docker macvlan | 6767 | ✅ Operational | Automatic subtitle downloads |
 | media-qbittorrent-01 | qBittorrent | docker-nas | Docker macvlan | 8080 | ✅ Operational | Web download client (routed through ProtonVPN) |
-| media-cwa-01 | Calibre-Web Automated | docker-nas | Docker macvlan | 8083 | ✅ Operational | Ebook library with automatic ingestion and format conversion |
+| media-cwa-01 | Calibre-Web NextGen | docker-nas | Docker macvlan | 8083 | ✅ Operational | Ebook library with automatic ingestion and format conversion |
 | media-jdownloader-01 | JDownloader 2 | docker-nas | Docker macvlan | 5800 | ⏸️ On demand | Direct download manager (stopped; started when needed) |
 | media-mularr-01 | Mularr | docker-nas | Docker macvlan | 8940 | ✅ Operational | aMule (eD2k) bridged to Sonarr and Radarr as download client and indexer (behind its own Gluetun) |
 | media-crossseed-01 | cross-seed | docker-nas | Docker | — | ✅ Operational | Finds the same torrents on other trackers and seeds them from existing files |
-| media-shelfmark-01 | Shelfmark | docker-nas | Docker macvlan | 8084 | ✅ Operational | Ebook search and download, feeding the Calibre-Web Automated ingest folder |
+| media-shelfmark-01 | Shelfmark | docker-nas | Docker macvlan | 8084 | ✅ Operational | Ebook search and download, feeding the Calibre-Web NextGen ingest folder |
 | media-romm-01 | Romm | docker-nas | Docker macvlan | 8080 | ✅ Operational | ROM library with metadata scraping and in-browser play, reading the games share on the NAS |
 
 ### 4.7 DevOps (VLAN 30 — SRV)
@@ -647,7 +647,7 @@ CI (`sops-check`) fails if any `sops.env` is committed unencrypted.
 | **Phase 0** | Workstation, tooling, repo init, SOPS + Age | ✅ Done |
 | **Phase 1** | Network: OPNsense, 7 VLANs, managed switch, Tailscale | ✅ Done |
 | **Phase 1.5** | VPN: Tailscale (remote) + ProtonVPN WireGuard (egress) | ✅ Done |
-| **Phase 2** | TrueNAS, ZFS pools, \*arr stack, qBittorrent, Calibre-Web Automated, PBS, Syncthing — external backup to Proton Drive, mirrored `tank` pool and encrypted datasets | ✅ Done |
+| **Phase 2** | TrueNAS, ZFS pools, \*arr stack, qBittorrent, Calibre-Web NextGen, PBS, Syncthing — external backup to Proton Drive, mirrored `tank` pool and encrypted datasets | ✅ Done |
 | **Phase 3** | Proxmox 3-node cluster, Docker LXCs, Portainer multi-host | ✅ Done |
 | **Phase 4** | DevOps Core: Forgejo (GitHub mirror), Woodpecker CI, own images scanned with Trivy and published to the Forgejo registry; every Proxmox resource (firewall VM, Docker LXCs, K3s VM) in OpenTofu with an encrypted state and a read-only `tofu plan` of the cluster on every PR; recovery runbook written. Next: a timed disaster-recovery drill | ✅ Done |
 | **Phase 4b** | Single-node K3s with ArgoCD, Vault, cert-manager, NetworkPolicies, dev/prod environments and Trivy Operator; daily etcd snapshot copy to the NAS; cluster metrics (kube-state-metrics, API server and container usage) read by the Phase 8 Prometheus, with a dashboard and alerts. The VM is a lab and a timer shuts it down every night. Pending: Velero (needs an S3 store); Jenkins, SonarQube and AWX out of scope. Also, an on-demand Proxmox node (Wake-on-LAN and idle shutdown) that hosts K3s, Debian templates for one-off jobs and GPU video restoration | ✅ Completed |
