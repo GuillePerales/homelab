@@ -1,0 +1,11 @@
+---
+# Regla de polkit para que un usuario pueda parar y arrancar los exporters del equipo sin
+# contraseña: el interruptor «Telemetría» del menú de los dotfiles los apaga mientras se juega.
+# Solo esas unidades y solo start, stop y restart; no abre nada más de systemd.
+exporters_polkit_user: "{{ ansible_user }}"
+exporters_polkit_units:
+  - node_exporter.service
+  - nvidia_gpu_exporter.service
+  - ebpf_exporter.service
+  - smartctl_exporter.service
+exporters_polkit_rule: /etc/polkit-1/rules.d/50-exporters-control.rules

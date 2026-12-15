@@ -47,6 +47,52 @@ scrape_configs:
           host: {{ h }}
 {% endfor %}
 
+{% if prometheus_workstation_hosts %}
+  # PC de gaming: se apaga, así que va en jobs propios y sin alertas de equipo callado.
+  # Cada 5 s para ver los picos de temperatura y consumo mientras se juega.
+  - job_name: workstation
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    static_configs:
+{% for h in prometheus_workstation_hosts %}
+      - targets: ["{{ hostvars[h].monitoring_address }}:{{ prometheus_node_port }}"]
+        labels:
+          host: {{ h }}
+{% endfor %}
+
+  - job_name: workstation_gpu
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    static_configs:
+{% for h in prometheus_workstation_hosts %}
+      - targets: ["{{ hostvars[h].monitoring_address }}:{{ prometheus_workstation_gpu_port }}"]
+        labels:
+          host: {{ h }}
+{% endfor %}
+
+  - job_name: workstation_ebpf
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    static_configs:
+{% for h in prometheus_workstation_hosts %}
+      - targets: ["{{ hostvars[h].monitoring_address }}:{{ prometheus_workstation_ebpf_port }}"]
+        labels:
+          host: {{ h }}
+{% endfor %}
+
+  # SMART del PC: mismo exporter que los Proxmox, en job aparte para que el dashboard de
+  # discos lo recoja por la etiqueta host y apagar el PC no cuente como exporter caído.
+  - job_name: workstation_smartctl
+    scrape_interval: 1m
+    scrape_timeout: 30s
+    static_configs:
+{% for h in prometheus_workstation_hosts %}
+      - targets: ["{{ hostvars[h].monitoring_address }}:{{ prometheus_workstation_smartctl_port }}"]
+        labels:
+          host: {{ h }}
+{% endfor %}
+
+{% endif %}
 {% if prometheus_cadvisor_hosts %}
   - job_name: cadvisor
     static_configs:

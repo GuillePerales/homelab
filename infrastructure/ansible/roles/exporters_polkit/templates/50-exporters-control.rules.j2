@@ -1,0 +1,12 @@
+// Generado por Ansible (rol exporters_polkit): no editar a mano.
+// {{ exporters_polkit_user }} puede arrancar, parar y reiniciar los exporters de monitorización sin contraseña.
+polkit.addRule(function(action, subject) {
+    var unidades = [{% for u in exporters_polkit_units %}"{{ u }}"{{ ", " if not loop.last else "" }}{% endfor %}];
+    var verbos = ["start", "stop", "restart"];
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        subject.user == "{{ exporters_polkit_user }}" &&
+        unidades.indexOf(action.lookup("unit")) >= 0 &&
+        verbos.indexOf(action.lookup("verb")) >= 0) {
+        return polkit.Result.YES;
+    }
+});

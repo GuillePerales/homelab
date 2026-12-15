@@ -91,7 +91,7 @@ groups:
 
       - alert: SmartHddTempHigh
         expr: |
-          smartctl_device_temperature{temperature_type="current"} > 45
+          smartctl_device_temperature{temperature_type="current", host!="wks-01"} > 45
             and on (host, device) (smartctl_device_rotation_rate > 0)
         for: 15m
         labels:
@@ -102,7 +102,7 @@ groups:
 
       - alert: SmartHddTempCritical
         expr: |
-          smartctl_device_temperature{temperature_type="current"} > 50
+          smartctl_device_temperature{temperature_type="current", host!="wks-01"} > 50
             and on (host, device) (smartctl_device_rotation_rate > 0)
         for: 5m
         labels:
@@ -113,7 +113,7 @@ groups:
 
       - alert: SmartSsdTempHigh
         expr: |
-          smartctl_device_temperature{temperature_type="current"} > 55
+          smartctl_device_temperature{temperature_type="current", host!="wks-01"} > 55
             unless on (host, device) (smartctl_device_rotation_rate > 0)
         for: 10m
         labels:
@@ -124,7 +124,7 @@ groups:
 
       - alert: SmartSsdTempCritical
         expr: |
-          smartctl_device_temperature{temperature_type="current"} > 65
+          smartctl_device_temperature{temperature_type="current", host!="wks-01"} > 65
             unless on (host, device) (smartctl_device_rotation_rate > 0)
         for: 5m
         labels:

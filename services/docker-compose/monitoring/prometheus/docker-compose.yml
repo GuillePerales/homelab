@@ -9,6 +9,8 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=30d
       - --web.enable-lifecycle
+      # Recibe métricas OTLP por HTTP (/api/v1/otlp/v1/metrics): las de Claude Code
+      - --web.enable-otlp-receiver
     volumes:
       - ${APPDATA}/config:/etc/prometheus:ro
       - ${APPDATA}/data:/prometheus

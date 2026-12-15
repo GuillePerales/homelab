@@ -16,6 +16,14 @@ prometheus_stack_dir: /opt/prometheus
 prometheus_node_hosts: "{{ groups['proxmox'] + groups['docker_hosts'] + groups['k3s_nodes'] + groups['nas'] + groups['firewall'] }}"
 prometheus_node_port: 9100
 
+# PC de gaming: tres jobs aparte (node_exporter, GPU NVIDIA y red por aplicación con ebpf_exporter)
+# y fuera de prometheus_node_hosts, porque se apaga y no debe contar como un nodo caído.
+# Necesitan monitoring_address en su host_vars; el equipo y las IPs, en playbooks/workstation.yml.
+prometheus_workstation_hosts: "{{ groups['workstation'] }}"
+prometheus_workstation_gpu_port: 9835
+prometheus_workstation_ebpf_port: 9435
+prometheus_workstation_smartctl_port: 9633
+
 # Alertmanagers a los que enviar alertas (host:puerto). Vacío hasta que exista el rol.
 prometheus_alertmanagers: []
 

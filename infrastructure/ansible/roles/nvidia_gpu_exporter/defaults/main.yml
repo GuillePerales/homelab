@@ -1,0 +1,16 @@
+---
+# Versión fijada y checksum de checksums.txt de la release de GitHub. Actualizar: cambiar
+# las dos y relanzar; la versión anterior se queda en disco para volver atrás.
+nvidia_gpu_exporter_version: "2.2.0"
+nvidia_gpu_exporter_sha256: "51174ff19cb52597d1aeb5605a1df176b9ef97dc71c54a13e1766e69eef3c071"
+
+nvidia_gpu_exporter_release_url: https://github.com/utkuozdemir/nvidia_gpu_exporter/releases/download
+nvidia_gpu_exporter_user: nvidia_gpu_exporter
+nvidia_gpu_exporter_install_dir: /opt/nvidia_gpu_exporter
+nvidia_gpu_exporter_bin: /usr/local/bin/nvidia_gpu_exporter
+
+# Lee la GPU ejecutando nvidia-smi, que ya está con el driver propietario.
+nvidia_gpu_exporter_smi_bin: /usr/bin/nvidia-smi
+
+# Dirección de escucha: en cada equipo, la IP desde la que lo lee Prometheus (host_vars).
+nvidia_gpu_exporter_listen: "127.0.0.1:9835"

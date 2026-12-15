@@ -14,7 +14,7 @@ groups:
           description: "node_exporter de {{ $labels.host }} lleva más de 2 minutos sin contestar."
 
       - alert: HighCPU
-        expr: 100 - (avg by (host) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        expr: 100 - (avg by (host) (rate(node_cpu_seconds_total{mode="idle", host!="wks-01"}[5m])) * 100) > 85
         for: 5m
         labels:
           severity: warning
@@ -23,7 +23,7 @@ groups:
           description: "CPU al {{ $value | printf \"%.0f\" }} % durante más de 5 minutos."
 
       - alert: HighMemory
-        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        expr: (1 - node_memory_MemAvailable_bytes{host!="wks-01"} / node_memory_MemTotal_bytes) * 100 > 90
         for: 5m
         labels:
           severity: warning
@@ -33,7 +33,7 @@ groups:
 
       - alert: DiskAlmostFull
         expr: |
-          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs"}
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs", host!="wks-01"}
                / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs"}) * 100 > 80
         for: 10m
         labels:
@@ -44,7 +44,7 @@ groups:
 
       - alert: DiskFull
         expr: |
-          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs"}
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs", host!="wks-01"}
                / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs"}) * 100 > 95
         for: 5m
         labels:
