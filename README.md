@@ -237,7 +237,7 @@ Phase 8 — metrics stack on `docker-aux`, deployed with Ansible roles (`infrast
 |---|---|---|---|---|---|
 | mon-prometheus-01 | Prometheus | docker-aux | 9090 | ✅ Operational | Metrics database and alert rules (30-day retention, scrape config generated from the Ansible inventory) |
 | mon-alertmanager-01 | Alertmanager | docker-aux | 9093 | ✅ Operational | Routes alerts to ntfy with a priority per severity and inhibits the noise of a down host |
-| mon-grafana-01 | Grafana | docker-aux | 3000 | ✅ Operational | Eleven dashboards provisioned from files in the repo: global overview, containers, disk health, HTTP probes, torrents, Proxmox, network, K3s, live infrastructure map, image vulnerabilities and personal health metrics from the Salud API |
+| mon-grafana-01 | Grafana | docker-aux | 3000 | ✅ Operational | Twelve dashboards provisioned from files in the repo: global overview, containers, disk health, HTTP probes, torrents, Proxmox, network, K3s, live infrastructure map, image vulnerabilities and personal health metrics and workout sessions from the Salud API |
 | mon-nodeexp-01 | Node Exporter | Proxmox nodes, Docker hosts, K3s, NAS (container) and the firewall (OPNsense plugin) | 9100 | ✅ Operational | CPU, RAM, disk and network metrics, plus CPU power (RAPL) on the Proxmox nodes (pinned binary, hardened systemd unit) |
 | mon-cadvisor-01 | cAdvisor | docker-main, docker-aux, NAS | 8080 | ✅ Operational | Per-container metrics |
 | mon-smartctl-01 | smartctl_exporter | Proxmox nodes, NAS | 9633 | ✅ Operational | Read-only S.M.A.R.T. health and temperature, with 12 alert rules; replaces Scrutiny |

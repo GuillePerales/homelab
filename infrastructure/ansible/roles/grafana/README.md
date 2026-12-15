@@ -30,6 +30,9 @@ Despliega Grafana en el host del grupo `monitoring` (docker-aux) como los roles
   Infinity (uid `salud`, dirección en `grafana_salud_url`). Lo genera
   `python3 infrastructure/scripts/grafana-salud/generar.py`. Con un periodo relativo, cada panel usa su propio rango
   (30 días o un año) y solo la sección «Detalle» sigue el selector; con fechas fijas, todos siguen el selector.
+- **`Salud · Sesión`**: detalle de un entrenamiento (FC, ritmo, cadencia, altitud, zonas y vueltas), de
+  `GET /grafana/sesion?id=N`. Se abre desde la tabla de sesiones de `Salud · Body Ops` o con su desplegable. Sale del
+  mismo `generar.py`.
 - Comprueba al final que Grafana responde, que el datasource conecta con
   Prometheus y que los dashboards están cargados.
 

@@ -1,0 +1,1176 @@
+{
+ "uid": "salud-sesion",
+ "title": "Salud · Sesión",
+ "tags": [
+  "salud"
+ ],
+ "timezone": "browser",
+ "editable": false,
+ "graphTooltip": 1,
+ "schemaVersion": 41,
+ "version": 1,
+ "time": {
+  "from": "now-48h",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "type": "stat",
+   "title": "${id:text}",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/sesion?id=${id}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "resumen",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "duracion_s",
+       "text": "Duración",
+       "type": "number"
+      },
+      {
+       "selector": "km",
+       "text": "Km",
+       "type": "number"
+      },
+      {
+       "selector": "ritmo_ms",
+       "text": "Ritmo /km",
+       "type": "number"
+      },
+      {
+       "selector": "fc_media",
+       "text": "FC media",
+       "type": "number"
+      },
+      {
+       "selector": "fc_max",
+       "text": "FC máx.",
+       "type": "number"
+      },
+      {
+       "selector": "kcal",
+       "text": "Kcal",
+       "type": "number"
+      },
+      {
+       "selector": "carga",
+       "text": "Carga",
+       "type": "number"
+      },
+      {
+       "selector": "aerobico",
+       "text": "Aeróbico",
+       "type": "number"
+      },
+      {
+       "selector": "anaerobico",
+       "text": "Anaeróbico",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Duración": 0,
+       "Km": 1,
+       "Ritmo /km": 2,
+       "FC media": 3,
+       "FC máx.": 4,
+       "Kcal": 5,
+       "Carga": 6,
+       "Aeróbico": 7,
+       "Anaeróbico": 8
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "—",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#3b82f6"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Km"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Carga"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Aeróbico"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Anaeróbico"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Duración"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "dthms"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#4ade80"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Km"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#4ade80"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Ritmo /km"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "time:m:ss"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#22c3b5"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "FC media"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "suffix: ppm"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff5d73"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "FC máx."
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "suffix: ppm"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff5d73"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kcal"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f5a524"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Carga"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#7c5cff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Aeróbico"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3b82f6"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Anaeróbico"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3b82f6"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "graphMode": "none",
+    "colorMode": "value",
+    "textMode": "value_and_name",
+    "justifyMode": "center",
+    "orientation": "vertical"
+   },
+   "id": 1,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 5
+   }
+  },
+  {
+   "type": "trend",
+   "title": "Frecuencia cardiaca",
+   "description": "",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/sesion?id=${id}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "puntos",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "min",
+       "text": "Minuto",
+       "type": "number"
+      },
+      {
+       "selector": "fc",
+       "text": "FC",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Minuto": 0,
+       "FC": 1
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: ppm",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#ff5d73"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 15,
+      "gradientMode": "opacity",
+      "showPoints": "never",
+      "spanNulls": false
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Minuto"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "suffix: min"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "xField": "Minuto",
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 2,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 16,
+    "h": 9
+   }
+  },
+  {
+   "type": "bargauge",
+   "title": "Minutos por zona de FC",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/sesion?id=${id}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "zonas",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "z1",
+       "text": "Z1",
+       "type": "number"
+      },
+      {
+       "selector": "z2",
+       "text": "Z2",
+       "type": "number"
+      },
+      {
+       "selector": "z3",
+       "text": "Z3",
+       "type": "number"
+      },
+      {
+       "selector": "z4",
+       "text": "Z4",
+       "type": "number"
+      },
+      {
+       "selector": "z5",
+       "text": "Z5",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Z1": 0,
+       "Z2": 1,
+       "Z3": 2,
+       "Z4": 3,
+       "Z5": 4
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: min",
+     "decimals": 1,
+     "min": 0,
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Z1"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#8b93a7"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Z2"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#3b82f6"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Z3"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#4ade80"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Z4"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f5a524"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Z5"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff5d73"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "basic",
+    "showUnfilled": true,
+    "valueMode": "color",
+    "namePlacement": "left",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "id": 3,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 5,
+    "w": 8,
+    "h": 9
+   }
+  },
+  {
+   "type": "trend",
+   "title": "Ritmo",
+   "description": "Más abajo es más rápido. Solo en las actividades en las que el reloj lo mide.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/sesion?id=${id}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "puntos",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "min",
+       "text": "Minuto",
+       "type": "number"
+      },
+      {
+       "selector": "ritmo_ms",
+       "text": "Ritmo /km",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Minuto": 0,
+       "Ritmo /km": 1
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "time:m:ss",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#22c3b5"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "gradientMode": "opacity",
+      "showPoints": "never",
+      "spanNulls": false
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Minuto"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "suffix: min"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "xField": "Minuto",
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 4,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 8,
+    "h": 8
+   }
+  },
+  {
+   "type": "trend",
+   "title": "Cadencia",
+   "description": "Pasos por minuto a pie. Solo en las actividades en las que el reloj lo mide.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/sesion?id=${id}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "puntos",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "min",
+       "text": "Minuto",
+       "type": "number"
+      },
+      {
+       "selector": "cadencia",
+       "text": "Cadencia",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Minuto": 0,
+       "Cadencia": 1
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: p/min",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#7c5cff"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "gradientMode": "opacity",
+      "showPoints": "never",
+      "spanNulls": false
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Minuto"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "suffix: min"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "xField": "Minuto",
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 5,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 14,
+    "w": 8,
+    "h": 8
+   }
+  },
+  {
+   "type": "trend",
+   "title": "Altitud",
+   "description": "Solo en las actividades en las que el reloj lo mide.",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/sesion?id=${id}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "puntos",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "min",
+       "text": "Minuto",
+       "type": "number"
+      },
+      {
+       "selector": "altitud",
+       "text": "Altitud",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Minuto": 0,
+       "Altitud": 1
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: m",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#4ade80"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 15,
+      "gradientMode": "opacity",
+      "showPoints": "never",
+      "spanNulls": false
+     },
+     "noValue": "Sin datos"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Minuto"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "suffix: min"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "xField": "Minuto",
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "id": 6,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 14,
+    "w": 8,
+    "h": 8
+   }
+  },
+  {
+   "type": "table",
+   "title": "Vueltas",
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "salud"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "/grafana/sesion?id=${id}",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "vueltas",
+     "filters": [],
+     "columns": [
+      {
+       "selector": "n",
+       "text": "Vuelta",
+       "type": "number"
+      },
+      {
+       "selector": "km",
+       "text": "Km",
+       "type": "number"
+      },
+      {
+       "selector": "duracion_s",
+       "text": "Duración",
+       "type": "number"
+      },
+      {
+       "selector": "ritmo_ms",
+       "text": "Ritmo /km",
+       "type": "number"
+      },
+      {
+       "selector": "fc_media",
+       "text": "FC media",
+       "type": "number"
+      },
+      {
+       "selector": "fc_max",
+       "text": "FC máx.",
+       "type": "number"
+      },
+      {
+       "selector": "cadencia",
+       "text": "Cadencia",
+       "type": "number"
+      },
+      {
+       "selector": "subida",
+       "text": "Subida",
+       "type": "number"
+      },
+      {
+       "selector": "bajada",
+       "text": "Bajada",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "Vuelta": 0,
+       "Km": 1,
+       "Duración": 2,
+       "Ritmo /km": 3,
+       "FC media": 4,
+       "FC máx.": 5,
+       "Cadencia": 6,
+       "Subida": 7,
+       "Bajada": 8
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "—",
+     "custom": {
+      "align": "left"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Duración"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "dthms"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Ritmo /km"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "time:m:ss"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Km"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Subida"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "suffix: m"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Bajada"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "suffix: m"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "id": 7,
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "salud"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 24,
+    "h": 9
+   }
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "id",
+    "label": "Sesión",
+    "type": "query",
+    "datasource": {
+     "type": "yesoreyeram-infinity-datasource",
+     "uid": "salud"
+    },
+    "refresh": 1,
+    "sort": 2,
+    "multi": false,
+    "includeAll": false,
+    "query": {
+     "queryType": "infinity",
+     "refId": "variable",
+     "infinityQuery": {
+      "refId": "A",
+      "datasource": {
+       "type": "yesoreyeram-infinity-datasource",
+       "uid": "salud"
+      },
+      "type": "json",
+      "source": "url",
+      "parser": "backend",
+      "format": "table",
+      "url": "/grafana/sesiones",
+      "url_options": {
+       "method": "GET"
+      },
+      "root_selector": "",
+      "filters": [],
+      "columns": [
+       {
+        "selector": "etiqueta",
+        "text": "__text",
+        "type": "string"
+       },
+       {
+        "selector": "id",
+        "text": "__value",
+        "type": "string"
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "annotations": {
+  "list": []
+ },
+ "timepicker": {
+  "hidden": true
+ },
+ "links": [
+  {
+   "type": "link",
+   "title": "Salud · Body Ops",
+   "url": "/d/salud-body-ops",
+   "icon": "arrow-left"
+  }
+ ]
+}
