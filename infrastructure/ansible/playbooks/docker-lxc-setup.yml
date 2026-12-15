@@ -8,6 +8,10 @@
 # Uso:
 #   ansible-playbook playbooks/docker-lxc-setup.yml --check --diff
 #   ansible-playbook playbooks/docker-lxc-setup.yml --limit docker-aux
+#
+# La actualización completa de paquetes (Docker incluido) solo corre si se pide, y entonces
+# no corre nada más del playbook. Reinicia Docker: corta los servicios del host.
+#   ansible-playbook playbooks/docker-lxc-setup.yml --tags upgrade --limit docker-aux
 ---
 - name: Configure Docker LXC hosts
   hosts: docker_hosts
@@ -285,3 +289,34 @@
         name: macvlan-shim
         state: restarted
         daemon_reload: true
+
+# De uno en uno y por nombre (docker-aux antes que docker-main): si uno falla, no se toca el siguiente
+- name: Upgrade Docker LXC hosts
+  hosts: docker_hosts
+  serial: 1
+  order: sorted
+  tags: [never, upgrade]
+
+  tasks:
+    - name: List the running containers before the upgrade
+      ansible.builtin.command: docker ps --format '{% raw %}{{.Names}}{% endraw %}'
+      register: containers_before
+      changed_when: false
+      check_mode: false
+
+    - name: Update and upgrade
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: full
+
+    # Al reiniciarse Docker, alguno puede quedarse parado o en Created
+    - name: Wait until the same containers are running again
+      ansible.builtin.command: docker ps --format '{% raw %}{{.Names}}{% endraw %}'
+      register: containers_after
+      changed_when: false
+      check_mode: false
+      until:
+        - containers_after.rc == 0
+        - containers_before.stdout_lines | difference(containers_after.stdout_lines) | length == 0
+      retries: 18
+      delay: 10
