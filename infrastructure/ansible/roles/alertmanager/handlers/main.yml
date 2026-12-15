@@ -1,4 +1,5 @@
 ---
+# Con `docker kill --signal=HUP`, Docker lo da por parado a mano y no lo arranca al reiniciarse
 - name: Reload Alertmanager
-  ansible.builtin.command: docker kill --signal=HUP alertmanager
+  ansible.builtin.command: docker exec alertmanager kill -HUP 1
   changed_when: true

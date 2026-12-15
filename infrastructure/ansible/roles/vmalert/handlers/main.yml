@@ -1,5 +1,6 @@
 ---
+# Con `docker kill --signal=HUP`, Docker lo da por parado a mano y no lo arranca al reiniciarse
 - name: Reload vmalert rules
-  ansible.builtin.command: docker kill --signal=HUP vmalert
+  ansible.builtin.command: docker exec vmalert kill -HUP 1
   changed_when: true
   when: not ansible_check_mode
