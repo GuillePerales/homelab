@@ -31,3 +31,10 @@ repos:
         entry: bash infrastructure/scripts/readme-check/readme-check.sh
         language: system
         files: ^README(-es)?\.md$
+      - id: ansible-lint
+        name: ansible-lint (roles y playbooks)
+        # ANSIBLE_CONFIG fijo, como en el CI: desde la raíz no encuentra los roles
+        entry: bash -c 'ANSIBLE_CONFIG="$PWD/infrastructure/ansible/ansible.cfg" ansible-lint infrastructure/ansible/'
+        language: system
+        pass_filenames: false
+        files: ^infrastructure/ansible/

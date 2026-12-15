@@ -10,7 +10,7 @@ Lo mismo que corre el CI (`.github/workflows/lint.yml`, `.woodpecker/tofu-plan.y
 - Compose: `docker compose config -q` en la carpeta del servicio tocado (con `--env-file .env.example` si lo tiene; el job `compose-validate` del CI rellena las variables que falten)
 - Secretos: `bash infrastructure/scripts/sops-env/sops-env.sh check` (todo `sops.env` cifrado)
 - README: `bash infrastructure/scripts/readme-check/readme-check.sh`
-- Todo junto (yamllint, shellcheck, gitleaks, sops, README): `pre-commit run --all-files`
+- Todo junto (yamllint, shellcheck, gitleaks, sops, README, ansible-lint): `pre-commit run --all-files`
 
 ## Gotchas
 
