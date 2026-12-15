@@ -1,6 +1,7 @@
 ---
+# Con `docker kill --signal=HUP`, Docker lo da por parado a mano y no lo arranca al reiniciarse
 - name: Reload Blackbox
-  ansible.builtin.command: docker kill --signal=HUP blackbox
+  ansible.builtin.command: docker exec blackbox kill -HUP 1
   changed_when: true
   # En --check el contenedor aún puede no existir
   failed_when: false

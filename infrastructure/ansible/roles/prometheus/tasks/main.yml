@@ -154,8 +154,9 @@
   # En --check el contenedor aún puede no existir
   failed_when: prometheus_check.rc != 0 and not ansible_check_mode
 
+# Con `docker kill --signal=HUP`, Docker lo da por parado a mano y no lo arranca al reiniciarse
 - name: Reload Prometheus after a config or rules change
-  ansible.builtin.command: docker kill --signal=HUP prometheus
+  ansible.builtin.command: docker exec prometheus kill -HUP 1
   when: prometheus_config.changed or prometheus_rules.changed
   changed_when: true
 
