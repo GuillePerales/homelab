@@ -90,8 +90,13 @@
 
 - name: Check that metrics are served
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ node_exporter_listen.split(':')[-1] }}/metrics"
+    # En todas las interfaces se pregunta por loopback; si escucha en una IP concreta, ahí
+    url: "http://{{ node_exporter_check_address }}/metrics"
     return_content: true
+  vars:
+    node_exporter_check_address: >-
+      {{ ('127.0.0.1:' ~ node_exporter_listen.split(':')[-1])
+      if node_exporter_listen.startswith(('0.0.0.0', ':')) else node_exporter_listen }}
   register: node_exporter_metrics
   until: node_exporter_metrics.status == 200
   retries: 5

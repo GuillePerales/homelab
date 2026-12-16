@@ -93,8 +93,13 @@
 # El exporter hace su primera lectura al arrancar: las métricas tardan unos segundos
 - name: Check that SMART data is served
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ smartctl_exporter_listen.split(':')[-1] }}/metrics"
+    # En todas las interfaces se pregunta por loopback; si escucha en una IP concreta, ahí
+    url: "http://{{ smartctl_exporter_check_address }}/metrics"
     return_content: true
+  vars:
+    smartctl_exporter_check_address: >-
+      {{ ('127.0.0.1:' ~ smartctl_exporter_listen.split(':')[-1])
+      if smartctl_exporter_listen.startswith(('0.0.0.0', ':')) else smartctl_exporter_listen }}
   register: smartctl_exporter_metrics
   until: >-
     smartctl_exporter_metrics.status | default(0) == 200 and
