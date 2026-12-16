@@ -32,14 +32,9 @@ PATHS=(
   /mnt/vault/git-storage
   /mnt/vault/secrets
   /mnt/vault/apps               # configuración y BDs de los servicios de docker-nas
+  /mnt/tank/backups             # k3s, arr, configs y bases de datos; el datastore de PBS va excluido
   "$STAGING"                    # /opt/appdata de docker-main, traído por SSH
 )
-# El datastore de PBS (las VM y los CT) va en su propio snapshot, con etiqueta y retención
-# cortas: PBS ya guarda dentro su historial (14 diarias, semanales y mensuales), así que cada
-# snapshot de restic lo lleva entero. Con la retención larga no se liberaba casi nada hasta
-# las 12 semanas y el repo crecía ~2 GB cada noche (2026-12-08).
-PBS_PATHS=(/mnt/tank/backups)
-
 notify() {  # notify <prioridad> <etiquetas> <título> <mensaje>
   curl -s -m 10 -H "Priority: $1" -H "Tags: $2" -H "Title: $3" -d "$4" \
     "$NTFY_URL/$NTFY_TOPIC" >/dev/null || true
@@ -181,15 +176,14 @@ copiar() {  # copiar <etiqueta> <rutas…>
   fi
 }
 copiar nocturno "${PATHS[@]}"
-# Si falla la de PBS, los datos se suben igual y el error se da al final
-pbs_rc=0
-copiar pbs "${PBS_PATHS[@]}" || pbs_rc=$?
 
 STEP="restic forget"
 # group-by host y no por rutas (lo normal en restic): los snapshots «nocturno» anteriores al
 # 2026-12-09, que aún llevan PBS dentro, caducan junto a los nuevos. Por rutas formarían un
 # grupo sin altas y no caducarían nunca. La misma retención, en restic-pull.sh.
 restic forget --tag nocturno --group-by host --keep-daily 30 --keep-weekly 12 --keep-monthly 6
+# Snapshots «pbs» anteriores al 2026-12-16 (ya no se crean): se conservan los 7 últimos hasta
+# reescribir el historial
 restic forget --tag pbs --group-by host --keep-daily 7
 if [ "$(date +%u)" = 7 ]; then
   # Poda semanal: es local, pero los paquetes reescritos hay que volver a subirlos
@@ -262,9 +256,6 @@ if [ "$(date +%u)" = 7 ] || [ "$(date +%d)" = 01 ]; then
     echo "$(date -Is) no se pudo medir el tamaño en Proton (no afecta a la copia)"
   fi
 fi
-
-STEP="restic backup (PBS); el resto se ha copiado y subido"
-[ "$pbs_rc" = 0 ] || exit "$pbs_rc"
 
 STEP="resumen"
 SUMMARY=$(restic stats latest --tag nocturno --mode raw-data 2>/dev/null | awk '/Total Size/ {print $3, $4}' || true)
