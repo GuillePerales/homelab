@@ -470,10 +470,11 @@ def contenedores_dashboard():
     for t in targets:
         t["expr"] = t["expr"].replace("by (name, host, container_label_com_docker_compose_project)",
                                       "by (name, host)")
-    # Caído: visto en las últimas 24 h pero no en los últimos 90 s. Los de Woodpecker (wp_) duran un momento.
-    estado = (f'max by (name, host) ((time() - last_over_time(container_last_seen{{{base},name!="",'
-              f'name!~"wp_.*"}}[24h])) < bool 90) or '
-              f'group by (name, host) (container_last_seen{{{base},name=~"wp_.*"}})')
+    # Caído: visto en las últimas 24 h pero no en los últimos 90 s. Solo los de un compose: los sueltos
+    # (docker run) y los de Woodpecker (wp_) son de un solo uso y saldrían siempre como caídos.
+    compose = f'{base},container_label_com_docker_compose_project!="",name!="",name!~"wp_.*"'
+    estado = (f'max by (name, host) ((time() - last_over_time(container_last_seen{{{compose}}}[24h])) < bool 90) '
+              f'or (group by (name, host) (container_last_seen{{{base},name!=""}}))')
     targets.append(consulta(estado, ref="H", tabla=True))
     p["targets"] = targets
     organizar = next(t for t in p["transformations"] if t["id"] == "organize")["options"]

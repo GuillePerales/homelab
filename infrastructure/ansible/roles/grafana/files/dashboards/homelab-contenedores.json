@@ -680,7 +680,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name, host) ((time() - last_over_time(container_last_seen{job=\"cadvisor\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\",name!=\"\",name!~\"wp_.*\"}[24h])) < bool 90) or group by (name, host) (container_last_seen{job=\"cadvisor\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\",name=~\"wp_.*\"})",
+          "expr": "max by (name, host) ((time() - last_over_time(container_last_seen{job=\"cadvisor\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\",container_label_com_docker_compose_project!=\"\",name!=\"\",name!~\"wp_.*\"}[24h])) < bool 90) or (group by (name, host) (container_last_seen{job=\"cadvisor\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\",name!=\"\"}))",
           "refId": "H",
           "legendFormat": "__auto",
           "instant": true,
