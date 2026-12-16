@@ -8,4 +8,5 @@ mangohud_exporter_listen: "0.0.0.0:9445"
 mangohud_exporter_ignore:
   - Telegram
   - vkcube
+  - pascube  # vista previa de GOverlay
 mangohud_exporter_bin: /usr/local/bin/mangohud_exporter
