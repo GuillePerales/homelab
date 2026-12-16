@@ -14,6 +14,8 @@ services:
       - -retentionPeriod=30d
       # Tope de disco: si se llena, borra los días más antiguos
       - -retention.maxDiskSpaceUsageBytes=10GB
+      # Vuelca a disco cada 60 s y no cada 5: menos fsync; tras un corte se pierde como mucho ese minuto
+      - -inmemoryDataFlushInterval=60s
       - -httpAuth.username=${HTTP_USER}
       - -httpAuth.password=file:///secrets/http-password
       - -syslog.listenAddr.tcp=:514
