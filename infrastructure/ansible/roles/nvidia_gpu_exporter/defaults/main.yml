@@ -9,7 +9,8 @@ nvidia_gpu_exporter_user: nvidia_gpu_exporter
 nvidia_gpu_exporter_install_dir: /opt/nvidia_gpu_exporter
 nvidia_gpu_exporter_bin: /usr/local/bin/nvidia_gpu_exporter
 
-# Lee la GPU ejecutando nvidia-smi, que ya está con el driver propietario.
+# Lee la GPU por la librería NVML del driver propietario (backend por defecto), sin lanzar
+# procesos. nvidia-smi solo se usa para comprobar que el driver está instalado.
 nvidia_gpu_exporter_smi_bin: /usr/bin/nvidia-smi
 
 # Dirección de escucha: en cada equipo, la IP desde la que lo lee Prometheus (host_vars).
