@@ -596,7 +596,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name, host, container_label_com_docker_compose_project) (container_memory_working_set_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "expr": "max by (name, host) (container_memory_working_set_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
           "refId": "A",
           "legendFormat": "",
           "instant": true,
@@ -608,7 +608,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name, host, container_label_com_docker_compose_project) (container_spec_memory_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "expr": "max by (name, host) (container_spec_memory_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
           "refId": "B",
           "legendFormat": "",
           "instant": true,
@@ -620,7 +620,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * max by (name, host, container_label_com_docker_compose_project) (container_memory_working_set_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}) / (max by (name, host, container_label_com_docker_compose_project) (container_spec_memory_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}) > 0)",
+          "expr": "100 * max by (name, host) (container_memory_working_set_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}) / (max by (name, host) (container_spec_memory_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}) > 0)",
           "refId": "C",
           "legendFormat": "",
           "instant": true,
@@ -632,7 +632,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (name, host, container_label_com_docker_compose_project) (rate(container_cpu_usage_seconds_total{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}[5m]))",
+          "expr": "sum by (name, host) (rate(container_cpu_usage_seconds_total{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}[5m]))",
           "refId": "D",
           "legendFormat": "",
           "instant": true,
@@ -644,7 +644,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name, host, container_label_com_docker_compose_project) (container_spec_cpu_quota{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}) / max by (name, host, container_label_com_docker_compose_project) (container_spec_cpu_period{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "expr": "max by (name, host) (container_spec_cpu_quota{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}) / max by (name, host) (container_spec_cpu_period{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
           "refId": "E",
           "legendFormat": "",
           "instant": true,
@@ -656,7 +656,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name, host, container_label_com_docker_compose_project) (container_fs_usage_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "expr": "max by (name, host) (container_fs_usage_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
           "refId": "F",
           "legendFormat": "",
           "instant": true,
@@ -668,9 +668,21 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name, host, container_label_com_docker_compose_project) (container_fs_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "expr": "max by (name, host) (container_fs_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
           "refId": "G",
           "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, host) ((time() - last_over_time(container_last_seen{job=\"cadvisor\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\",name!=\"\",name!~\"wp_.*\"}[24h])) < bool 90) or group by (name, host) (container_last_seen{job=\"cadvisor\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\",name=~\"wp_.*\"})",
+          "refId": "H",
+          "legendFormat": "__auto",
           "instant": true,
           "range": false,
           "format": "table"
@@ -854,6 +866,47 @@
                 "value": 1
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Estado"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "OK",
+                        "color": "green"
+                      },
+                      "0": {
+                        "text": "Caído",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -870,8 +923,8 @@
             },
             "indexByName": {
               "host": 0,
-              "container_label_com_docker_compose_project": 1,
-              "name": 2,
+              "name": 1,
+              "Value #H": 2,
               "Value #A": 3,
               "Value #B": 4,
               "Value #C": 5,
@@ -882,7 +935,6 @@
             },
             "renameByName": {
               "host": "Host",
-              "container_label_com_docker_compose_project": "Stack",
               "name": "Contenedor",
               "Value #A": "RAM usada",
               "Value #B": "Límite RAM",
@@ -890,7 +942,8 @@
               "Value #D": "CPU (núcleos)",
               "Value #E": "Límite CPU",
               "Value #F": "Disco usado",
-              "Value #G": "Disco del host"
+              "Value #G": "Disco del host",
+              "Value #H": "Estado"
             }
           }
         },

@@ -4,8 +4,8 @@ del equipo elegido en el desplegable).
 
     python3 infrastructure/scripts/grafana-host/generar.py
 
-De «Visión global» conserva la fila «Mapa», que genera grafana-mapa/generar.py. Todo lo demás
-de los dos JSON sale de aquí; se despliega con el rol grafana
+De «Visión global» conserva la fila «Mapa», que genera grafana-mapa/generar.py; todo lo demás de
+esos dos JSON sale de aquí. En «Red» reescribe la zona de velocidad y en «Contenedores», la tabla; se despliega con el rol grafana
 (ansible-playbook playbooks/monitoring.yml --tags grafana).
 """
 import copy
@@ -178,7 +178,7 @@ def celda_pct():
             "custom__cellOptions": {"type": "gauge", "mode": "basic", "valueDisplayMode": "text"}}
 
 
-def celda_estado(si="Arriba", no="Caído"):
+def celda_estado(si="OK", no="Caído"):
     return {"mappings": [{"type": "value", "options": {
         "1": {"text": si, "color": "green"}, "0": {"text": no, "color": "red"}}}],
         "custom__cellOptions": {"type": "color-text"}}
@@ -321,48 +321,178 @@ def alertas(y):
     return p
 
 
-def vision_global(mapa):
-    equipos = 'up{job=~"node|workstation"}'
-    rojo_si_hay = pasos((None, "green"), (1, "red"))
-    paneles = [
-        stat("Arriba", f'count({equipos} == 1) or vector(0)', 0, 0, 3, 4, color=pasos((None, "green"))),
-        stat("Caídos", f'count({equipos} == 0) or vector(0)', 3, 0, 3, 4, color=rojo_si_hay,
-             desc="Incluye el PC de gaming cuando está apagado."),
-        stat("Alertas", 'count(ALERTS{alertstate="firing"}) or vector(0)', 6, 0, 3, 4, color=rojo_si_hay),
-        stat("Webs caídas", 'count(probe_success == 0) or vector(0)', 9, 0, 3, 4, color=rojo_si_hay),
-        stat("VM y LXC", 'count((pve_up == 1) and on (id) pve_guest_info{template="0"}) or vector(0)', 12, 0, 4, 4),
-        stat("Contenedores", 'count(time() - container_last_seen{name!="",host!="k3s-01"} < 90)', 16, 0, 4, 4),
-        stat("Vatios CPU", 'sum(sum by (host) (rate(node_rapl_package_joules_total[5m])))', 20, 0, 4, 4, "watt",
-             desc="RAPL: solo el paquete de CPU de los equipos que lo exponen, no el consumo en el enchufe."),
-    ]
+def cifra(titulo, expr, x, y, w, h, unit=None, color="text", curva=False, decimales=1, desc=None):
+    """Número grande; con curva, la evolución del periodo debajo."""
+    return panel("stat", titulo, [consulta(expr, instant=not curva)], x, y, w, h, unit, desc,
+                 {"thresholds": pasos((None, color)), "decimals": decimales, "noValue": "–"},
+                 options={"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value",
+                          "graphMode": "area" if curva else "none", "justifyMode": "center"})
 
-    # RAM y disco totales
-    paneles += [
-        stat("RAM total", f'sum({ram_total(FISICOS)})', 0, 4, 4, 4, "bytes", desc="Máquinas físicas encendidas."),
-        stat("RAM usada", f'sum({ram_usada(FISICOS)})', 4, 4, 4, 4, "bytes"),
-        stat("RAM ocupada", f'100 * sum({ram_usada(FISICOS)}) / sum({ram_total(FISICOS)})', 8, 4, 4, 4,
-             "percent", SEMAFORO),
-    ]
+
+def aviso(titulo, expr, x, y, pasos_, desc=None):
+    """Contador de la franja de estado: el fondo cambia de color."""
+    p = stat(titulo, expr, x, y, 4, 3, color=pasos_, desc=desc)
+    p["options"].update(colorMode="background", text={"valueSize": 34})
+    return p
+
+
+def velocidad(titulo, expr, x, y, w, h, unit, color):
+    p = panel("stat", titulo, [consulta(expr)], x, y, w, h, unit, "Speedtest Tracker, un test cada hora.",
+              {"thresholds": pasos((None, color)), "decimals": 1},
+              options={"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background",
+                       "graphMode": "area", "textMode": "value", "justifyMode": "center"})
+    p.update(timeFrom="24h", hideTimeOverride=True, interval="30m")
+    return p
+
+
+def velocidades(y):
+    return [velocidad("Speed Test: bajada", "max(speedtest_tracker_download_bits)", 0, y, 8, 5, "bps", "green"),
+            velocidad("Speed Test: subida", "max(speedtest_tracker_upload_bits)", 8, y, 8, 5, "bps", "green"),
+            velocidad("Latencia", "max(speedtest_tracker_ping_ms)", 16, y, 8, 5, "ms", "blue")]
+
+
+def speedtest(x, y, w, h):
+    p = panel("timeseries", "Speed test (últimas 24 h)", [
+        consulta("max(speedtest_tracker_download_bits)", "Bajada"),
+        consulta("max(speedtest_tracker_upload_bits)", "Subida", "B")], x, y, w, h, "bps", None,
+        {"min": 0, "custom": {"fillOpacity": 10, "gradientMode": "opacity", "lineWidth": 2,
+                              "showPoints": "always", "pointSize": 7, "spanNulls": True}},
+        options={"legend": {"displayMode": "table", "placement": "bottom",
+                            "calcs": ["min", "max", "mean", "lastNotNull"]},
+                 "tooltip": {"mode": "multi"}})
+    p["fieldConfig"]["overrides"] = [
+        por_nombre("Bajada", color={"mode": "fixed", "fixedColor": "green"}),
+        por_nombre("Subida", color={"mode": "fixed", "fixedColor": "yellow"})]
+    p.update(timeFrom="24h", interval="1h")
+    return p
+
+
+def libre_nas(pool, x, y):
+    """Medidor con el espacio libre de un pool; el máximo es su tamaño."""
+    sel = f'host="nas-01",pool="{pool}"'
+    return panel("gauge", f"Libre en {pool}", [
+        consulta(f"max(homelab_storage_pool_size_bytes{{{sel}}}) - max(homelab_storage_pool_used_bytes{{{sel}}})",
+                 pool, instant=True),
+        consulta(f"max(homelab_storage_pool_size_bytes{{{sel}}})", "tamaño", "B", instant=True)],
+        x, y, 3, 7, "bytes", None,
+        {"min": 0, "decimals": 1, "color": {"mode": "fixed", "fixedColor": "green"}},
+        transformations=[{"id": "configFromData", "options": {
+            "configRefId": "B", "mappings": [{"fieldName": "tamaño", "handlerKey": "max"}]}}],
+        options={"reduceOptions": {"calcs": ["lastNotNull"]}, "showThresholdMarkers": False})
+
+
+def cabecera(equipos):
+    fis = FISICOS
+    rojo_si_hay = pasos((None, "green"), (1, "red"))
     total = de_otro("homelab-discos.json", "Capacidad útil total")["targets"][0]["expr"]
     usado = de_otro("homelab-discos.json", "Ocupado")["targets"][0]["expr"]
-    paneles += [
-        stat("Disco total", total, 12, 4, 4, 4, "bytes",
-             desc="Capacidad útil de los pools y discos de datos, como en Homelab · Discos."),
-        stat("Disco usado", usado, 16, 4, 4, 4, "bytes"),
-        stat("Disco ocupado", f'100 * {usado} / {total}', 20, 4, 4, 4, "percent", SEMAFORO),
+    pct = next(t["expr"] for t in de_otro("homelab-discos.json", "Pools y discos de datos")["targets"]
+               if t["refId"] == "D")
+    pools = barras("Almacenamiento", [consulta(f'sort_desc({pct} and on (host, pool) '
+                   f'homelab_storage_pool_size_bytes{{pool!="boot-pool",pool!="/"}})', "{{host}} · {{pool}}",
+                   instant=True)], 16, 0, 8, 8)
+    pools["options"]["displayMode"] = "basic"
+    lcd = barras("Pools del NAS", [consulta(
+        'max by (pool) (100 * homelab_storage_pool_used_bytes{host="nas-01"} / '
+        'homelab_storage_pool_size_bytes{host="nas-01"})', "{{pool}}", instant=True)], 0, 11, 6, 7)
+    lcd["options"]["orientation"] = "horizontal"
+    lcd["options"]["namePlacement"] = "top"
+    disco_nas = serie("NAS: lectura (+) y escritura (−)", [
+        consulta('sum(rate(node_disk_read_bytes_total{host="nas-01",device=~"sd."}[$__rate_interval]))', "Lectura"),
+        consulta('-sum(rate(node_disk_written_bytes_total{host="nas-01",device=~"sd."}[$__rate_interval]))',
+                 "Escritura", "B")], 12, 11, 12, 7, "Bps", relleno=30)
+    return [
+        cifra("CPU del homelab", f'100 * (1 - avg(rate(node_cpu_seconds_total{{mode="idle",{fis}}}[5m])))',
+              0, 0, 4, 8, "percent", "green", True, desc="Media de las máquinas físicas."),
+        cifra("Núcleos", f'count(node_cpu_seconds_total{{mode="idle",{fis}}})', 4, 0, 4, 4, decimales=0,
+              desc="Máquinas físicas encendidas."),
+        cifra("Memoria total", f'sum({ram_total(fis)})', 8, 0, 4, 4, "bytes",
+              desc="Máquinas físicas encendidas."),
+        cifra("Disco total", total, 12, 0, 4, 4, "bytes",
+              desc="Capacidad útil de los pools y discos de datos, como en Homelab · Discos."),
+        cifra("Vatios de CPU", 'sum(sum by (host) (rate(node_rapl_package_joules_total[5m])))', 4, 4, 4, 4,
+              "watt", "green", True, desc="RAPL: solo el paquete de CPU, no el consumo en el enchufe."),
+        cifra("Memoria en uso", f'sum({ram_usada(fis)})', 8, 4, 4, 4, "bytes", "green", True),
+        cifra("Disco usado", usado, 12, 4, 4, 4, "bytes", "green"),
+        pools,
+        aviso("Equipos OK", f'count({equipos} == 1) or vector(0)', 0, 8, pasos((None, "green"))),
+        aviso("Caídos", f'count({equipos} == 0) or vector(0)', 4, 8, rojo_si_hay,
+              "Incluye el PC de gaming cuando está apagado."),
+        aviso("Alertas", 'count(ALERTS{alertstate="firing"}) or vector(0)', 8, 8,
+              pasos((None, "green"), (1, "orange"))),
+        aviso("Webs caídas", 'count(probe_success == 0) or vector(0)', 12, 8, rojo_si_hay),
+        aviso("VM y LXC", 'count((pve_up == 1) and on (id) pve_guest_info{template="0"}) or vector(0)',
+              16, 8, AZUL),
+        aviso("Contenedores", 'count(time() - container_last_seen{name!="",host!="k3s-01"} < 90)', 20, 8, AZUL),
+        lcd,
+        libre_nas("tank", 6, 11),
+        libre_nas("vault", 9, 11),
+        disco_nas,
+        *velocidades(18),
     ]
 
-    # Internet
-    paneles += [
-        stat("Internet: bajada", "speedtest_tracker_download_bits", 0, 8, 5, 4, "bps",
-             desc="Último test de Speedtest Tracker (uno cada hora)."),
-        stat("Internet: subida", "speedtest_tracker_upload_bits", 5, 8, 5, 4, "bps"),
-        stat("Latencia", "speedtest_tracker_ping_ms", 10, 8, 4, 4, "ms"),
-        stat("Bajando ahora", f'8 * rate(node_network_receive_bytes_total{{{WAN}}}[2m])', 14, 8, 5, 4, "bps",
-             desc="Tráfico de la WAN en el firewall."),
-        stat("Subiendo ahora", f'8 * rate(node_network_transmit_bytes_total{{{WAN}}}[2m])', 19, 8, 5, 4, "bps"),
-    ]
 
+def red_dashboard():
+    """En «Red y OPNsense» cambia la zona de velocidad; el resto del dashboard se conserva."""
+    d = json.loads((DIR / "homelab-red.json").read_text())
+    por_titulo = {p["title"]: p for p in d["panels"]}
+    nuevos = velocidades(0) + [speedtest(0, 0, 24, 9)]
+    viejos = [("Último test: bajada", "Speed Test: bajada"), ("Último test: subida", "Speed Test: subida"),
+              ("Último test: latencia", "Latencia"),
+              ("Speedtest: velocidad de la línea (un test cada hora)", "Speed test (últimas 24 h)")]
+    hechos = []
+    for (viejo, titulo), nuevo in zip(viejos, nuevos):
+        p = por_titulo.get(viejo) or por_titulo[titulo]
+        nuevo["id"] = p["id"]
+        d["panels"][d["panels"].index(p)] = nuevo
+        hechos.append(nuevo)
+    wan = por_titulo["WAN en tiempo real (bytes/s)"]
+    colocar_con_id = [(wan, 0, 5, 20, 9), (por_titulo["Bajada ahora"], 20, 5, 4, 4),
+                      (por_titulo["Subida ahora"], 20, 9, 4, 5)]
+    for p, x, y, w, h in colocar_con_id:
+        p["gridPos"] = {"x": x, "y": y, "w": w, "h": h}
+        hechos.append(p)
+    hechos[3]["gridPos"] = {"x": 0, "y": 14, "w": 24, "h": 9}
+    resto = [p for p in d["panels"] if p not in hechos]
+    salto = 23 - min(p["gridPos"]["y"] for p in resto)
+    for p in resto:
+        p["gridPos"]["y"] += salto
+    d["panels"].sort(key=lambda p: (p["gridPos"]["y"], p["gridPos"]["x"]))
+    return d
+
+
+def contenedores_dashboard():
+    """La tabla de «Contenedores»: sin columna de stack y con el estado junto al nombre."""
+    d = json.loads((DIR / "homelab-contenedores.json").read_text())
+    p = next(p for p in d["panels"] if p.get("title") == "Uso y límites por contenedor")
+    base = 'job="cadvisor",host=~"$host",container_label_com_docker_compose_project=~"$stack"'
+    targets = [t for t in p["targets"] if t["refId"] != "H"]
+    for t in targets:
+        t["expr"] = t["expr"].replace("by (name, host, container_label_com_docker_compose_project)",
+                                      "by (name, host)")
+    # Caído: visto en las últimas 24 h pero no en los últimos 90 s. Los de Woodpecker (wp_) duran un momento.
+    estado = (f'max by (name, host) ((time() - last_over_time(container_last_seen{{{base},name!="",'
+              f'name!~"wp_.*"}}[24h])) < bool 90) or '
+              f'group by (name, host) (container_last_seen{{{base},name=~"wp_.*"}})')
+    targets.append(consulta(estado, ref="H", tabla=True))
+    p["targets"] = targets
+    organizar = next(t for t in p["transformations"] if t["id"] == "organize")["options"]
+    organizar["indexByName"] = {n: i for i, n in enumerate(
+        ["host", "name", "Value #H"] + [f"Value #{c}" for c in "ABCDEFG"])}
+    organizar["renameByName"].pop("container_label_com_docker_compose_project", None)
+    organizar["renameByName"]["Value #H"] = "Estado"
+    over = [o for o in p["fieldConfig"]["overrides"] if o["matcher"]["options"] != "Estado"]
+    over.append(por_nombre("Estado", custom__width=90, custom__align="center",
+                           custom__cellOptions={"type": "color-background", "mode": "basic"},
+                           mappings=[{"type": "value", "options": {
+                               "1": {"text": "OK", "color": "green"}, "0": {"text": "Caído", "color": "red"}}}]))
+    p["fieldConfig"]["overrides"] = over
+    return d
+
+
+def vision_global(mapa):
+    equipos = 'up{job=~"node|workstation"}'
+    paneles = []
     h = 'host=~".+"'
 
     def red(sentido):
@@ -403,25 +533,24 @@ def vision_global(mapa):
         colocar(de_otro("homelab-discos.json", "Pools y discos de datos"), 0, 35, 24, 11),
         almacenes,
         fila("Red e internet", 57),
-        serie("Internet en tiempo real: bajada (+) y subida (−)", [
-            consulta(f'8 * rate(node_network_receive_bytes_total{{{WAN}}}[$__rate_interval])', "Bajada"),
-            consulta(f'-8 * rate(node_network_transmit_bytes_total{{{WAN}}}[$__rate_interval])', "Subida", "B")],
-            0, 58, 12, 8, "bps", relleno=30),
-        serie("Speedtest: velocidad de la línea", [
-            consulta("max(speedtest_tracker_download_bits)", "Bajada"),
-            consulta("max(speedtest_tracker_upload_bits)", "Subida", "B")], 12, 58, 12, 8, "bps"),
-        serie("Bajada por equipo", [consulta(red("receive"), "{{host}}")], 0, 66, 12, 8, "Bps"),
-        serie("Subida por equipo", [consulta(red("transmit"), "{{host}}")], 12, 66, 12, 8, "Bps"),
-        fila("Comparativa entre equipos", 74),
-        serie("CPU (%)", [consulta(cpu(h), "{{host}}")], 0, 75, 12, 8, "percent", maximo=100, relleno=0),
-        serie("RAM usada (%)", [consulta(ram_pct(h), "{{host}}")], 12, 75, 12, 8, "percent", maximo=100, relleno=0),
-        serie("Temperatura de CPU", [consulta(temp(h), "{{host}}")], 0, 83, 12, 8, "celsius", relleno=0),
+        colocar(de_otro("homelab-red.json", "WAN en tiempo real (bytes/s)"), 0, 58, 12, 10,
+                "Internet en tiempo real (bytes/s)"),
+        speedtest(12, 58, 12, 10),
+        serie("Bajada por equipo", [consulta(red("receive"), "{{host}}")], 0, 68, 12, 8, "Bps"),
+        serie("Subida por equipo", [consulta(red("transmit"), "{{host}}")], 12, 68, 12, 8, "Bps"),
+        fila("Comparativa entre equipos", 76),
+        serie("CPU (%)", [consulta(cpu(h), "{{host}}")], 0, 77, 12, 8, "percent", maximo=100, relleno=0),
+        serie("RAM usada (%)", [consulta(ram_pct(h), "{{host}}")], 12, 77, 12, 8, "percent", maximo=100, relleno=0),
+        serie("Temperatura de CPU", [consulta(temp(h), "{{host}}")], 0, 85, 12, 8, "celsius", relleno=0),
         serie("Consumo de CPU por equipo (RAPL)",
               [consulta('sum by (host) (rate(node_rapl_package_joules_total[$__rate_interval]))', "{{host}}")],
-              12, 83, 12, 8, "watt"),
+              12, 85, 12, 8, "watt"),
     ]
-    mapa["gridPos"] = {"x": 0, "y": 91, "w": 24, "h": 1}
+    mapa["gridPos"] = {"x": 0, "y": 93, "w": 24, "h": 1}
     paneles.append(mapa)
+    for p in paneles:
+        p["gridPos"]["y"] += 11
+    paneles = cabecera(equipos) + paneles
     return dashboard("homelab-vision-global", "Homelab · Visión global", ["homelab", "nodos"], [], paneles, "now-6h")
 
 
@@ -534,6 +663,8 @@ def main():
     mapa = next(p for p in actual["panels"] if p["type"] == "row" and p["title"] == "Mapa")
     escribir("homelab-vision-global.json", vision_global(mapa))
     escribir("homelab-host.json", host())
+    escribir("homelab-red.json", red_dashboard())
+    escribir("homelab-contenedores.json", contenedores_dashboard())
 
 
 if __name__ == "__main__":
