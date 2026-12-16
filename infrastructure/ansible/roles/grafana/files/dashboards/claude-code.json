@@ -411,7 +411,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 16,
         "w": 12,
         "h": 8
       },
@@ -467,7 +467,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 16,
         "w": 12,
         "h": 8
       },
@@ -522,7 +522,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 24,
         "w": 12,
         "h": 8
       },
@@ -577,7 +577,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 16,
+        "y": 24,
         "w": 12,
         "h": 8
       },
@@ -633,7 +633,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 32,
         "w": 24,
         "h": 9
       },
@@ -885,7 +885,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 41,
         "w": 6,
         "h": 4
       },
@@ -944,7 +944,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 33,
+        "y": 41,
         "w": 6,
         "h": 4
       },
@@ -1003,7 +1003,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 33,
+        "y": 41,
         "w": 6,
         "h": 4
       },
@@ -1062,7 +1062,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 33,
+        "y": 41,
         "w": 6,
         "h": 4
       },
@@ -1357,7 +1357,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 45,
         "w": 24,
         "h": 9
       },
@@ -1403,6 +1403,74 @@
         }
       },
       "description": "Tokens de la última respuesta de cada sesión, leídos del historial local. No cuenta subagentes."
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Sesiones a lo largo del tiempo",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "legendFormat": "Abiertas",
+          "expr": "count(count by (session_id) (present_over_time(claude_code_token_usage_tokens_total{host_name=~\"$host\"}[1m]))) or vector(0)"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "legendFormat": "Trabajando",
+          "expr": "count(count by (session_id) (changes(claude_code_token_usage_tokens_total{host_name=~\"$host\"}[1m]) > 0)) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "lineInterpolation": "stepAfter"
+          },
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Abiertas: sesiones que envían métricas. Trabajando: las que han gastado tokens en el último minuto."
     }
   ]
 }
