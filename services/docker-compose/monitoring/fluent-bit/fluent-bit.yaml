@@ -23,11 +23,14 @@ pipeline:
       buffer_max_size: 256k
       skip_long_lines: true
       db: /state/docker.db
+      # Sin fsync en cada apunte: en el disco mecánico de pve-aux dejaba el iowait en el 30 %
+      db.sync: "off"
       storage.type: filesystem
     - name: systemd
       tag: journal
       path: /var/log/journal
       db: /state/journal.db
+      db.sync: "off"
       read_from_tail: true
       storage.type: filesystem
 

@@ -11,6 +11,8 @@ pipeline:
       tag: journal
       path: /var/log/journal
       db: /var/lib/fluent-bit/journal.db
+      # Sin fsync en cada apunte: en el disco mecánico de pve-aux dejaba el iowait en el 30 %
+      db.sync: "off"
       read_from_tail: true
       storage.type: filesystem
 
