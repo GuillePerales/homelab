@@ -164,6 +164,17 @@ scrape_configs:
         regex: '[a-z]+://([^/:]+).*'
         target_label: tracker
         replacement: '$1'
+      # De la cardinalidad aumentada solo se usa qbittorrent_torrent_info (una serie por torrent,
+      # con su estado). Fuera la serie por cada estado posible, el comentario y la ruta.
+      - source_labels: [__name__]
+        regex: qbittorrent_torrent_(state|comment|save_path)
+        action: drop
+{% for label in ['comment', 'save_path', 'added_on', 'completed_on', 'category'] %}
+      - source_labels: [__name__]
+        regex: qbittorrent_torrent_info
+        target_label: {{ label }}
+        replacement: ''
+{% endfor %}
 {% endif %}
 
 {% if prometheus_pve_exporter_address and prometheus_pve_target %}
