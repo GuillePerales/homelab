@@ -1,0 +1,21 @@
+[Unit]
+Description=Prometheus exporter de FPS y frametime (MangoHud)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# Corre como el usuario que juega: solo necesita leer su carpeta de logs
+User={{ mangohud_exporter_user }}
+ExecStart={{ mangohud_exporter_bin }} \
+  --log-dir={{ mangohud_exporter_log_dir }} \
+  --listen={{ mangohud_exporter_listen }} \
+  --ignore={{ mangohud_exporter_ignore | join(',') }}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

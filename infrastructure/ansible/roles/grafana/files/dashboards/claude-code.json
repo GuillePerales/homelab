@@ -411,7 +411,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 8,
         "w": 12,
         "h": 8
       },
@@ -467,7 +467,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 4,
+        "y": 8,
         "w": 12,
         "h": 8
       },
@@ -522,7 +522,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 16,
         "w": 12,
         "h": 8
       },
@@ -577,7 +577,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 12,
+        "y": 16,
         "w": 12,
         "h": 8
       },
@@ -633,7 +633,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 24,
         "w": 24,
         "h": 9
       },
@@ -643,7 +643,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (session_id, host_name) (last_over_time(claude_code_token_usage_tokens_total{host_name=~\"$host\"}[$__range]))",
+          "expr": "sum by (session_id, host_name) (last_over_time(claude_code_token_usage_tokens_total{host_name=~\"$host\",type=\"input\"}[$__range]))",
           "refId": "A",
           "legendFormat": "",
           "instant": true,
@@ -655,7 +655,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (session_id) (last_over_time(claude_code_cost_usage_USD_total{host_name=~\"$host\"}[$__range]))",
+          "expr": "sum by (session_id) (last_over_time(claude_code_token_usage_tokens_total{host_name=~\"$host\",type=\"output\"}[$__range]))",
           "refId": "B",
           "legendFormat": "",
           "instant": true,
@@ -667,8 +667,44 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (session_id) (last_over_time(claude_code_active_time_seconds_total{host_name=~\"$host\"}[$__range]))",
+          "expr": "sum by (session_id) (last_over_time(claude_code_token_usage_tokens_total{host_name=~\"$host\",type=\"cacheRead\"}[$__range]))",
           "refId": "C",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (session_id) (last_over_time(claude_code_token_usage_tokens_total{host_name=~\"$host\",type=\"cacheCreation\"}[$__range]))",
+          "refId": "D",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (session_id) (last_over_time(claude_code_cost_usage_USD_total{host_name=~\"$host\"}[$__range]))",
+          "refId": "E",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (session_id) (last_over_time(claude_code_active_time_seconds_total{host_name=~\"$host\"}[$__range]))",
+          "refId": "F",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -690,14 +726,20 @@
               "Time": true,
               "Time 1": true,
               "Time 2": true,
-              "Time 3": true
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true
             },
             "renameByName": {
               "session_id": "Sesión",
               "host_name": "Equipo",
-              "Value #A": "Tokens",
-              "Value #B": "Coste (USD)",
-              "Value #C": "Activo (s)"
+              "Value #A": "Entrada nueva",
+              "Value #B": "Salida",
+              "Value #C": "Caché leída",
+              "Value #D": "Caché escrita",
+              "Value #E": "Coste (USD)",
+              "Value #F": "Activo (s)"
             }
           }
         },
@@ -707,7 +749,7 @@
             "fields": {},
             "sort": [
               {
-                "field": "Tokens",
+                "field": "Salida",
                 "desc": true
               }
             ]
@@ -756,7 +798,43 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Tokens"
+              "options": "Entrada nueva"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Salida"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Caché leída"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Caché escrita"
             },
             "properties": [
               {
@@ -784,7 +862,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 33,
         "w": 6,
         "h": 4
       },
@@ -843,7 +921,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 29,
+        "y": 33,
         "w": 6,
         "h": 4
       },
@@ -902,7 +980,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 29,
+        "y": 33,
         "w": 6,
         "h": 4
       },
@@ -961,7 +1039,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 29,
+        "y": 33,
         "w": 6,
         "h": 4
       },
@@ -972,6 +1050,242 @@
             "uid": "prometheus"
           },
           "expr": "sum(last_over_time(claude_code_code_edit_tool_decision_total{host_name=~\"$host\",decision=\"accept\"}[$__range]) - (claude_code_code_edit_tool_decision_total{host_name=~\"$host\",decision=\"accept\"} offset $__range or last_over_time(claude_code_code_edit_tool_decision_total{host_name=~\"$host\",decision=\"accept\"}[$__range]) * 0)) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Entrada nueva (rango)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(last_over_time(claude_code_token_usage_tokens_total{type=\"input\",host_name=~\"$host\"}[$__range]) - (claude_code_token_usage_tokens_total{type=\"input\",host_name=~\"$host\"} offset $__range or last_over_time(claude_code_token_usage_tokens_total{type=\"input\",host_name=~\"$host\"}[$__range]) * 0))",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Salida (rango)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(last_over_time(claude_code_token_usage_tokens_total{type=\"output\",host_name=~\"$host\"}[$__range]) - (claude_code_token_usage_tokens_total{type=\"output\",host_name=~\"$host\"} offset $__range or last_over_time(claude_code_token_usage_tokens_total{type=\"output\",host_name=~\"$host\"}[$__range]) * 0))",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "Caché leída (rango)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(last_over_time(claude_code_token_usage_tokens_total{type=\"cacheRead\",host_name=~\"$host\"}[$__range]) - (claude_code_token_usage_tokens_total{type=\"cacheRead\",host_name=~\"$host\"} offset $__range or last_over_time(claude_code_token_usage_tokens_total{type=\"cacheRead\",host_name=~\"$host\"}[$__range]) * 0))",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 19,
+      "type": "stat",
+      "title": "Caché escrita (rango)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(last_over_time(claude_code_token_usage_tokens_total{type=\"cacheCreation\",host_name=~\"$host\"}[$__range]) - (claude_code_token_usage_tokens_total{type=\"cacheCreation\",host_name=~\"$host\"} offset $__range or last_over_time(claude_code_token_usage_tokens_total{type=\"cacheCreation\",host_name=~\"$host\"}[$__range]) * 0))",
           "refId": "A",
           "legendFormat": "",
           "instant": true,

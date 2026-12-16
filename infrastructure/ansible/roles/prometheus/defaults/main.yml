@@ -23,6 +23,7 @@ prometheus_workstation_hosts: "{{ groups['workstation'] }}"
 prometheus_workstation_gpu_port: 9835
 prometheus_workstation_ebpf_port: 9435
 prometheus_workstation_smartctl_port: 9633
+prometheus_workstation_fps_port: 9445
 
 # Alertmanagers a los que enviar alertas (host:puerto). Vacío hasta que exista el rol.
 prometheus_alertmanagers: []

@@ -80,6 +80,17 @@ scrape_configs:
           host: {{ h }}
 {% endfor %}
 
+  # FPS y frametime de los juegos (CSV de MangoHud)
+  - job_name: workstation_fps
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    static_configs:
+{% for h in prometheus_workstation_hosts %}
+      - targets: ["{{ hostvars[h].monitoring_address }}:{{ prometheus_workstation_fps_port }}"]
+        labels:
+          host: {{ h }}
+{% endfor %}
+
   # SMART del PC: mismo exporter que los Proxmox, en job aparte para que el dashboard de
   # discos lo recoja por la etiqueta host y apagar el PC no cuente como exporter caído.
   - job_name: workstation_smartctl

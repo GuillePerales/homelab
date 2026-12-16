@@ -1,0 +1,11 @@
+---
+# FPS y frametime a partir de los CSV de MangoHud. MangoHud tiene que estar registrando
+# (autostart_log o su atajo de log); la carpeta es su output_folder.
+mangohud_exporter_user: "{{ ansible_user }}"
+mangohud_exporter_log_dir: "/home/{{ mangohud_exporter_user }}/.local/share/goverlay/logs"
+mangohud_exporter_listen: "0.0.0.0:9445"
+# Procesos que cargan MangoHud sin ser juegos (nombre del CSV sin la fecha)
+mangohud_exporter_ignore:
+  - Telegram
+  - vkcube
+mangohud_exporter_bin: /usr/local/bin/mangohud_exporter

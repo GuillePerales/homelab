@@ -1,0 +1,42 @@
+---
+- name: Install the exporter
+  ansible.builtin.copy:
+    src: mangohud_exporter.py
+    dest: "{{ mangohud_exporter_bin }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart mangohud_exporter
+
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: mangohud_exporter.service.j2
+    dest: /etc/systemd/system/mangohud_exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart mangohud_exporter
+
+- name: Enable and start mangohud_exporter
+  ansible.builtin.systemd_service:
+    name: mangohud_exporter
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply pending restart
+  ansible.builtin.meta: flush_handlers
+
+- name: Check that metrics are served
+  ansible.builtin.uri:
+    url: "http://{{ mangohud_exporter_check_address }}:{{ mangohud_exporter_listen.split(':') | last }}/metrics"
+    return_content: true
+  vars:
+    mangohud_exporter_check_address: >-
+      {{ '127.0.0.1' if mangohud_exporter_listen.startswith('0.0.0.0') else mangohud_exporter_listen.split(':') | first }}
+  register: mangohud_exporter_metrics
+  until: mangohud_exporter_metrics.status == 200
+  retries: 5
+  delay: 2
+  changed_when: false
+  failed_when: "'mangohud_frametime_seconds' not in mangohud_exporter_metrics.content"
