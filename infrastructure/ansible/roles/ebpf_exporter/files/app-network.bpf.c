@@ -26,8 +26,7 @@ struct key_t {
     char comm[16];
     u8 direction;
     u8 protocol;
-    u16 pad;
-};
+}; // 18 bytes, sin relleno: tiene que sumar lo mismo que las etiquetas de app-network.yaml
 
 struct {
     __uint(type, BPF_MAP_TYPE_LRU_HASH);
