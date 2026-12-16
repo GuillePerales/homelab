@@ -307,7 +307,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(node_hwmon_temp_celsius{job=\"workstation\",sensor=\"temp1\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{chip_name=\"k10temp\"})",
+          "expr": "max(node_hwmon_temp_celsius{job=\"workstation\",sensor=\"temp1\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job=\"workstation\",chip_name=\"k10temp\"})",
           "refId": "A",
           "legendFormat": "",
           "instant": true,
@@ -729,7 +729,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "node_hwmon_temp_celsius{job=\"workstation\",sensor=\"temp1\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{chip_name=\"k10temp\"}",
+          "expr": "node_hwmon_temp_celsius{job=\"workstation\",sensor=\"temp1\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job=\"workstation\",chip_name=\"k10temp\"}",
           "refId": "A",
           "legendFormat": "CPU (Tctl)"
         },
@@ -738,7 +738,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "node_hwmon_temp_celsius{job=\"workstation\",sensor=\"temp1\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{chip_name=\"nvme\"}",
+          "expr": "node_hwmon_temp_celsius{job=\"workstation\",sensor=\"temp1\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job=\"workstation\",chip_name=\"nvme\"}",
           "refId": "B",
           "legendFormat": "NVMe"
         },
