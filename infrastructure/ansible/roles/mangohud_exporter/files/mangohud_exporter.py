@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Exporter de Prometheus para los CSV que MangoHud escribe mientras se juega.
 
-Sigue los CSV que están creciendo en la carpeta de logs (uno por proceso) y publica FPS e
+Sigue los CSV que están creciendo en la carpeta de logs (uno por proceso), también en
+subcarpetas porque GOverlay los mueve a una por juego, y publica FPS e
 histograma de frametime por juego. Solo biblioteca estándar.
 """
 
@@ -80,7 +81,8 @@ class Collector:
     def poll(self):
         now = time.time()
         with self.lock:
-            for path in glob.glob(os.path.join(glob.escape(self.directory), "*.csv")):
+            pattern = os.path.join(glob.escape(self.directory), "**", "*.csv")
+            for path in glob.glob(pattern, recursive=True):
                 name = os.path.basename(path)
                 game = STAMP.sub("", name)
                 if game == name or game.lower() in self.ignore:
@@ -88,9 +90,11 @@ class Collector:
                 try:
                     if now - os.path.getmtime(path) > WINDOW:
                         continue
-                    log = self.logs.get(path)
+                    # Por nombre y no por ruta: si se mueve a mitad de partida se sigue donde iba
+                    log = self.logs.get(name)
                     if log is None or log.columns is None:
-                        log = self.logs[path] = Log(path)
+                        log = self.logs[name] = Log(path)
+                    log.path = path
                     if log.columns is None:
                         continue
                     for fps, frametime in log.read():

@@ -1,5 +1,9 @@
 # Exclusiones de restic para backup-offsite.sh: lo regenerable o lo que ya va en otro formato.
 
+# Datastore de PBS: las VM y los CT tienen sus copias en el PBS de pve-main, pve-lab y el USB.
+# No van a restic ni a Proton
+/mnt/tank/backups/proxmox
+
 # Snapshots ZFS visibles: duplicarían cada dataset tantas veces como snapshots tenga
 .zfs
 
