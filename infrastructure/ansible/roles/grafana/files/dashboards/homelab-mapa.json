@@ -40,7 +40,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "up{job=\"node\"}",
+          "expr": "up{job=~\"node|workstation\"}",
           "legendFormat": "host:{{host}}",
           "instant": true,
           "range": false
@@ -84,7 +84,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 - avg by (host) (rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\"}[5m])) * 100",
+          "expr": "100 - avg by (host) (rate(node_cpu_seconds_total{job=~\"node|workstation\",mode=\"idle\"}[5m])) * 100",
           "legendFormat": "cpu:{{host}}",
           "instant": true,
           "range": false
@@ -95,7 +95,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"node\"} / node_memory_MemTotal_bytes{job=\"node\"})",
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=~\"node|workstation\"} / node_memory_MemTotal_bytes{job=~\"node|workstation\"})",
           "legendFormat": "ram:{{host}}",
           "instant": true,
           "range": false
@@ -1861,7 +1861,7 @@
                 },
                 "size": 12,
                 "align": "center",
-                "valign": "middle",
+                "valign": "top",
                 "text": {
                   "mode": "fixed",
                   "fixed": ""
@@ -1884,9 +1884,10 @@
               },
               "border": {
                 "color": {
-                  "fixed": "#4b5563"
+                  "fixed": "#4b5563",
+                  "field": "host:wks-01"
                 },
-                "width": 1,
+                "width": 2,
                 "radius": 6
               }
             },
@@ -1911,7 +1912,7 @@
               },
               "placement": {
                 "left": 10,
-                "top": 595.0,
+                "top": 578,
                 "width": 200,
                 "height": 18
               },
@@ -1949,9 +1950,163 @@
               },
               "placement": {
                 "left": 10,
-                "top": 613.0,
+                "top": 596,
                 "width": 200,
                 "height": 18
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0,
+                "radius": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "cpu-et wks-01",
+              "config": {
+                "color": {
+                  "fixed": "#8b949e"
+                },
+                "size": 10,
+                "align": "left",
+                "valign": "middle",
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "CPU"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 37,
+                "top": 632,
+                "width": 34,
+                "height": 16
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0,
+                "radius": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "cpu wks-01",
+              "config": {
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 11,
+                "align": "left",
+                "valign": "middle",
+                "text": {
+                  "mode": "field",
+                  "field": "cpu:wks-01",
+                  "fixed": ""
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 69,
+                "top": 632,
+                "width": 40,
+                "height": 16
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0,
+                "radius": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "ram-et wks-01",
+              "config": {
+                "color": {
+                  "fixed": "#8b949e"
+                },
+                "size": 10,
+                "align": "left",
+                "valign": "middle",
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "RAM"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 111,
+                "top": 632,
+                "width": 34,
+                "height": 16
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0,
+                "radius": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "ram wks-01",
+              "config": {
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 11,
+                "align": "left",
+                "valign": "middle",
+                "text": {
+                  "mode": "field",
+                  "field": "ram:wks-01",
+                  "fixed": ""
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 143,
+                "top": 632,
+                "width": 40,
+                "height": 16
               },
               "background": {
                 "color": {

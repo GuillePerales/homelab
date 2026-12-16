@@ -1374,6 +1374,72 @@
           "mode": "multi"
         }
       }
+    },
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "Bajada por equipo",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 82,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "legendFormat": "{{host}}",
+          "expr": "sum by (host) (rate(node_network_receive_bytes_total{host!=\"fw-01\",device!~\"lo|veth.*|docker.*|br-.*|fwbr.*|fwpr.*|fwln.*|tap.*|macvlan.*|tailscale.*|wg.*|virbr.*|flannel.*|cni.*\"}[$__rate_interval]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "description": "Tráfico total de cada equipo con node_exporter (todas sus interfaces físicas y VLAN, incluido lo local). El firewall va aparte."
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Subida por equipo",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 82,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "legendFormat": "{{host}}",
+          "expr": "sum by (host) (rate(node_network_transmit_bytes_total{host!=\"fw-01\",device!~\"lo|veth.*|docker.*|br-.*|fwbr.*|fwpr.*|fwln.*|tap.*|macvlan.*|tailscale.*|wg.*|virbr.*|flannel.*|cni.*\"}[$__rate_interval]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "description": "Tráfico total de cada equipo con node_exporter (todas sus interfaces físicas y VLAN, incluido lo local). El firewall va aparte."
     }
   ]
 }
