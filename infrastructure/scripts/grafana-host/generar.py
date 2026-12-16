@@ -54,7 +54,11 @@ def swap_usada(h):
 
 def disco_pct(extra):
     sel = f'{extra},{FS}'
-    return f'100 * (1 - node_filesystem_avail_bytes{{{sel}}} / node_filesystem_size_bytes{{{sel}}})'
+    pct = f'100 * (1 - node_filesystem_avail_bytes{{{sel}}} / node_filesystem_size_bytes{{{sel}}})'
+    # /srv repite / cuando es un subvolumen btrfs del mismo disco
+    return (
+        f'{pct} unless on (host, device, mountpoint) (node_filesystem_size_bytes{{{extra},mountpoint="/srv"}} '
+        f'and on (host, device) node_filesystem_size_bytes{{{extra},mountpoint="/"}})')
 
 
 def nucleos(h):
@@ -379,10 +383,12 @@ def libre_nas(pool, x, y):
                  pool, instant=True),
         consulta(f"max(homelab_storage_pool_size_bytes{{{sel}}})", "tamaño", "B", instant=True)],
         x, y, 3, 7, "bytes", None,
-        {"min": 0, "decimals": 1, "color": {"mode": "fixed", "fixedColor": "green"}},
+        {"min": 0, "decimals": 1, "color": {"mode": "thresholds"}, "thresholds": {"mode": "percentage", "steps": [
+            {"color": "red", "value": None}, {"color": "orange", "value": 10}, {"color": "green", "value": 25}]}},
         transformations=[{"id": "configFromData", "options": {
             "configRefId": "B", "mappings": [{"fieldName": "tamaño", "handlerKey": "max"}]}}],
-        options={"reduceOptions": {"calcs": ["lastNotNull"]}, "showThresholdMarkers": False})
+        options={"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                 "justifyMode": "center", "showThresholdMarkers": True})
 
 
 def cabecera(equipos):
@@ -556,6 +562,9 @@ def vision_global(mapa):
     for p in paneles:
         p["gridPos"]["y"] += 11
     paneles = cabecera(equipos) + paneles
+    for p in paneles:
+        if p["type"] == "timeseries":
+            p["options"]["legend"] = leyenda_tabla("lastNotNull")
     return dashboard("homelab-vision-global", "Homelab · Visión global", ["homelab", "nodos"], [], paneles, "now-6h")
 
 
@@ -605,41 +614,122 @@ def almacenamiento(h, x, y, w, ht):
     return p
 
 
+# Sensor (chip_name de hwmon) → nombre que se lee
+SENSORES = [("amdgpu", "Gráfica integrada"), ("nvme", "SSD NVMe"), ("prom21.*", "Chipset (USB)"),
+            ("pch.*", "Chipset"), ("r8169.*|i350.*|e1000.*|igb.*|atlantic.*", "Tarjeta de red"),
+            ("iwlwifi.*", "Wifi"), ("acpitz", "Placa (ACPI)"), ("gigabyte_wmi|hp.*", "Placa base"),
+            ("jc42", "Memoria RAM")]
+CPU_CHIP = 'chip=~".*coretemp.*|pci0000:00_0000:00:18_3"'
+
+
 def lcd_temp(titulo, targets, x, y, maximo, umbrales, nombre=None, desc=None):
-    p = barras(titulo, targets, x, y, 8, 7, "celsius", maximo, umbrales, desc, nombre)
+    p = barras(titulo, targets, x, y, 8, 10, "celsius", maximo, umbrales, desc, nombre)
     p["fieldConfig"]["defaults"].update(decimals=0, noValue="Sin sensores")
+    p["options"].update(orientation="horizontal", namePlacement="left", text={"titleSize": 13, "valueSize": 16})
     return p
 
 
 def temperaturas(h, y):
-    cpu_chip = 'chip=~".*coretemp.*|pci0000:00_0000:00:18_3"'
     normal = pasos((None, "green"), (70, "orange"), (85, "red"))
-    placa = lcd_temp("CPU y placa", [
-        consulta(f'max(node_hwmon_temp_celsius{{{h},{cpu_chip},sensor="temp1"}})', "CPU", "A", instant=True),
-        consulta(f'max by (chip_name) (node_hwmon_temp_celsius{{{h},chip!~".*coretemp.*|pci0000:00_0000:00:18_3"}} '
-                 f'* on (host, chip) group_left (chip_name) node_hwmon_chip_names)', "{{chip_name}}", "B",
-                 instant=True)], 0, y, 100, normal)
-    nucleos_ = lcd_temp("Núcleos", [consulta(
-        f'node_hwmon_temp_celsius{{{h}}} * on (host, chip, sensor) group_left (label) '
-        f'node_hwmon_sensor_label{{label=~"Core.*|Tccd.*"}}', "{{label}}", instant=True)],
-        8, y, 100, normal, "${__field.labels.label}")
+    otros = (f'label_replace(node_hwmon_temp_celsius{{{h},chip!~".*coretemp.*|pci0000:00_0000:00:18_3"}} '
+             f'* on (host, chip) group_left (chip_name) node_hwmon_chip_names, "nombre", "$1", "chip_name", "(.*)")')
+    for patron, nombre in SENSORES:
+        otros = f'label_replace({otros}, "nombre", "{nombre}", "chip_name", "{patron}")'
+    placa = lcd_temp("CPU, placa y componentes", [
+        consulta(f'max(node_hwmon_temp_celsius{{{h},{CPU_CHIP},sensor="temp1"}})', "Procesador", "A", instant=True),
+        consulta(f"max by (nombre) ({otros})", "{{nombre}}", "B", instant=True),
+        consulta(f"max(nvidia_smi_temperature_gpu{{{h}}})", "Gráfica NVIDIA", "C", instant=True),
+    ], 0, y, 100, normal)
+
+    por_nucleo = (f'node_hwmon_temp_celsius{{{h}}} * on (host, chip, sensor) group_left (label) '
+                  f'node_hwmon_sensor_label{{label=~"Core.*"}}')
+    uso = (f'label_replace(label_replace(100 * (1 - sum by (host, cpu) '
+           f'(rate(node_cpu_seconds_total{{mode="idle",{h}}}[5m]))), "label", "CPU $1", "cpu", "(.*)"), '
+           f'"label", "CPU 0$1", "cpu", "([0-9])")')
+    sin_sensor = f'unless on (host) node_hwmon_sensor_label{{{h},label=~"Core.*"}}'
+    nucleos_ = lcd_temp("Núcleos", [
+        consulta(f'({por_nucleo}) or ({uso} and on (cpu) node_cpu_seconds_total{{mode="idle",cpu=~"[0-9]",{h}}} '
+                 f'{sin_sensor})', "{{label}}", "A", instant=True),
+        consulta(f'{uso} and on (cpu) node_cpu_seconds_total{{mode="idle",cpu=~"[0-9]{{2,}}",{h}}} {sin_sensor}',
+                 "{{label}}", "B", instant=True)], 8, y, 100, normal, "${__field.labels.label}",
+        "Temperatura de cada núcleo. Si el equipo no la publica (el Ryzen del PC, el firewall), su uso en %.")
+    nucleos_["fieldConfig"]["overrides"] = [{"matcher": {"id": "byRegexp", "options": "CPU .*"},
+                                             "properties": [{"id": "unit", "value": "percent"}]}]
     discos = lcd_temp("Discos", [consulta(
         f'max by (device, model_name) (smartctl_device_temperature{{{h},temperature_type="current"}} '
-        f'* on (host, device) group_left (model_name) smartctl_device)', "{{model_name}} ({{device}})",
+        f'* on (host, device) group_left (model_name) smartctl_device)', "{{device}} · {{model_name}}",
         instant=True)], 16, y, 70, pasos((None, "green"), (45, "orange"), (55, "red")),
-        "${__field.labels.model_name} (${__field.labels.device})",
+        "${__field.labels.device} · ${__field.labels.model_name}",
         "Vacío en VM y LXC: los discos los ve su Proxmox.")
-    for p in (placa, nucleos_, discos):
-        p["options"].update(orientation="horizontal", namePlacement="top", text={"titleSize": 14, "valueSize": 24})
     historial = serie("Historial de temperatura de CPU", [
-        consulta(f'max(node_hwmon_temp_celsius{{{h},{cpu_chip},sensor="temp1"}})', "CPU"),
+        consulta(f'max(node_hwmon_temp_celsius{{{h},{CPU_CHIP},sensor="temp1"}})', "Procesador"),
         consulta(f'node_hwmon_temp_celsius{{{h}}} * on (host, chip, sensor) group_left (label) '
                  f'node_hwmon_sensor_label{{label=~"Core.*|Tccd.*"}}', "{{label}}", "B")],
-        0, y + 7, 24, 9, "celsius", relleno=15)
+        0, y + 10, 24, 9, "celsius", relleno=15)
     del historial["fieldConfig"]["defaults"]["min"]
-    historial["options"]["legend"] = {"displayMode": "table", "placement": "right",
-                                      "calcs": ["min", "max", "mean", "lastNotNull"]}
+    historial["options"]["legend"] = leyenda_tabla("min", "max", "mean", "lastNotNull")
     return [placa, nucleos_, discos, historial]
+
+
+def leyenda_tabla(*calcs, donde="right"):
+    return {"displayMode": "table", "placement": donde, "calcs": list(calcs)}
+
+
+def trafico(titulo, sentido, h, x, y):
+    """Entrada o salida desglosada según lo que tenga el equipo."""
+    ebpf = f'ebpf_exporter_app_network_bytes_total{{{h},direction="{"rx" if sentido == "receive" else "tx"}"}}'
+    vms = 'pve_guest_info{template="0",node="$host"}'
+    # Los contenedores con la red del host dan el tráfico de todo el equipo: fuera
+    red_host = (f'group by (host, name) (container_network_{sentido}_bytes_total'
+                f'{{{h},interface=~"br-.*|docker.*|macvlan.*|vlan.*|en.*"}})')
+    interfaces = (
+        f'(rate(node_network_{sentido}_bytes_total{{{h},host!~"wks-.*",{NIC}}}[$__rate_interval]) > 0) unless on (host) '
+        f'(group by (host) (last_over_time(container_last_seen{{{h}}}[7d])) or '
+        f'group by (host) (last_over_time({ebpf}[7d])) or '
+        f'group by (host) (label_replace(last_over_time({vms}[1h]), "host", "$1", "node", "(.*)")))')
+    p = serie(titulo, [
+        consulta(f'topk(10, sum by (comm) (rate({ebpf}[$__rate_interval])))', "{{comm}}", "A"),
+        consulta(f'sum by (name) (rate(container_network_{sentido}_bytes_total{{{h},name!="",interface=~"eth.*"}}'
+                 f'[$__rate_interval]) unless on (host, name) {red_host}) > 0', "{{name}}", "B"),
+        consulta(f'sum by (name) (rate(pve_network_{sentido}_bytes_total[5m]) * on (id) group_left (name) {vms}) > 0',
+                 "{{name}}", "C"),
+        consulta(interfaces, "{{device}}", "D"),
+    ], x, y, 12, 10, "Bps", "Por proceso en el PC, por contenedor en los hosts con Docker, por VM o LXC en "
+                            "Proxmox y por interfaz en el resto. Los contenedores con la red del host no salen: su cifra "
+                            "es la de todo el equipo.", relleno=30)
+    p["fieldConfig"]["defaults"]["custom"]["gradientMode"] = "opacity"
+    p["options"]["legend"] = {**leyenda_tabla("mean", "lastNotNull"), "sortBy": "Mean", "sortDesc": True}
+    return p
+
+
+def donut(h, y):
+    """Un donut por pool o punto de montaje; Grafana lo repite con la variable «almacen»."""
+    usado = (f'max(homelab_storage_pool_used_bytes{{{h},pool="$almacen"}}) or '
+             f'max(node_filesystem_size_bytes{{{h},mountpoint="$almacen"}} - '
+             f'node_filesystem_avail_bytes{{{h},mountpoint="$almacen"}})')
+    libre = (f'max(homelab_storage_pool_size_bytes{{{h},pool="$almacen"}} - '
+             f'homelab_storage_pool_used_bytes{{{h},pool="$almacen"}}) or '
+             f'max(node_filesystem_avail_bytes{{{h},mountpoint="$almacen"}})')
+    p = panel("piechart", "$almacen", [consulta(libre, "Libre", "A", instant=True),
+                                       consulta(usado, "Usado", "B", instant=True)],
+              0, y, 6, 8, "bytes", None, {"decimals": 1},
+              options={"pieType": "donut", "reduceOptions": {"calcs": ["lastNotNull"]},
+                       "legend": {"displayMode": "table", "placement": "bottom", "values": ["value", "percent"]}})
+    p["fieldConfig"]["overrides"] = [por_nombre("Libre", color={"mode": "fixed", "fixedColor": "green"}),
+                                     por_nombre("Usado", color={"mode": "fixed", "fixedColor": "red"})]
+    p.update(repeat="almacen", repeatDirection="h", maxPerRow=4)
+    return p
+
+
+def disco_es(titulo, verbo, h, x, y):
+    bsd = "read" if verbo == "read" else "write"
+    nombre = "read" if verbo == "read" else "written"
+    p = serie(titulo, [consulta(
+        f'rate(node_disk_{nombre}_bytes_total{{{h},device!~"loop.*|ram.*|dm-.*|zd.*"}}[$__rate_interval]) or '
+        f'rate(node_devstat_bytes_total{{{h},type="{bsd}"}}[$__rate_interval])', "{{device}}")],
+        x, y, 12, 8, "Bps", relleno=15)
+    p["options"]["legend"] = leyenda_tabla("max", "mean", "lastNotNull", donde="bottom")
+    return p
 
 
 def host():
@@ -648,6 +738,14 @@ def host():
                 "query": {"query": "label_values(node_uname_info, host)", "refId": "v"},
                 "definition": "label_values(node_uname_info, host)", "refresh": 2, "sort": 1,
                 "current": {"selected": True, "text": "pve-main", "value": "pve-main"}}
+
+    consulta_almacen = ('query_result(homelab_storage_pool_size_bytes{host="$host"} or '
+                        f'(label_replace({disco_pct(h)}, "pool", "$1", "mountpoint", "(.*)") '
+                        'unless on (host) homelab_storage_pool_size_bytes{host="$host"}))')
+    almacen = {"name": "almacen", "type": "query", "datasource": DS, "hide": 2, "refresh": 2, "sort": 1,
+               "query": {"query": consulta_almacen, "refId": "v"}, "definition": consulta_almacen,
+               "regex": '/pool="([^"]+)"/', "multi": True, "includeAll": True,
+               "current": {"selected": True, "text": "All", "value": "$__all"}}
 
     def modo(nombre, modos, color):
         expr = (f'100 * sum(rate(node_cpu_seconds_total{{mode=~"{modos}",{h}}}[$__rate_interval])) / '
@@ -683,8 +781,21 @@ def host():
         fila("Temperaturas", 19),
         *temperaturas(h, 20),
 
-        fila("CPU, memoria, red y disco", 36),
-        serie("CPU", [consulta(e, n, chr(65 + i)) for i, (n, e, _) in enumerate(modos)], 0, 37, 12, 8, "percent",
+        fila("Red", 39),
+        trafico("Tráfico de entrada", "receive", h, 0, 40),
+        trafico("Tráfico de salida", "transmit", h, 12, 40),
+        serie("Total por interfaz: recibido (+) y enviado (−)", [
+            consulta(f'rate(node_network_receive_bytes_total{{{h},{NIC}}}[$__rate_interval])', "↓ {{device}}"),
+            consulta(f'-rate(node_network_transmit_bytes_total{{{h},{NIC}}}[$__rate_interval])', "↑ {{device}}", "B")],
+            0, 50, 24, 8, "Bps", relleno=30),
+
+        fila("Discos", 58),
+        donut(h, 59),
+        disco_es("Lectura por disco", "read", h, 0, 67),
+        disco_es("Escritura por disco", "write", h, 12, 67),
+
+        fila("CPU y memoria", 75),
+        serie("CPU", [consulta(e, n, chr(65 + i)) for i, (n, e, _) in enumerate(modos)], 0, 76, 12, 8, "percent",
               apilado=True, relleno=40, maximo=100, overrides=colores([(n, c) for n, _, c in modos])),
         serie("Memoria", [
             consulta(ram_usada(h), "Usada", "A"),
@@ -693,48 +804,38 @@ def host():
             consulta(f'node_memory_MemFree_bytes{{{h}}} or node_memory_free_bytes{{{h}}}', "Libre", "C"),
             consulta(swap_usada(h), "Swap usada", "D"),
             consulta(ram_total(h), "Total", "E"),
-        ], 12, 37, 12, 8, "bytes", relleno=40, overrides=colores(
+        ], 12, 76, 12, 8, "bytes", relleno=40, overrides=colores(
             [("Usada", "yellow"), ("Caché y buffers", "blue"), ("Libre", "green"), ("Swap usada", "red")]) + [
             por_nombre(n, custom__stacking={"mode": "normal"}) for n in ("Usada", "Caché y buffers", "Libre")] + [
             por_nombre("Total", custom__fillOpacity=0, color={"mode": "fixed", "fixedColor": "text"})]),
-        serie("Red: recibido (+) y enviado (−)", [
-            consulta(f'rate(node_network_receive_bytes_total{{{h},{NIC}}}[$__rate_interval])', "↓ {{device}}"),
-            consulta(f'-rate(node_network_transmit_bytes_total{{{h},{NIC}}}[$__rate_interval])', "↑ {{device}}", "B")],
-            0, 45, 12, 8, "Bps", relleno=30),
-        serie("Espacio usado", [consulta(disco_pct(h), "{{mountpoint}}")], 12, 45, 12, 8, "percent", maximo=100),
-        serie("Lectura (+) y escritura (−) en disco", [
-            consulta(f'rate(node_disk_read_bytes_total{{{h},device!~"loop.*|ram.*|dm-.*|zd.*"}}[$__rate_interval]) or '
-                     f'rate(node_devstat_bytes_total{{{h},type="read"}}[$__rate_interval])', "lee {{device}}"),
-            consulta(f'-rate(node_disk_written_bytes_total{{{h},device!~"loop.*|ram.*|dm-.*|zd.*"}}[$__rate_interval]) or '
-                     f'-rate(node_devstat_bytes_total{{{h},type="write"}}[$__rate_interval])', "escribe {{device}}", "B")],
-            0, 53, 24, 8, "Bps", relleno=30),
+        serie("Espacio usado", [consulta(disco_pct(h), "{{mountpoint}}")], 0, 84, 24, 8, "percent", maximo=100),
 
-        fila("Discos físicos (SMART)", 61, True, [
+        fila("Discos físicos (SMART)", 92, True, [
             tabla("Estado SMART", [
                 ("SMART", f'max by (device) (smartctl_device_smart_status{{{h}}})', celda_estado("Bien", "FALLO")),
                 ("Temperatura", f'max by (device) (smartctl_device_temperature{{{h},temperature_type="current"}})',
                  {"unit": "celsius"}),
                 ("Desgaste", f'max by (device) (smartctl_device_percentage_used{{{h}}})', {"unit": "percent"}),
-            ], 0, 62, 24, 7, ["device"], "Vacío en VM y LXC: los discos los ve su Proxmox."),
+            ], 0, 93, 24, 7, ["device"], "Vacío en VM y LXC: los discos los ve su Proxmox."),
         ]),
-        fila("Contenedores (solo hosts con Docker)", 62, True, [
+        fila("Contenedores (solo hosts con Docker)", 93, True, [
             serie("CPU por contenedor (% de un núcleo)", [consulta(
                 f'100 * sum by (name) (rate(container_cpu_usage_seconds_total{{{h},name!=""}}[$__rate_interval]))',
-                "{{name}}")], 0, 63, 12, 10, "percent", relleno=20, apilado=True),
+                "{{name}}")], 0, 94, 12, 10, "percent", relleno=20, apilado=True),
             serie("RAM por contenedor", [consulta(
                 f'sum by (name) (container_memory_working_set_bytes{{{h},name!=""}})', "{{name}}")],
-                12, 63, 12, 10, "bytes", relleno=20, apilado=True),
+                12, 94, 12, 10, "bytes", relleno=20, apilado=True),
         ]),
-        fila("GPU (solo el PC)", 63, True, [
-            medidor("Uso de GPU", f'100 * nvidia_smi_utilization_gpu_ratio{{{h}}}', 0, 64, 4, 7),
+        fila("GPU (solo el PC)", 94, True, [
+            medidor("Uso de GPU", f'100 * nvidia_smi_utilization_gpu_ratio{{{h}}}', 0, 95, 4, 7),
             medidor("VRAM usada", f'100 * nvidia_smi_memory_used_bytes{{{h}}} / nvidia_smi_memory_total_bytes{{{h}}}',
-                    4, 64, 4, 7),
+                    4, 95, 4, 7),
             serie("Temperatura de GPU", [consulta(f'nvidia_smi_temperature_gpu{{{h}}}', "GPU")],
-                  8, 64, 8, 7, "celsius"),
-            serie("Consumo de GPU", [consulta(f'nvidia_smi_power_draw_watts{{{h}}}', "GPU")], 16, 64, 8, 7, "watt"),
+                  8, 95, 8, 7, "celsius"),
+            serie("Consumo de GPU", [consulta(f'nvidia_smi_power_draw_watts{{{h}}}', "GPU")], 16, 95, 8, 7, "watt"),
         ]),
     ]
-    return dashboard("homelab-host", "Homelab · Host", ["homelab", "nodos"], [variable], paneles)
+    return dashboard("homelab-host", "Homelab · Host", ["homelab", "nodos"], [variable, almacen], paneles)
 
 
 def escribir(nombre, d):
