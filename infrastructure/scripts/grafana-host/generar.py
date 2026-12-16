@@ -8,6 +8,7 @@ De «Visión global» conserva la fila «Mapa», que genera grafana-mapa/generar
 de los dos JSON sale de aquí; se despliega con el rol grafana
 (ansible-playbook playbooks/monitoring.yml --tags grafana).
 """
+import copy
 import json
 import pathlib
 
@@ -135,7 +136,7 @@ def barras(titulo, targets, x, y, w, h, unit="percent", maximo=100, color=SEMAFO
     if maximo:
         d["max"] = maximo
     return panel("bargauge", titulo, targets, x, y, w, h, unit, desc, d,
-                 options={"orientation": "horizontal", "displayMode": "gradient", "showUnfilled": True,
+                 options={"orientation": "horizontal", "displayMode": "lcd", "showUnfilled": True,
                           "reduceOptions": {"calcs": ["lastNotNull"]}})
 
 
@@ -210,79 +211,216 @@ def dashboard(uid, titulo, tags, variables, paneles, desde="now-24h"):
 
 
 # ── Visión global ───────────────────────────────────────────────────────────────
+# Para los totales solo cuentan las máquinas físicas: la RAM de las VM y LXC ya está en su Proxmox.
+FISICOS = 'host=~"pve-.*|nas-.*|wks-.*"'
+WAN = 'host="fw-01",device="vtnet0"'
+LCD = {"type": "gauge", "mode": "lcd", "valueDisplayMode": "text"}
+
+
+def de_otro(fichero, titulo):
+    """Panel de otro dashboard, para que las cifras y el formato sean los mismos."""
+    d = json.loads((DIR / fichero).read_text())
+    p = next(q for x in d["panels"] for q in [x] + x.get("panels", []) if q.get("title") == titulo)
+    p = copy.deepcopy(p)
+    for t in p["targets"]:
+        t["expr"] = t["expr"].replace("$host", ".+").replace("$cluster", ".*")
+    return p
+
+
+def colocar(p, x, y, w, h, titulo=None):
+    p.pop("id", None)
+    p["gridPos"] = {"x": x, "y": y, "w": w, "h": h}
+    if titulo:
+        p["title"] = titulo
+    return p
+
+
+def fondo(pasos_):
+    return {"thresholds": pasos_, "custom__cellOptions": {"type": "color-background", "mode": "basic"}}
+
+
+def pct_lcd():
+    return {**celda_pct(), "custom__cellOptions": LCD, "custom__minWidth": 190}
+
+
+# Nombre de cada regla de Prometheus en castellano; una regla sin traducir sale con su nombre.
+PROBLEMAS = {
+    "NodeDown": "Equipo sin respuesta", "HighCPU": "CPU alta", "HighMemory": "RAM alta",
+    "DiskAlmostFull": "Disco casi lleno", "DiskFull": "Disco lleno",
+    "SmartHealthFailed": "SMART en fallo", "SmartSelfTestFailed": "Autotest SMART con errores",
+    "SmartAttributeFailing": "Atributo SMART bajo su umbral", "SmartSectorsBad": "Sectores dañados",
+    "SmartErrorsGrowing": "Errores de disco en aumento", "SmartNvmeCriticalWarning": "Aviso crítico del NVMe",
+    "SmartNvmeSpareLow": "NVMe sin reserva", "SmartNvmeWear": "NVMe desgastado",
+    "SmartHddTempHigh": "HDD caliente", "SmartHddTempCritical": "HDD muy caliente",
+    "SmartSsdTempHigh": "SSD caliente", "SmartSsdTempCritical": "SSD muy caliente",
+    "HttpLatencyHigh": "Web lenta", "HttpCertExpiringSoon": "Certificado a punto de caducar",
+    "K3sApiserverDown": "API de K3s caída", "K3sScrapeDown": "Sin métricas de K3s",
+    "K3sNodeNotReady": "Nodo de K3s no listo", "K3sPodCrashLooping": "Pod reiniciándose en bucle",
+    "K3sPodNotReady": "Pod parado", "K3sDeploymentReplicasMismatch": "Faltan réplicas",
+    "GrafanaDown": "Grafana no responde", "AlertmanagerNotificationsFailing": "No salen los avisos",
+    "InventarioMediosSinActualizar": "Inventario de medios sin actualizar",
+    "PveClusterNotQuorate": "Proxmox sin quórum", "PveStorageAlmostFull": "Almacén de Proxmox casi lleno",
+    "PveExporterDown": "Sin métricas de Proxmox", "OpnsenseGatewayLoss": "Pérdida de paquetes",
+    "OpnsensePfStatesHigh": "Tabla de estados del firewall llena", "OpnsenseInterfaceErrors": "Errores de red",
+    "OpnsenseServiceStopped": "Servicio parado en OPNsense", "OpnsenseExporterDown": "Sin métricas de OPNsense",
+    "PbsBackupOld": "Copia de seguridad atrasada", "PbsDatastoreAlmostFull": "Almacén de copias casi lleno",
+    "PbsExporterDown": "Sin métricas de PBS", "QbittorrentNotConnectable": "qBittorrent no es conectable",
+    "QbittorrentTorrentsQueued": "Torrents en cola", "QbittorrentExporterDown": "Sin métricas de qBittorrent",
+    "GluetunReinicioBucle": "VPN reiniciándose en bucle", "QbitVigiaSinMetricas": "Vigía de la VPN parado",
+}
+
+
+def alertas(y):
+    """Las que están sonando y las resueltas de los últimos 7 días, las activas primero."""
+    claves = "alertname, severity, host, objeto"
+
+    def con_objeto(expr):
+        return (f'label_join({expr}, "objeto", " ", "service", "device", "container", "name", "id", '
+                '"datastore", "vm_name", "interface")')
+
+    sonaron = 'last_over_time(ALERTS{alertstate="firing"}[7d])'
+    estado = (f'group by ({claves}) ({con_objeto(chr(65) + "LERTS_ACTIVA")}) or '
+              f'0 * group by ({claves}) ({con_objeto(sonaron)})').replace(
+                  "ALERTS_ACTIVA", 'ALERTS{alertstate="firing"}')
+    inicio = (f'max by ({claves}) ({con_objeto("last_over_time(ALERTS_FOR_STATE[7d])")}) '
+              f'and group by ({claves}) ({con_objeto(sonaron)})')
+    p = panel("table", "Alertas (activas y de los últimos 7 días)", [
+        consulta(estado, ref="A", tabla=True),
+        consulta(f"time() - ({inicio})", ref="B", tabla=True),
+        consulta(f"1000 * ({inicio})", ref="C", tabla=True),
+    ], 0, y, 24, 10, None, "Antigüedad y fecha cuentan desde que empezó a cumplirse la condición.",
+        {"custom": {"align": "auto"}, "noValue": "–"},
+        transformations=[
+            {"id": "merge", "options": {}},
+            {"id": "organize", "options": {
+                "excludeByName": {"Time": True},
+                "indexByName": {"severity": 0, "Value #A": 1, "alertname": 2, "host": 3, "objeto": 4,
+                                "Value #B": 5, "Value #C": 6},
+                "renameByName": {"severity": "Gravedad", "Value #A": "Estado", "alertname": "Problema",
+                                 "host": "Equipo", "objeto": "Sobre qué", "Value #B": "Antigüedad",
+                                 "Value #C": "Desde"}}},
+            {"id": "sortBy", "options": {"sort": [{"field": "Antigüedad"}]}},
+            {"id": "sortBy", "options": {"sort": [{"field": "Estado", "desc": True}]}},
+        ],
+        options={"showHeader": True, "cellHeight": "md"})
+    p["fieldConfig"]["overrides"] = [
+        por_nombre("Gravedad", custom__width=120, custom__align="center",
+                   custom__cellOptions={"type": "color-background", "mode": "basic"},
+                   mappings=[{"type": "value", "options": {
+                       "critical": {"text": "Crítica", "color": "red"},
+                       "warning": {"text": "Aviso", "color": "orange"},
+                       "info": {"text": "Info", "color": "blue"}}}]),
+        por_nombre("Estado", custom__width=130, mappings=[{"type": "value", "options": {
+            "1": {"text": "💔 Activa", "color": "red"}, "0": {"text": "💚 Resuelta", "color": "green"}}}],
+                   custom__cellOptions={"type": "color-text"}),
+        por_nombre("Problema", mappings=[{"type": "value", "options": {
+            k: {"text": v} for k, v in PROBLEMAS.items()}}]),
+        por_nombre("Antigüedad", unit="s", decimals=0, custom__width=130),
+        por_nombre("Desde", unit="dateTimeAsLocal", custom__width=190),
+    ]
+    return p
+
+
 def vision_global(mapa):
-    t = 'host=~".+"'
     equipos = 'up{job=~"node|workstation"}'
+    rojo_si_hay = pasos((None, "green"), (1, "red"))
     paneles = [
         stat("Arriba", f'count({equipos} == 1) or vector(0)', 0, 0, 3, 4, color=pasos((None, "green"))),
-        stat("Caídos", f'count({equipos} == 0) or vector(0)', 3, 0, 3, 4,
-             color=pasos((None, "green"), (1, "red")), desc="Incluye el PC de gaming cuando está apagado."),
-        stat("Alertas", 'count(ALERTS{alertstate="firing"}) or vector(0)', 6, 0, 3, 4,
-             color=pasos((None, "green"), (1, "red"))),
-        stat("VM y LXC",
-             'count((pve_up == 1) and on (id) pve_guest_info{template="0"}) or vector(0)', 9, 0, 3, 4),
-        stat("Contenedores", 'count(time() - container_last_seen{name!="",host!="k3s-01"} < 90)', 12, 0, 3, 4),
-        stat("Webs caídas", 'count(probe_success == 0) or vector(0)', 15, 0, 3, 4,
-             color=pasos((None, "green"), (1, "red"))),
-        stat("RAM global", f'100 * sum({ram_usada(t)}) / sum({ram_total(t)})', 18, 0, 3, 4, "percent",
-             SEMAFORO, "Suma de todos los equipos; las VM y LXC cuentan también dentro de su Proxmox."),
-        stat("Vatios CPU",
-             'sum(sum by (host) (rate(node_rapl_package_joules_total[5m])))', 21, 0, 3, 4, "watt",
+        stat("Caídos", f'count({equipos} == 0) or vector(0)', 3, 0, 3, 4, color=rojo_si_hay,
+             desc="Incluye el PC de gaming cuando está apagado."),
+        stat("Alertas", 'count(ALERTS{alertstate="firing"}) or vector(0)', 6, 0, 3, 4, color=rojo_si_hay),
+        stat("Webs caídas", 'count(probe_success == 0) or vector(0)', 9, 0, 3, 4, color=rojo_si_hay),
+        stat("VM y LXC", 'count((pve_up == 1) and on (id) pve_guest_info{template="0"}) or vector(0)', 12, 0, 4, 4),
+        stat("Contenedores", 'count(time() - container_last_seen{name!="",host!="k3s-01"} < 90)', 16, 0, 4, 4),
+        stat("Vatios CPU", 'sum(sum by (host) (rate(node_rapl_package_joules_total[5m])))', 20, 0, 4, 4, "watt",
              desc="RAPL: solo el paquete de CPU de los equipos que lo exponen, no el consumo en el enchufe."),
     ]
 
-    h = 'host=~".+"'
-    paneles.append(tabla("Equipos (clic en el nombre para ver el detalle)", [
-        ("Estado", f'max by (host) ({equipos})', celda_estado()),
-        ("Encendido", f'max by (host) ({uptime(h)})', {"unit": "s", "decimals": 1}),
-        ("Núcleos", nucleos(h), {"decimals": 0}),
-        ("CPU", f'100 * (1 - avg by (host) (rate(node_cpu_seconds_total{{mode="idle"}}[5m])))', celda_pct()),
-        ("Carga 5 min", carga_pct(5, h), celda_pct()),
-        ("RAM total", f'max by (host) ({ram_total(h)})', {"unit": "bytes", "decimals": 0}),
-        ("RAM", f'max by (host) ({ram_pct(h)})', celda_pct()),
-        ("Disco /", f'max by (host) ({disco_pct('mountpoint="/"')})', celda_pct()),
-        ("Temp. CPU", temp(h), {"unit": "celsius", "decimals": 0, "thresholds": pasos((None, "green"), (70, "orange"), (85, "red")),
-                                "custom__cellOptions": {"type": "color-text"}}),
-    ], 0, 4, 24, 11, ["host"], orden="host",
-        enlace={"title": "Ver detalle de ${__value.text}",
-                "url": "/d/homelab-host?var-host=${__value.text}&${__url_time_range}"}))
-    paneles[-1]["fieldConfig"]["overrides"].append(por_nombre("host", displayName="Equipo"))
-    paneles[-1]["transformations"][1]["options"]["indexByName"] = {
-        n: i for i, n in enumerate(["host", "Estado", "Encendido", "Núcleos", "CPU", "Carga 5 min",
-                                    "RAM total", "RAM", "Disco /", "Temp. CPU"])}
-
-    pve = ('label_replace(label_replace({m}{{id=~"storage/.*"}}, "almacen", "$1 · $2", "id", "storage/([^/]+)/(.+)"),'
-           ' "almacen", "$1 (compartido)", "id", "storage/[^/]+/((?:nas|pbs)-.+)")')
+    # RAM y disco totales
     paneles += [
-        fila("Almacenamiento y alertas", 15),
-        barras("NAS y discos de datos",
-               [consulta(f'max by (host, mountpoint) ({disco_pct('host=~".+"')}'
-                         ' and node_filesystem_size_bytes{mountpoint!="/"}) > 1', "{{host}} · {{mountpoint}}", instant=True)],
-               0, 16, 8, 10, desc="Particiones y datasets aparte de la raíz; se omiten los que están por debajo del 1 %."),
-        barras("Almacenes de Proxmox",
-               [consulta(f'max by (almacen) (100 * {pve.format(m="pve_disk_usage_bytes")} / '
-                         f'({pve.format(m="pve_disk_size_bytes")} > 0))', "{{almacen}}", instant=True)],
-               8, 16, 8, 10),
-        panel("table", "Alertas activas",
-              [consulta('sum by (alertname, severity, host) (ALERTS{alertstate="firing"})', tabla=True)],
-              16, 16, 8, 10, defaults={"noValue": "Sin alertas"},
-              transformations=[{"id": "organize", "options": {
-                  "excludeByName": {"Time": True, "Value": True},
-                  "renameByName": {"alertname": "Alerta", "severity": "Gravedad", "host": "Equipo"}}}]),
-        fila("Comparativa entre equipos", 26),
-        serie("CPU (%)", [consulta(cpu('host=~".+"'), "{{host}}")], 0, 27, 12, 8, "percent", maximo=100, relleno=0),
-        serie("RAM usada (%)", [consulta(ram_pct('host=~".+"'), "{{host}}")], 12, 27, 12, 8, "percent",
-              maximo=100, relleno=0),
-        serie("Red recibida (+) y enviada (−)", [
-            consulta(f'sum by (host) (rate(node_network_receive_bytes_total{{{NIC}}}[$__rate_interval]))', "↓ {{host}}"),
-            consulta(f'-sum by (host) (rate(node_network_transmit_bytes_total{{{NIC}}}[$__rate_interval]))',
-                     "↑ {{host}}", "B")], 0, 35, 12, 8, "Bps", relleno=0),
-        serie("Temperatura de CPU", [consulta(temp('host=~".+"'), "{{host}}")], 12, 35, 12, 8, "celsius", relleno=0),
+        stat("RAM total", f'sum({ram_total(FISICOS)})', 0, 4, 4, 4, "bytes", desc="Máquinas físicas encendidas."),
+        stat("RAM usada", f'sum({ram_usada(FISICOS)})', 4, 4, 4, 4, "bytes"),
+        stat("RAM ocupada", f'100 * sum({ram_usada(FISICOS)}) / sum({ram_total(FISICOS)})', 8, 4, 4, 4,
+             "percent", SEMAFORO),
+    ]
+    total = de_otro("homelab-discos.json", "Capacidad útil total")["targets"][0]["expr"]
+    usado = de_otro("homelab-discos.json", "Ocupado")["targets"][0]["expr"]
+    paneles += [
+        stat("Disco total", total, 12, 4, 4, 4, "bytes",
+             desc="Capacidad útil de los pools y discos de datos, como en Homelab · Discos."),
+        stat("Disco usado", usado, 16, 4, 4, 4, "bytes"),
+        stat("Disco ocupado", f'100 * {usado} / {total}', 20, 4, 4, 4, "percent", SEMAFORO),
+    ]
+
+    # Internet
+    paneles += [
+        stat("Internet: bajada", "speedtest_tracker_download_bits", 0, 8, 5, 4, "bps",
+             desc="Último test de Speedtest Tracker (uno cada hora)."),
+        stat("Internet: subida", "speedtest_tracker_upload_bits", 5, 8, 5, 4, "bps"),
+        stat("Latencia", "speedtest_tracker_ping_ms", 10, 8, 4, 4, "ms"),
+        stat("Bajando ahora", f'8 * rate(node_network_receive_bytes_total{{{WAN}}}[2m])', 14, 8, 5, 4, "bps",
+             desc="Tráfico de la WAN en el firewall."),
+        stat("Subiendo ahora", f'8 * rate(node_network_transmit_bytes_total{{{WAN}}}[2m])', 19, 8, 5, 4, "bps"),
+    ]
+
+    h = 'host=~".+"'
+
+    def red(sentido):
+        return f'sum by (host) (rate(node_network_{sentido}_bytes_total{{{NIC}}}[5m]))'
+
+    temp_celda = {"unit": "celsius", "decimals": 0, "custom__width": 110,
+                  **fondo(pasos((None, "green"), (70, "orange"), (85, "red"))),
+                  "mappings": [{"type": "special", "options": {
+                      "match": "null+nan", "result": {"text": "–", "color": "transparent"}}}]}
+    estado = {**celda_estado(), "custom__cellOptions": {"type": "color-background", "mode": "basic"},
+              "custom__width": 90, "custom__align": "center"}
+    raiz = disco_pct('mountpoint="/"')
+    equipos_tabla = tabla("Equipos (clic en el nombre para ver el detalle)", [
+        ("Estado", f'max by (host) ({equipos})', estado),
+        ("Encendido", f'max by (host) ({uptime(h)})', {"unit": "s", "decimals": 0, "custom__width": 110}),
+        ("Núcleos", nucleos(h), {"decimals": 0, "custom__width": 80, "custom__align": "center"}),
+        ("CPU", '100 * (1 - avg by (host) (rate(node_cpu_seconds_total{mode="idle"}[5m])))', pct_lcd()),
+        ("RAM", f'max by (host) ({ram_pct(h)})', pct_lcd()),
+        ("RAM total", f'max by (host) ({ram_total(h)})', {"unit": "bytes", "decimals": 0, "custom__width": 100}),
+        ("Disco /", f'max by (host) ({raiz})', pct_lcd()),
+        ("↓ Bajada", red("receive"), {"unit": "Bps", "decimals": 1, "custom__width": 110}),
+        ("↑ Subida", red("transmit"), {"unit": "Bps", "decimals": 1, "custom__width": 110}),
+        ("Temp.", temp(h), temp_celda),
+    ], 0, 12, 24, 11, ["host"], orden="host",
+        enlace={"title": "Ver detalle de ${__value.text}",
+                "url": "/d/homelab-host?var-host=${__value.text}&${__url_time_range}"})
+    equipos_tabla["fieldConfig"]["defaults"]["noValue"] = "–"
+    equipos_tabla["fieldConfig"]["overrides"].append(por_nombre("host", displayName="Equipo", custom__width=140))
+    paneles.append(equipos_tabla)
+
+    almacenes = colocar(de_otro("homelab-proxmox.json", "Almacenamientos"), 0, 46, 24, 11, "Almacenes de Proxmox")
+    for t in almacenes["targets"]:  # los de PBS también los comparten los nodos
+        t["expr"] = t["expr"].replace('"nas-.*"', '"(nas|pbs)-.*"').replace('"NAS (compartido)"', '"Compartido"')
+    paneles += [
+        fila("Alertas", 23),
+        alertas(24),
+        fila("Almacenamiento", 34),
+        colocar(de_otro("homelab-discos.json", "Pools y discos de datos"), 0, 35, 24, 11),
+        almacenes,
+        fila("Red e internet", 57),
+        serie("Internet en tiempo real: bajada (+) y subida (−)", [
+            consulta(f'8 * rate(node_network_receive_bytes_total{{{WAN}}}[$__rate_interval])', "Bajada"),
+            consulta(f'-8 * rate(node_network_transmit_bytes_total{{{WAN}}}[$__rate_interval])', "Subida", "B")],
+            0, 58, 12, 8, "bps", relleno=30),
+        serie("Speedtest: velocidad de la línea", [
+            consulta("max(speedtest_tracker_download_bits)", "Bajada"),
+            consulta("max(speedtest_tracker_upload_bits)", "Subida", "B")], 12, 58, 12, 8, "bps"),
+        serie("Bajada por equipo", [consulta(red("receive"), "{{host}}")], 0, 66, 12, 8, "Bps"),
+        serie("Subida por equipo", [consulta(red("transmit"), "{{host}}")], 12, 66, 12, 8, "Bps"),
+        fila("Comparativa entre equipos", 74),
+        serie("CPU (%)", [consulta(cpu(h), "{{host}}")], 0, 75, 12, 8, "percent", maximo=100, relleno=0),
+        serie("RAM usada (%)", [consulta(ram_pct(h), "{{host}}")], 12, 75, 12, 8, "percent", maximo=100, relleno=0),
+        serie("Temperatura de CPU", [consulta(temp(h), "{{host}}")], 0, 83, 12, 8, "celsius", relleno=0),
         serie("Consumo de CPU por equipo (RAPL)",
               [consulta('sum by (host) (rate(node_rapl_package_joules_total[$__rate_interval]))', "{{host}}")],
-              0, 43, 24, 7, "watt"),
+              12, 83, 12, 8, "watt"),
     ]
-    mapa["gridPos"] = {"x": 0, "y": 50, "w": 24, "h": 1}
+    mapa["gridPos"] = {"x": 0, "y": 91, "w": 24, "h": 1}
     paneles.append(mapa)
     return dashboard("homelab-vision-global", "Homelab · Visión global", ["homelab", "nodos"], [], paneles, "now-6h")
 

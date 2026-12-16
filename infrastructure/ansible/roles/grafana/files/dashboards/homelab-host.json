@@ -1589,7 +1589,7 @@
           },
           "options": {
             "orientation": "horizontal",
-            "displayMode": "gradient",
+            "displayMode": "lcd",
             "showUnfilled": true,
             "reduceOptions": {
               "calcs": [
@@ -1653,7 +1653,7 @@
           },
           "options": {
             "orientation": "horizontal",
-            "displayMode": "gradient",
+            "displayMode": "lcd",
             "showUnfilled": true,
             "reduceOptions": {
               "calcs": [
