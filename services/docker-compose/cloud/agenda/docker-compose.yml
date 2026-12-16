@@ -6,6 +6,7 @@ networks:
 services:
   agenda:
     container_name: agenda
+    mem_limit: 1024m
     image: python:3.13.18-slim
     command: ["python", "/app/agenda.py", "run"]
     restart: unless-stopped

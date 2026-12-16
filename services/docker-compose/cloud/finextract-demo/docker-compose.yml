@@ -4,6 +4,7 @@
 services:
   demo:
     container_name: finextract-demo
+    mem_limit: 128m
     image: finextract:local
     network_mode: "container:finextract"
     command:

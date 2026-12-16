@@ -9,6 +9,7 @@ services:
   forgejo:
     image: codeberg.org/forgejo/forgejo:15
     container_name: forgejo
+    mem_limit: 768m
     labels:
       # Rama LTS: solo avisar de versiones 15.x
       - "diun.include_tags=^15\\.\\d+\\.\\d+$$"

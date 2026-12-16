@@ -7,6 +7,7 @@ services:
   pbs-exporter:
     image: ghcr.io/natrontech/pbs-exporter:v0.10.0
     container_name: pbs-exporter
+    mem_limit: 128m
     restart: unless-stopped
     environment:
       - TZ=${TZ}

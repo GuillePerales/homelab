@@ -3,6 +3,7 @@ services:
   grafana:
     image: grafana/grafana:13.2.4
     container_name: grafana
+    mem_limit: 1536m
     restart: unless-stopped
     environment:
       - TZ=${TZ}

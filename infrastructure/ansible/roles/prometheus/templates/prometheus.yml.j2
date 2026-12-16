@@ -164,6 +164,17 @@ scrape_configs:
         regex: '[a-z]+://([^/:]+).*'
         target_label: tracker
         replacement: '$1'
+      # De la cardinalidad aumentada solo se usa qbittorrent_torrent_info (una serie por torrent,
+      # con su estado). Fuera la serie por cada estado posible, el comentario y la ruta.
+      - source_labels: [__name__]
+        regex: qbittorrent_torrent_(state|comment|save_path)
+        action: drop
+{% for label in ['comment', 'save_path', 'added_on', 'completed_on', 'category'] %}
+      - source_labels: [__name__]
+        regex: qbittorrent_torrent_info
+        target_label: {{ label }}
+        replacement: ''
+{% endfor %}
 {% endif %}
 
 {% if prometheus_pve_exporter_address and prometheus_pve_target %}
@@ -177,6 +188,34 @@ scrape_configs:
       node: ["0"]
     static_configs:
       - targets: ["{{ prometheus_pve_target }}"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: {{ prometheus_pve_exporter_address }}
+    metric_relabel_configs:
+      # Una serie por estado y por VM o CT; no se usa HA ni bloqueos
+      - source_labels: [__name__]
+        regex: pve_ha_state|pve_lock_state
+        action: drop
+{% endif %}
+
+{% if prometheus_pve_exporter_address and prometheus_pve_lab_target %}
+  - job_name: pve-lab
+    scrape_interval: 1m
+    scrape_timeout: 30s
+    metrics_path: /pve
+    params:
+      module: [lab]
+      cluster: ["1"]
+      node: ["0"]
+    static_configs:
+      - targets: ["{{ prometheus_pve_lab_target }}"]
+        # Solo pve-lab lleva la etiqueta: el dashboard de Proxmox elige por ella
+        labels:
+          cluster: pve-lab
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

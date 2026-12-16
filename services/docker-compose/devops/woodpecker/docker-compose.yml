@@ -9,6 +9,7 @@ services:
   woodpecker-server:
     image: woodpeckerci/woodpecker-server:v3.21.0
     container_name: woodpecker-server
+    mem_limit: 256m
     restart: unless-stopped
     networks:
       srv-net:
@@ -34,6 +35,7 @@ services:
   woodpecker-agent:
     image: woodpeckerci/woodpecker-agent:v3.21.0
     container_name: woodpecker-agent
+    mem_limit: 128m
     restart: unless-stopped
     networks:
       woodpecker-internal:

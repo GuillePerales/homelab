@@ -6,19 +6,19 @@ services:
   pve-exporter:
     image: prompve/prometheus-pve-exporter:3.12.0
     container_name: pve-exporter
+    mem_limit: 128m
     restart: unless-stopped
     command:
       # El colector de configuración pide VM.Config.Options, que el rol PVEAuditor no da, y hace una
       # llamada a la API por cada VM y CT para una sola métrica sin interés
       - --no-collector.config
       - --web.listen-address=:9221
+      # Un módulo por sitio: «default» (clúster) y «lab» (pve-lab), cada uno con su token
+      - --config.file=/etc/prometheus/pve.yml
     environment:
       - TZ=${TZ}
-      - PVE_USER=${PVE_USER}
-      - PVE_TOKEN_NAME=${PVE_TOKEN_NAME}
-      - PVE_TOKEN_VALUE=${PVE_TOKEN_VALUE}
-      # Los nodos usan el certificado autofirmado de Proxmox
-      - PVE_VERIFY_SSL=false
+    volumes:
+      - ./pve.yml:/etc/prometheus/pve.yml:ro
     networks:
       srv-net:
         ipv4_address: ${CONTAINER_IP}

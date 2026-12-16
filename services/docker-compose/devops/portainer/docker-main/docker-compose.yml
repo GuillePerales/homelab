@@ -6,6 +6,7 @@ services:
   portainer:
     image: portainer/portainer-ce:2.45.4
     container_name: portainer
+    mem_limit: 256m
     restart: unless-stopped
     networks:
       srv-net:

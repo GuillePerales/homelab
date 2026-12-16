@@ -1,0 +1,13 @@
+# Generado por el rol pve_exporter. Los nodos usan el certificado autofirmado de Proxmox
+default:
+  user: {{ pve_exporter_user }}
+  token_name: {{ pve_exporter_token_name }}
+  token_value: {{ pve_exporter_effective_token }}
+  verify_ssl: false
+{% if pve_exporter_effective_lab_token | length > 0 %}
+lab:
+  user: {{ pve_exporter_user }}
+  token_name: {{ pve_exporter_token_name }}
+  token_value: {{ pve_exporter_effective_lab_token }}
+  verify_ssl: false
+{% endif %}

@@ -7,6 +7,7 @@ services:
   dozzle:
     image: amir20/dozzle:v11.5.0
     container_name: dozzle
+    mem_limit: 256m
     restart: unless-stopped
     environment:
       - TZ=${TZ}

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Genera el dashboard «Homelab · Mapa» (un panel Canvas de Grafana).
+"""Genera el mapa de la infraestructura: un panel Canvas de Grafana dentro de la fila plegada
+«Mapa» del dashboard «Homelab · Visión global».
 
 El dibujo sale de INVENTARIO (abajo): hosts, VM/LXC y contenedores con su sitio en el mapa.
 El estado de cada caja lo pone Prometheus en vivo (borde verde o rojo). Para añadir un
@@ -7,7 +8,8 @@ contenedor, basta una línea en INVENTARIO y volver a ejecutar:
 
     python3 infrastructure/scripts/grafana-mapa/generar.py
 
-Escribe infrastructure/ansible/roles/grafana/files/dashboards/homelab-mapa.json; se despliega
+Solo cambia el panel de esa fila en
+infrastructure/ansible/roles/grafana/files/dashboards/homelab-vision-global.json; se despliega
 con el rol grafana (ansible-playbook playbooks/monitoring.yml --tags grafana).
 
 Sin IPs ni puertos: el repo es público. Las consultas usan solo nombres.
@@ -16,7 +18,7 @@ import json
 import pathlib
 
 SALIDA = (pathlib.Path(__file__).resolve().parents[2]
-          / "ansible/roles/grafana/files/dashboards/homelab-mapa.json")
+          / "ansible/roles/grafana/files/dashboards/homelab-vision-global.json")
 
 # ── Paleta (la del mapa del README) ─────────────────────────────────────────────
 FONDO = "#0d1117"
@@ -281,7 +283,7 @@ def consulta(ref, expr, leyenda):
 
 targets = [
     consulta("A", 'up{job=~"node|workstation"}', "host:{{host}}"),
-    consulta("B", 'pve_up{id=~"qemu/.*|lxc/.*"} * on(id) group_left(name) pve_guest_info',
+    consulta("B", 'pve_up{id=~"qemu/.*|lxc/.*"} * on(id, cluster) group_left(name) pve_guest_info',
              "vm:{{name}}"),
     consulta("C", '(time() - max by (host, name) (container_last_seen{name!=""})) < bool 120',
              "ct:{{host}}/{{name}}"),
@@ -293,12 +295,12 @@ targets = [
 ]
 
 panel = {
-    "id": 1,
+    "id": 101,
     "type": "canvas",
     "title": "",
     "transparent": True,
     "datasource": DS,
-    "gridPos": {"x": 0, "y": 0, "w": 24, "h": 29},
+    "gridPos": {"x": 0, "y": 5, "w": 24, "h": 29},
     "targets": targets,
     "transformations": [{"id": "joinByField", "options": {"byField": "Time", "mode": "outer"}}],
     "fieldConfig": {
@@ -329,19 +331,9 @@ panel = {
     },
 }
 
-dashboard = {
-    "uid": "homelab-mapa",
-    "title": "Homelab · Mapa",
-    "tags": ["homelab", "mapa"],
-    "timezone": "browser",
-    "schemaVersion": 39,
-    "version": 1,
-    "refresh": "1m",
-    "time": {"from": "now-1h", "to": "now"},
-    "editable": False,
-    "templating": {"list": []},
-    "panels": [panel],
-}
+dashboard = json.loads(SALIDA.read_text(encoding="utf-8"))
+fila = next(p for p in dashboard["panels"] if p["type"] == "row" and p["title"] == "Mapa")
+fila["panels"] = [panel]
 
 SALIDA.write_text(json.dumps(dashboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"{SALIDA.name}: {len(elementos)} elementos, {len(targets)} consultas")

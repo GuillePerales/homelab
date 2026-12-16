@@ -5,6 +5,7 @@ services:
   victorialogs:
     image: victoriametrics/victoria-logs:v1.56.0
     container_name: victorialogs
+    mem_limit: 512m
     restart: unless-stopped
     environment:
       - TZ=${TZ}

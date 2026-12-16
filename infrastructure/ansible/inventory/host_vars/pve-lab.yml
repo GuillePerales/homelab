@@ -1,6 +1,7 @@
 ---
 # pve-lab: nodo Proxmox a demanda, fuera del clúster y apagado la mayor parte del tiempo.
-# No entra en Prometheus; monitoring_address solo la usa run-from-wsl.sh si falta el alias SSH.
+# Prometheus solo le pregunta a su API (job pve-lab, sin alerta si está apagado); run-from-wsl.sh
+# usa monitoring_address si falta el alias SSH.
 monitoring_address: 10.0.5.14
 
 # Avisos del apagado por inactividad (playbooks/apagado-inactividad.yml)

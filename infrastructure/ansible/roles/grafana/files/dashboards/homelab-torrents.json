@@ -208,6 +208,76 @@
       "description": "Sin puerto reenviado por la VPN los demás no pueden conectar y casi no se sube."
     },
     {
+      "id": 18,
+      "type": "stat",
+      "title": "Current Seeders",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(qbittorrent_torrent_seeders) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "description": "Seeds a los que se está conectado ahora, sumando todos los torrents."
+    },
+    {
+      "id": 19,
+      "type": "stat",
+      "title": "Current Leechers",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(qbittorrent_torrent_leechers) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "description": "Leechers conectados ahora, sumando todos los torrents."
+    },
+    {
       "id": 5,
       "type": "stat",
       "title": "Ratio global",
@@ -216,8 +286,8 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 16,
-        "y": 0,
+        "x": 0,
+        "y": 4,
         "w": 4,
         "h": 4
       },
@@ -243,17 +313,53 @@
       }
     },
     {
-      "id": 6,
+      "id": 15,
       "type": "stat",
-      "title": "Subida ahora",
+      "title": "Velocidad de bajada",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 20,
-        "y": 0,
-        "w": 4,
+        "x": 4,
+        "y": 4,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "qbittorrent_global_download_speed_bytes",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "description": "Velocidad global de descarga ahora mismo."
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Velocidad de subida",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 4,
+        "w": 5,
         "h": 4
       },
       "targets": [
@@ -278,6 +384,78 @@
       }
     },
     {
+      "id": 16,
+      "type": "stat",
+      "title": "Descarga total",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 4,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "qbittorrent_global_alltime_downloaded_bytes",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "description": "Todo lo descargado según el contador histórico de qBittorrent, incluidos los torrents ya borrados."
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Subida total",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 4,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "qbittorrent_global_alltime_uploaded_bytes",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "description": "Todo lo subido según el contador histórico de qBittorrent, incluidos los torrents ya borrados."
+    },
+    {
       "id": 7,
       "type": "table",
       "title": "Por tracker",
@@ -288,7 +466,7 @@
       "description": "Suma de los torrents que hay ahora en qBittorrent: un torrent borrado deja de contar, así que el ratio es una aproximación y no el histórico del tracker.",
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 8,
         "w": 24,
         "h": 8
       },
@@ -455,6 +633,653 @@
       ]
     },
     {
+      "id": 20,
+      "type": "table",
+      "title": "Torrents en detalle",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Una fila por torrent, ordenada por estado. Seeders y leechers son los conectados ahora.",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, tracker, state) (qbittorrent_torrent_info)",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, tracker) (qbittorrent_torrent_progress)",
+          "refId": "B",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, tracker) (qbittorrent_torrent_total_downloaded_bytes)",
+          "refId": "C",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, tracker) (qbittorrent_torrent_download_speed_bytes)",
+          "refId": "D",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, tracker) (qbittorrent_torrent_upload_speed_bytes)",
+          "refId": "E",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, tracker) (qbittorrent_torrent_seeders)",
+          "refId": "F",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, tracker) (qbittorrent_torrent_leechers)",
+          "refId": "G",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, tracker) (qbittorrent_torrent_ratio)",
+          "refId": "H",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, tracker) (qbittorrent_torrent_total_uploaded_bytes)",
+          "refId": "I",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, tracker) (qbittorrent_torrent_time_active)",
+          "refId": "J",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Progress"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.0001
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Downloaded"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DL Speed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.0001
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UP Speed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.0001
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Seeders"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.0001
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Leechers"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.0001
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ratio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.0001
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Uploaded"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Active"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "downloading": {
+                        "text": "Downloading",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "forcedDL": {
+                        "text": "Forced (Down)",
+                        "color": "green",
+                        "index": 1
+                      },
+                      "metaDL": {
+                        "text": "Metadata",
+                        "color": "blue",
+                        "index": 2
+                      },
+                      "forcedMetaDL": {
+                        "text": "Metadata",
+                        "color": "blue",
+                        "index": 3
+                      },
+                      "uploading": {
+                        "text": "Uploading",
+                        "color": "blue",
+                        "index": 4
+                      },
+                      "forcedUP": {
+                        "text": "Forced (Up)",
+                        "color": "blue",
+                        "index": 5
+                      },
+                      "stalledDL": {
+                        "text": "Stalled (Down)",
+                        "color": "text",
+                        "index": 6
+                      },
+                      "stalledUP": {
+                        "text": "Stalled (Up)",
+                        "color": "text",
+                        "index": 7
+                      },
+                      "queuedDL": {
+                        "text": "Queued (Down)",
+                        "color": "orange",
+                        "index": 8
+                      },
+                      "queuedUP": {
+                        "text": "Queued (Up)",
+                        "color": "orange",
+                        "index": 9
+                      },
+                      "pausedDL": {
+                        "text": "Paused (Down)",
+                        "color": "yellow",
+                        "index": 10
+                      },
+                      "pausedUP": {
+                        "text": "Paused (Up)",
+                        "color": "yellow",
+                        "index": 11
+                      },
+                      "stoppedDL": {
+                        "text": "Stopped (Down)",
+                        "color": "yellow",
+                        "index": 12
+                      },
+                      "stoppedUP": {
+                        "text": "Stopped (Up)",
+                        "color": "yellow",
+                        "index": 13
+                      },
+                      "checkingDL": {
+                        "text": "Checking",
+                        "color": "purple",
+                        "index": 14
+                      },
+                      "checkingUP": {
+                        "text": "Checking",
+                        "color": "purple",
+                        "index": 15
+                      },
+                      "checkingResumeData": {
+                        "text": "Checking",
+                        "color": "purple",
+                        "index": 16
+                      },
+                      "allocating": {
+                        "text": "Allocating",
+                        "color": "purple",
+                        "index": 17
+                      },
+                      "moving": {
+                        "text": "Moving",
+                        "color": "purple",
+                        "index": 18
+                      },
+                      "missingFiles": {
+                        "text": "Missing Files",
+                        "color": "red",
+                        "index": 19
+                      },
+                      "error": {
+                        "text": "Error",
+                        "color": "red",
+                        "index": 20
+                      },
+                      "unknown": {
+                        "text": "Unknown",
+                        "color": "red",
+                        "index": 21
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.filterable",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Name"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 420
+              },
+              {
+                "id": "custom.filterable",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tracker"
+            },
+            "properties": [
+              {
+                "id": "custom.filterable",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value #A": true
+            },
+            "indexByName": {
+              "name": 0,
+              "state": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6,
+              "Value #G": 7,
+              "Value #H": 8,
+              "Value #I": 9,
+              "Value #J": 10,
+              "tracker": 11
+            },
+            "renameByName": {
+              "name": "Name",
+              "state": "State",
+              "tracker": "Tracker",
+              "Value #B": "Progress",
+              "Value #C": "Downloaded",
+              "Value #D": "DL Speed",
+              "Value #E": "UP Speed",
+              "Value #F": "Seeders",
+              "Value #G": "Leechers",
+              "Value #H": "Ratio",
+              "Value #I": "Uploaded",
+              "Value #J": "Active"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "State"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": 8,
       "type": "timeseries",
       "title": "Velocidad global",
@@ -464,7 +1289,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 30,
         "w": 12,
         "h": 8
       },
@@ -506,7 +1331,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 12,
+        "y": 30,
         "w": 12,
         "h": 8
       },
@@ -539,7 +1364,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 38,
         "w": 12,
         "h": 8
       },
@@ -573,7 +1398,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 20,
+        "y": 38,
         "w": 12,
         "h": 8
       },
@@ -606,7 +1431,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 46,
         "w": 24,
         "h": 8
       },
@@ -646,7 +1471,7 @@
       "description": "Reinicios por fallo del healthcheck, contados por qbit-vigia en los logs de cada Gluetun (cada 15 minutos). Lo normal es 0; la alerta salta con 10 o más en una hora.",
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 54,
         "w": 12,
         "h": 8
       },
@@ -683,7 +1508,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 36,
+        "y": 54,
         "w": 12,
         "h": 8
       },

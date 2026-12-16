@@ -56,6 +56,8 @@ dozzle_remote_agents:
 pve_exporter_container_ip: 10.0.30.58
 prometheus_pve_exporter_address: "{{ pve_exporter_container_ip }}:9221"
 prometheus_pve_target: "{{ hostvars['pve-main'].monitoring_address }}"
+# pve-lab no está en el clúster: se le pregunta aparte, con su propio token
+prometheus_pve_lab_target: "{{ hostvars['pve-lab'].monitoring_address }}"
 
 # Exporter de OPNsense (rol opnsense_exporter): IP fija en srv-net y dirección del firewall
 opnsense_exporter_container_ip: 10.0.30.59

@@ -11,6 +11,7 @@ services:
   node-exporter:
     image: quay.io/prometheus/node-exporter:v1.13.1
     container_name: node-exporter
+    mem_limit: 512m
     restart: unless-stopped
     command:
       - --path.rootfs=/host

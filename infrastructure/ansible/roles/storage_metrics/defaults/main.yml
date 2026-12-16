@@ -1,0 +1,3 @@
+---
+storage_metrics_script: /usr/local/bin/almacenamiento.py
+storage_metrics_file: /var/lib/node_exporter/textfile/almacenamiento.prom

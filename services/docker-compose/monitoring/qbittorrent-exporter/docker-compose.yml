@@ -6,6 +6,7 @@ services:
   qbittorrent-exporter:
     image: ghcr.io/martabal/qbittorrent-exporter:v2.0.4
     container_name: qbittorrent-exporter
+    mem_limit: 128m
     restart: unless-stopped
     environment:
       - TZ=${TZ}
@@ -18,9 +19,11 @@ services:
       # Las métricas qbittorrent_tracker_* (seeds y peers de scrape) llevan la URL completa
       # como etiqueta y no hacen falta; apagadas evitan además el passkey en ellas
       - ENABLE_TRACKER=${ENABLE_TRACKER}
-      # Sin las métricas de alta cardinalidad: una serie extra por torrent y por estado
+      # La cardinalidad aumentada da qbittorrent_torrent_info, con el estado de cada torrent
+      # (tabla del dashboard); Prometheus descarta el resto de lo que añade. La alta no: mete
+      # los valores en etiquetas y cada lectura crearía series nuevas
       - ENABLE_HIGH_CARDINALITY=false
-      - ENABLE_INCREASED_CARDINALITY=false
+      - ENABLE_INCREASED_CARDINALITY=true
     networks:
       srv-net:
         ipv4_address: ${CONTAINER_IP}

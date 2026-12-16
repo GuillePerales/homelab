@@ -6,6 +6,7 @@ services:
   bazarr:
     image: lscr.io/linuxserver/bazarr:1.6.2
     container_name: bazarr
+    mem_limit: 512m
     restart: unless-stopped
     networks:
       srv-net:
