@@ -1,0 +1,2968 @@
+{
+  "uid": "homelab-host",
+  "title": "Homelab · Host",
+  "tags": [
+    "homelab",
+    "nodos"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "label": "Equipo",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(node_uname_info, host)",
+          "refId": "v"
+        },
+        "definition": "label_values(node_uname_info, host)",
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": "pve-main",
+          "value": "pve-main"
+        }
+      },
+      {
+        "name": "almacen",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "hide": 2,
+        "refresh": 2,
+        "sort": 1,
+        "query": {
+          "query": "query_result(label_join(label_replace(count_values by (pool) (\"n\", round((max by (pool) (homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}, \"pool\", \"$1\", \"mountpoint\", \"(.*)\") and on (host, mountpoint) 100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}) unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"})) >= 1099511627776) / 1099511627776, 0.1)), \"n\", \"$1 TiB\", \"n\", \"(.*)\"), \"titulo\", \" · \", \"pool\", \"n\") or label_join(label_replace(count_values by (pool) (\"n\", round((max by (pool) (homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}, \"pool\", \"$1\", \"mountpoint\", \"(.*)\") and on (host, mountpoint) 100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}) unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"})) < 1099511627776) / 1073741824, 0.1)), \"n\", \"$1 GiB\", \"n\", \"(.*)\"), \"titulo\", \" · \", \"pool\", \"n\"))",
+          "refId": "v"
+        },
+        "definition": "query_result(label_join(label_replace(count_values by (pool) (\"n\", round((max by (pool) (homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}, \"pool\", \"$1\", \"mountpoint\", \"(.*)\") and on (host, mountpoint) 100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}) unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"})) >= 1099511627776) / 1099511627776, 0.1)), \"n\", \"$1 TiB\", \"n\", \"(.*)\"), \"titulo\", \" · \", \"pool\", \"n\") or label_join(label_replace(count_values by (pool) (\"n\", round((max by (pool) (homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}, \"pool\", \"$1\", \"mountpoint\", \"(.*)\") and on (host, mountpoint) 100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}) unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"})) < 1099511627776) / 1073741824, 0.1)), \"n\", \"$1 GiB\", \"n\", \"(.*)\"), \"titulo\", \" · \", \"pool\", \"n\"))",
+        "regex": "/pool=\"(?<value>[^\"]+)\".*titulo=\"(?<text>[^\"]+)\"/",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "editable": false,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "homelab"
+      ],
+      "asDropdown": true,
+      "title": "Homelab",
+      "includeVars": false,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "type": "row",
+      "title": "Resumen de CPU, memoria y disco",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": [],
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "Encendido",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 9,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "time() - node_boot_time_seconds{host=\"$host\"}",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 2,
+          "unit": "dtdurations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "background",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 34
+        }
+      },
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "Núcleos",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 1,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count by (host) (node_cpu_seconds_total{mode=\"idle\",host=\"$host\"})",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44
+        }
+      },
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "RAM total",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(node_memory_MemTotal_bytes{host=\"$host\"} or node_memory_size_bytes{host=\"$host\"})",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 0,
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44
+        }
+      },
+      "id": 4
+    },
+    {
+      "type": "stat",
+      "title": "Swap total",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(node_memory_SwapTotal_bytes{host=\"$host\"} or node_memory_swap_size_bytes{host=\"$host\"})",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 0,
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44
+        }
+      },
+      "id": 5
+    },
+    {
+      "type": "stat",
+      "title": "Disco raíz total",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 0,
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44
+        }
+      },
+      "id": 6
+    },
+    {
+      "type": "gauge",
+      "title": "CPU ocupada",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (1 - avg by (host) (rate(node_cpu_seconds_total{mode=\"idle\",host=\"$host\"}[$__rate_interval])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "noValue": "–",
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "justifyMode": "center",
+        "showThresholdMarkers": true
+      },
+      "description": "En los LXC (docker-main, docker-aux) CPU, carga, disco y temperaturas son los de su Proxmox.",
+      "id": 7
+    },
+    {
+      "type": "gauge",
+      "title": "RAM usada",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 5,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * ((node_memory_MemTotal_bytes{host=\"$host\"} - node_memory_MemAvailable_bytes{host=\"$host\"}) or (node_memory_size_bytes{host=\"$host\"} - node_memory_free_bytes{host=\"$host\"} - node_memory_inactive_bytes{host=\"$host\"} - node_memory_cache_bytes{host=\"$host\"})) / (node_memory_MemTotal_bytes{host=\"$host\"} or node_memory_size_bytes{host=\"$host\"})",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "noValue": "–",
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "justifyMode": "center",
+        "showThresholdMarkers": true
+      },
+      "id": 8
+    },
+    {
+      "type": "gauge",
+      "title": "Temp. CPU",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 5,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (host) (node_hwmon_temp_celsius{chip=~\".*coretemp.*|pci0000:00_0000:00:18_3\",host=\"$host\"})",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "noValue": "–",
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "justifyMode": "center",
+        "showThresholdMarkers": true
+      },
+      "id": 9
+    },
+    {
+      "type": "gauge",
+      "title": "Carga 5 min",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 3,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum by (host) (node_load5{host=\"$host\"}) / count by (host) (node_cpu_seconds_total{mode=\"idle\",host=\"$host\"})",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "noValue": "–",
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "justifyMode": "center",
+        "showThresholdMarkers": true
+      },
+      "description": "Carga entre número de núcleos.",
+      "id": 10
+    },
+    {
+      "type": "gauge",
+      "title": "Carga 15 min",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 5,
+        "w": 3,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum by (host) (node_load15{host=\"$host\"}) / count by (host) (node_cpu_seconds_total{mode=\"idle\",host=\"$host\"})",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "noValue": "–",
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "justifyMode": "center",
+        "showThresholdMarkers": true
+      },
+      "description": "Carga entre número de núcleos.",
+      "id": 11
+    },
+    {
+      "type": "gauge",
+      "title": "Swap usada",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 3,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * ((node_memory_SwapTotal_bytes{host=\"$host\"} - node_memory_SwapFree_bytes{host=\"$host\"}) or node_memory_swap_used_bytes{host=\"$host\"}) / ((node_memory_SwapTotal_bytes{host=\"$host\"} or node_memory_swap_size_bytes{host=\"$host\"}) > 0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "noValue": "–",
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "justifyMode": "center",
+        "showThresholdMarkers": true
+      },
+      "description": "«–» si el equipo no tiene swap.",
+      "id": 12
+    },
+    {
+      "type": "gauge",
+      "title": "Disco raíz",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 5,
+        "w": 3,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (1 - node_filesystem_avail_bytes{host=\"$host\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\",mountpoint=\"/\"})",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "noValue": "–",
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "justifyMode": "center",
+        "showThresholdMarkers": true
+      },
+      "id": 13
+    },
+    {
+      "type": "table",
+      "title": "VM y LXC",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 14,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name) (pve_uptime_seconds * on (id) group_left (name) pve_guest_info{template=\"0\",node=\"$host\"})",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name) (100 * pve_cpu_usage_ratio * on (id) group_left (name) pve_guest_info{template=\"0\",node=\"$host\"})",
+          "refId": "B",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name) (pve_memory_usage_bytes * on (id) group_left (name) pve_guest_info{template=\"0\",node=\"$host\"})",
+          "refId": "C",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name) (pve_memory_size_bytes * on (id) group_left (name) pve_guest_info{template=\"0\",node=\"$host\"})",
+          "refId": "D",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name) (pve_up * on (id) group_left (name) pve_guest_info{template=\"0\",node=\"$host\"})",
+          "refId": "E",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "minWidth": 80
+          },
+          "noValue": "Este equipo no aloja VM ni LXC"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Encendida"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RAM usada"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RAM asignada"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Estado"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "En marcha",
+                        "color": "green"
+                      },
+                      "0": {
+                        "text": "Parada",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "name"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Nombre"
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "name": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5
+            },
+            "renameByName": {
+              "Value #A": "Encendida",
+              "Value #B": "CPU",
+              "Value #C": "RAM usada",
+              "Value #D": "RAM asignada",
+              "Value #E": "Estado"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "name",
+            "desc": false
+          }
+        ]
+      },
+      "id": 14
+    },
+    {
+      "type": "bargauge",
+      "title": "Almacenamiento",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 11,
+        "w": 10,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * homelab_storage_pool_used_bytes{host=\"$host\"} / homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}), \"pool\", \"$1\", \"mountpoint\", \"(.*)\") unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"})",
+          "refId": "A",
+          "legendFormat": "{{pool}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "displayName": "${__field.labels.pool}",
+          "max": 100,
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "lcd",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "namePlacement": "top",
+        "text": {
+          "titleSize": 16,
+          "valueSize": 26
+        }
+      },
+      "id": 15
+    },
+    {
+      "type": "row",
+      "title": "Temperaturas",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": [],
+      "id": 16
+    },
+    {
+      "type": "bargauge",
+      "title": "CPU, placa y componentes",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 8,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(node_hwmon_temp_celsius{host=\"$host\",chip=~\".*coretemp.*|pci0000:00_0000:00:18_3\",sensor=\"temp1\"})",
+          "refId": "A",
+          "legendFormat": "Procesador",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (nombre) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(node_hwmon_temp_celsius{host=\"$host\",chip!~\".*coretemp.*|pci0000:00_0000:00:18_3\"} * on (host, chip) group_left (chip_name) node_hwmon_chip_names, \"nombre\", \"$1\", \"chip_name\", \"(.*)\"), \"nombre\", \"Gráfica integrada\", \"chip_name\", \"amdgpu\"), \"nombre\", \"SSD NVMe\", \"chip_name\", \"nvme\"), \"nombre\", \"Chipset (USB)\", \"chip_name\", \"prom21.*\"), \"nombre\", \"Chipset\", \"chip_name\", \"pch.*\"), \"nombre\", \"Tarjeta de red\", \"chip_name\", \"r8169.*|i350.*|e1000.*|igb.*|atlantic.*\"), \"nombre\", \"Wifi\", \"chip_name\", \"iwlwifi.*\"), \"nombre\", \"Placa (ACPI)\", \"chip_name\", \"acpitz\"), \"nombre\", \"Placa base\", \"chip_name\", \"gigabyte_wmi|hp.*\"), \"nombre\", \"Memoria RAM\", \"chip_name\", \"jc42\"))",
+          "refId": "B",
+          "legendFormat": "{{nombre}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(nvidia_smi_temperature_gpu{host=\"$host\"})",
+          "refId": "C",
+          "legendFormat": "Gráfica NVIDIA",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "max": 100,
+          "unit": "celsius",
+          "decimals": 0,
+          "noValue": "Sin sensores"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "lcd",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "namePlacement": "left",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 16
+        }
+      },
+      "id": 17
+    },
+    {
+      "type": "bargauge",
+      "title": "Núcleos",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 8,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(node_hwmon_temp_celsius{host=\"$host\"} * on (host, chip, sensor) group_left (label) node_hwmon_sensor_label{label=~\"Core.*\"}) or (label_replace(label_replace(100 * (1 - sum by (host, cpu) (rate(node_cpu_seconds_total{mode=\"idle\",host=\"$host\"}[5m]))), \"label\", \"CPU $1\", \"cpu\", \"(.*)\"), \"label\", \"CPU 0$1\", \"cpu\", \"([0-9])\") and on (cpu) node_cpu_seconds_total{mode=\"idle\",cpu=~\"[0-9]\",host=\"$host\"} unless on (host) node_hwmon_sensor_label{host=\"$host\",label=~\"Core.*\"})",
+          "refId": "A",
+          "legendFormat": "{{label}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(100 * (1 - sum by (host, cpu) (rate(node_cpu_seconds_total{mode=\"idle\",host=\"$host\"}[5m]))), \"label\", \"CPU $1\", \"cpu\", \"(.*)\"), \"label\", \"CPU 0$1\", \"cpu\", \"([0-9])\") and on (cpu) node_cpu_seconds_total{mode=\"idle\",cpu=~\"[0-9]{2,}\",host=\"$host\"} unless on (host) node_hwmon_sensor_label{host=\"$host\",label=~\"Core.*\"}",
+          "refId": "B",
+          "legendFormat": "{{label}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "displayName": "${__field.labels.label}",
+          "max": 100,
+          "unit": "celsius",
+          "decimals": 0,
+          "noValue": "Sin sensores"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "CPU .*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "lcd",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "namePlacement": "left",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 16
+        }
+      },
+      "description": "Temperatura de cada núcleo. Si el equipo no la publica (el Ryzen del PC, el firewall), su uso en %.",
+      "id": 18
+    },
+    {
+      "type": "bargauge",
+      "title": "Discos",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 8,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (device, model_name) (smartctl_device_temperature{host=\"$host\",temperature_type=\"current\"} * on (host, device) group_left (model_name) smartctl_device)",
+          "refId": "A",
+          "legendFormat": "{{device}} · {{model_name}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 45
+              },
+              {
+                "color": "red",
+                "value": 55
+              }
+            ]
+          },
+          "displayName": "${__field.labels.device} · ${__field.labels.model_name}",
+          "max": 70,
+          "unit": "celsius",
+          "decimals": 0,
+          "noValue": "Sin sensores"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "lcd",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "namePlacement": "left",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 16
+        }
+      },
+      "description": "Vacío en VM y LXC: los discos los ve su Proxmox.",
+      "id": 19
+    },
+    {
+      "type": "timeseries",
+      "title": "Historial de temperaturas",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(node_hwmon_temp_celsius{host=\"$host\",chip=~\".*coretemp.*|pci0000:00_0000:00:18_3\",sensor=\"temp1\"})",
+          "refId": "A",
+          "legendFormat": "Procesador"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (nombre) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(node_hwmon_temp_celsius{host=\"$host\",chip!~\".*coretemp.*|pci0000:00_0000:00:18_3\"} * on (host, chip) group_left (chip_name) node_hwmon_chip_names, \"nombre\", \"$1\", \"chip_name\", \"(.*)\"), \"nombre\", \"Gráfica integrada\", \"chip_name\", \"amdgpu\"), \"nombre\", \"SSD NVMe\", \"chip_name\", \"nvme\"), \"nombre\", \"Chipset (USB)\", \"chip_name\", \"prom21.*\"), \"nombre\", \"Chipset\", \"chip_name\", \"pch.*\"), \"nombre\", \"Tarjeta de red\", \"chip_name\", \"r8169.*|i350.*|e1000.*|igb.*|atlantic.*\"), \"nombre\", \"Wifi\", \"chip_name\", \"iwlwifi.*\"), \"nombre\", \"Placa (ACPI)\", \"chip_name\", \"acpitz\"), \"nombre\", \"Placa base\", \"chip_name\", \"gigabyte_wmi|hp.*\"), \"nombre\", \"Memoria RAM\", \"chip_name\", \"jc42\"))",
+          "refId": "B",
+          "legendFormat": "{{nombre}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(nvidia_smi_temperature_gpu{host=\"$host\"})",
+          "refId": "C",
+          "legendFormat": "Gráfica NVIDIA"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "max",
+            "mean",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 20
+    },
+    {
+      "type": "row",
+      "title": "Red",
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": [],
+      "id": 21
+    },
+    {
+      "type": "timeseries",
+      "title": "Tráfico de entrada",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "topk(10, sum by (comm) (rate(ebpf_exporter_app_network_bytes_total{host=\"$host\",direction=\"rx\"}[$__rate_interval])))",
+          "refId": "A",
+          "legendFormat": "{{comm}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name) (rate(container_network_receive_bytes_total{host=\"$host\",name!=\"\",interface=~\"eth.*\"}[$__rate_interval]) unless on (host, name) group by (host, name) (container_network_receive_bytes_total{host=\"$host\",interface=~\"br-.*|docker.*|macvlan.*|vlan.*|en.*\"})) > 0",
+          "refId": "B",
+          "legendFormat": "{{name}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name) (rate(pve_network_receive_bytes_total[5m]) * on (id) group_left (name) pve_guest_info{template=\"0\",node=\"$host\"}) > 0",
+          "refId": "C",
+          "legendFormat": "{{name}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(rate(node_network_receive_bytes_total{host=\"$host\",host!~\"wks-.*\",device!~\"lo.*|veth.*|docker.*|br-.*|fwbr.*|fwpr.*|fwln.*|tap.*|cni.*|flannel.*|pflog.*|enc.*\"}[$__rate_interval]) > 0) unless on (host) (group by (host) (last_over_time(container_last_seen{host=\"$host\"}[7d])) or group by (host) (last_over_time(ebpf_exporter_app_network_bytes_total{host=\"$host\",direction=\"rx\"}[7d])) or group by (host) (label_replace(last_over_time(pve_guest_info{template=\"0\",node=\"$host\"}[1h]), \"host\", \"$1\", \"node\", \"(.*)\")))",
+          "refId": "D",
+          "legendFormat": "{{device}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 30,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "gradientMode": "opacity"
+          },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "lastNotNull"
+          ],
+          "sortBy": "Mean",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Por proceso en el PC, por contenedor en los hosts con Docker, por VM o LXC en Proxmox y por interfaz en el resto. Los contenedores con la red del host no salen: su cifra es la de todo el equipo.",
+      "id": 22
+    },
+    {
+      "type": "timeseries",
+      "title": "Tráfico de salida",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "topk(10, sum by (comm) (rate(ebpf_exporter_app_network_bytes_total{host=\"$host\",direction=\"tx\"}[$__rate_interval])))",
+          "refId": "A",
+          "legendFormat": "{{comm}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name) (rate(container_network_transmit_bytes_total{host=\"$host\",name!=\"\",interface=~\"eth.*\"}[$__rate_interval]) unless on (host, name) group by (host, name) (container_network_transmit_bytes_total{host=\"$host\",interface=~\"br-.*|docker.*|macvlan.*|vlan.*|en.*\"})) > 0",
+          "refId": "B",
+          "legendFormat": "{{name}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name) (rate(pve_network_transmit_bytes_total[5m]) * on (id) group_left (name) pve_guest_info{template=\"0\",node=\"$host\"}) > 0",
+          "refId": "C",
+          "legendFormat": "{{name}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(rate(node_network_transmit_bytes_total{host=\"$host\",host!~\"wks-.*\",device!~\"lo.*|veth.*|docker.*|br-.*|fwbr.*|fwpr.*|fwln.*|tap.*|cni.*|flannel.*|pflog.*|enc.*\"}[$__rate_interval]) > 0) unless on (host) (group by (host) (last_over_time(container_last_seen{host=\"$host\"}[7d])) or group by (host) (last_over_time(ebpf_exporter_app_network_bytes_total{host=\"$host\",direction=\"tx\"}[7d])) or group by (host) (label_replace(last_over_time(pve_guest_info{template=\"0\",node=\"$host\"}[1h]), \"host\", \"$1\", \"node\", \"(.*)\")))",
+          "refId": "D",
+          "legendFormat": "{{device}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 30,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "gradientMode": "opacity"
+          },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "lastNotNull"
+          ],
+          "sortBy": "Mean",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Por proceso en el PC, por contenedor en los hosts con Docker, por VM o LXC en Proxmox y por interfaz en el resto. Los contenedores con la red del host no salen: su cifra es la de todo el equipo.",
+      "id": 23
+    },
+    {
+      "type": "timeseries",
+      "title": "Total por interfaz: recibido (+) y enviado (−)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "rate(node_network_receive_bytes_total{host=\"$host\",device!~\"lo.*|veth.*|docker.*|br-.*|fwbr.*|fwpr.*|fwln.*|tap.*|cni.*|flannel.*|pflog.*|enc.*\"}[$__rate_interval])",
+          "refId": "A",
+          "legendFormat": "↓ {{device}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "-rate(node_network_transmit_bytes_total{host=\"$host\",device!~\"lo.*|veth.*|docker.*|br-.*|fwbr.*|fwpr.*|fwln.*|tap.*|cni.*|flannel.*|pflog.*|enc.*\"}[$__rate_interval])",
+          "refId": "B",
+          "legendFormat": "↑ {{device}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 30,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 24
+    },
+    {
+      "type": "row",
+      "title": "Discos",
+      "gridPos": {
+        "x": 0,
+        "y": 58,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": [],
+      "id": 25
+    },
+    {
+      "type": "piechart",
+      "title": "${almacen:text}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 59,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(homelab_storage_pool_size_bytes{host=\"$host\",pool=\"$almacen\"} - homelab_storage_pool_used_bytes{host=\"$host\",pool=\"$almacen\"}) or max(node_filesystem_avail_bytes{host=\"$host\",mountpoint=\"$almacen\"})",
+          "refId": "A",
+          "legendFormat": "Libre",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(homelab_storage_pool_used_bytes{host=\"$host\",pool=\"$almacen\"}) or max(node_filesystem_size_bytes{host=\"$host\",mountpoint=\"$almacen\"} - node_filesystem_avail_bytes{host=\"$host\",mountpoint=\"$almacen\"})",
+          "refId": "B",
+          "legendFormat": "Usado",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "bytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Libre"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usado"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "values": [
+            "value",
+            "percent"
+          ]
+        }
+      },
+      "repeat": "almacen",
+      "repeatDirection": "h",
+      "maxPerRow": 4,
+      "id": 26
+    },
+    {
+      "type": "timeseries",
+      "title": "Lectura por disco",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 67,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "rate(node_disk_read_bytes_total{host=\"$host\",device!~\"loop.*|ram.*|dm-.*|zd.*\"}[$__rate_interval]) or rate(node_devstat_bytes_total{host=\"$host\",type=\"read\"}[$__rate_interval])",
+          "refId": "A",
+          "legendFormat": "{{device}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 15,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "max",
+            "mean",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 27
+    },
+    {
+      "type": "timeseries",
+      "title": "Escritura por disco",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 67,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "rate(node_disk_written_bytes_total{host=\"$host\",device!~\"loop.*|ram.*|dm-.*|zd.*\"}[$__rate_interval]) or rate(node_devstat_bytes_total{host=\"$host\",type=\"write\"}[$__rate_interval])",
+          "refId": "A",
+          "legendFormat": "{{device}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 15,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "max",
+            "mean",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 28
+    },
+    {
+      "type": "row",
+      "title": "CPU y memoria",
+      "gridPos": {
+        "x": 0,
+        "y": 75,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": [],
+      "id": 29
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 76,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum(rate(node_cpu_seconds_total{mode=~\"system\",host=\"$host\"}[$__rate_interval])) / scalar(count(node_cpu_seconds_total{mode=\"idle\",host=\"$host\"}))",
+          "refId": "A",
+          "legendFormat": "Sistema"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum(rate(node_cpu_seconds_total{mode=~\"user|nice\",host=\"$host\"}[$__rate_interval])) / scalar(count(node_cpu_seconds_total{mode=\"idle\",host=\"$host\"}))",
+          "refId": "B",
+          "legendFormat": "Usuario"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum(rate(node_cpu_seconds_total{mode=~\"iowait\",host=\"$host\"}[$__rate_interval])) / scalar(count(node_cpu_seconds_total{mode=\"idle\",host=\"$host\"}))",
+          "refId": "C",
+          "legendFormat": "Iowait"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum(rate(node_cpu_seconds_total{mode=~\"irq|softirq|interrupt\",host=\"$host\"}[$__rate_interval])) / scalar(count(node_cpu_seconds_total{mode=\"idle\",host=\"$host\"}))",
+          "refId": "D",
+          "legendFormat": "IRQ"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum(rate(node_cpu_seconds_total{mode=~\"steal\",host=\"$host\"}[$__rate_interval])) / scalar(count(node_cpu_seconds_total{mode=\"idle\",host=\"$host\"}))",
+          "refId": "E",
+          "legendFormat": "Otros"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum(rate(node_cpu_seconds_total{mode=~\"idle\",host=\"$host\"}[$__rate_interval])) / scalar(count(node_cpu_seconds_total{mode=\"idle\",host=\"$host\"}))",
+          "refId": "F",
+          "legendFormat": "Libre"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 40,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "max": 100,
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sistema"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usuario"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Iowait"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "IRQ"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Otros"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Libre"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 30
+    },
+    {
+      "type": "timeseries",
+      "title": "Memoria",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 76,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((node_memory_MemTotal_bytes{host=\"$host\"} - node_memory_MemAvailable_bytes{host=\"$host\"}) or (node_memory_size_bytes{host=\"$host\"} - node_memory_free_bytes{host=\"$host\"} - node_memory_inactive_bytes{host=\"$host\"} - node_memory_cache_bytes{host=\"$host\"}))",
+          "refId": "A",
+          "legendFormat": "Usada"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(node_memory_MemAvailable_bytes{host=\"$host\"} - node_memory_MemFree_bytes{host=\"$host\"}) or (node_memory_inactive_bytes{host=\"$host\"} + node_memory_cache_bytes{host=\"$host\"})",
+          "refId": "B",
+          "legendFormat": "Caché y buffers"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_memory_MemFree_bytes{host=\"$host\"} or node_memory_free_bytes{host=\"$host\"}",
+          "refId": "C",
+          "legendFormat": "Libre"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((node_memory_SwapTotal_bytes{host=\"$host\"} - node_memory_SwapFree_bytes{host=\"$host\"}) or node_memory_swap_used_bytes{host=\"$host\"})",
+          "refId": "D",
+          "legendFormat": "Swap usada"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(node_memory_MemTotal_bytes{host=\"$host\"} or node_memory_size_bytes{host=\"$host\"})",
+          "refId": "E",
+          "legendFormat": "Total"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 40,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "min": 0,
+          "unit": "bytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usada"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Caché y buffers"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Libre"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Swap usada"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usada"
+            },
+            "properties": [
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "normal"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Caché y buffers"
+            },
+            "properties": [
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "normal"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Libre"
+            },
+            "properties": [
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "normal"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total"
+            },
+            "properties": [
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 31
+    },
+    {
+      "type": "timeseries",
+      "title": "Espacio usado",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 84,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"})",
+          "refId": "A",
+          "legendFormat": "{{mountpoint}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "min": 0,
+          "max": 100,
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 32
+    },
+    {
+      "type": "row",
+      "title": "Discos físicos (SMART)",
+      "gridPos": {
+        "x": 0,
+        "y": 92,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": true,
+      "panels": [
+        {
+          "type": "table",
+          "title": "Estado SMART",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 93,
+            "w": 24,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (device) (smartctl_device_smart_status{host=\"$host\"})",
+              "refId": "A",
+              "legendFormat": "__auto",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (device) (smartctl_device_temperature{host=\"$host\",temperature_type=\"current\"})",
+              "refId": "B",
+              "legendFormat": "__auto",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (device) (smartctl_device_percentage_used{host=\"$host\"})",
+              "refId": "C",
+              "legendFormat": "__auto",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "SMART"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "1": {
+                            "text": "Bien",
+                            "color": "green"
+                          },
+                          "0": {
+                            "text": "FALLO",
+                            "color": "red"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Temperatura"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "celsius"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Desgaste"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "device"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Disco"
+                  }
+                ]
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "device": 0,
+                  "Value #A": 1,
+                  "Value #B": 2,
+                  "Value #C": 3
+                },
+                "renameByName": {
+                  "Value #A": "SMART",
+                  "Value #B": "Temperatura",
+                  "Value #C": "Desgaste"
+                }
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          },
+          "description": "Vacío en VM y LXC: los discos los ve su Proxmox.",
+          "id": 34
+        }
+      ],
+      "id": 33
+    },
+    {
+      "type": "row",
+      "title": "Contenedores (solo hosts con Docker)",
+      "gridPos": {
+        "x": 0,
+        "y": 93,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": true,
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "CPU por contenedor (% de un núcleo)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 94,
+            "w": 12,
+            "h": 10
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * sum by (name) (rate(container_cpu_usage_seconds_total{host=\"$host\",name!=\"\"}[$__rate_interval]))",
+              "refId": "A",
+              "legendFormat": "{{name}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "fillOpacity": 20,
+                "lineWidth": 1,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal"
+                }
+              },
+              "min": 0,
+              "unit": "percent"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "id": 36
+        },
+        {
+          "type": "timeseries",
+          "title": "RAM por contenedor",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 94,
+            "w": 12,
+            "h": 10
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (name) (container_memory_working_set_bytes{host=\"$host\",name!=\"\"})",
+              "refId": "A",
+              "legendFormat": "{{name}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "fillOpacity": 20,
+                "lineWidth": 1,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal"
+                }
+              },
+              "min": 0,
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "id": 37
+        }
+      ],
+      "id": 35
+    },
+    {
+      "type": "row",
+      "title": "GPU (solo el PC)",
+      "gridPos": {
+        "x": 0,
+        "y": 94,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": true,
+      "panels": [
+        {
+          "type": "gauge",
+          "title": "Uso de GPU",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 95,
+            "w": 4,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * nvidia_smi_utilization_gpu_ratio{host=\"$host\"}",
+              "refId": "A",
+              "legendFormat": "__auto",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "max": 100,
+              "decimals": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 70
+                  },
+                  {
+                    "color": "red",
+                    "value": 90
+                  }
+                ]
+              },
+              "noValue": "–",
+              "color": {
+                "mode": "thresholds"
+              },
+              "unit": "percent"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto",
+            "justifyMode": "center",
+            "showThresholdMarkers": true
+          },
+          "id": 39
+        },
+        {
+          "type": "gauge",
+          "title": "VRAM usada",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 4,
+            "y": 95,
+            "w": 4,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * nvidia_smi_memory_used_bytes{host=\"$host\"} / nvidia_smi_memory_total_bytes{host=\"$host\"}",
+              "refId": "A",
+              "legendFormat": "__auto",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "min": 0,
+              "max": 100,
+              "decimals": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 70
+                  },
+                  {
+                    "color": "red",
+                    "value": 90
+                  }
+                ]
+              },
+              "noValue": "–",
+              "color": {
+                "mode": "thresholds"
+              },
+              "unit": "percent"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto",
+            "justifyMode": "center",
+            "showThresholdMarkers": true
+          },
+          "id": 40
+        },
+        {
+          "type": "timeseries",
+          "title": "Temperatura de GPU",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 95,
+            "w": 8,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "nvidia_smi_temperature_gpu{host=\"$host\"}",
+              "refId": "A",
+              "legendFormat": "GPU"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1,
+                "showPoints": "never"
+              },
+              "min": 0,
+              "unit": "celsius"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "id": 41
+        },
+        {
+          "type": "timeseries",
+          "title": "Consumo de GPU",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 95,
+            "w": 8,
+            "h": 7
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "nvidia_smi_power_draw_watts{host=\"$host\"}",
+              "refId": "A",
+              "legendFormat": "GPU"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1,
+                "showPoints": "never"
+              },
+              "min": 0,
+              "unit": "watt"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "id": 42
+        }
+      ],
+      "id": 38
+    }
+  ]
+}

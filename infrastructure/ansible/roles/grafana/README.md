@@ -11,9 +11,14 @@ Despliega Grafana en el host del grupo `monitoring` (docker-aux) como los roles
 - **Contraseña de admin**: no vive en el repo. Se pasa por entorno al lanzar el
   playbook (`GRAFANA_ADMIN_PASS`); si no viene y ya hay un `.env` en el host,
   se conserva la existente. Grafana solo la usa al crear la base de datos.
-- **Dashboards incluidos**: `Homelab · Visión global` (nodos arriba y caídos,
-  alertas activas, CPU, RAM, disco, red, uptime y carga, con selector de nodo).
-  `Homelab · Contenedores` (cAdvisor: contenedores, RAM, CPU, red, disco, arranques
+- **`Homelab · Visión global`**: resumen de todos los equipos (cifras generales, tabla con estado, CPU, carga, RAM,
+  disco y temperatura de cada uno, almacenes, alertas y comparativas). El nombre de cada equipo abre su detalle.
+- **`Homelab · Host`**: detalle del equipo elegido en el desplegable (medidores, CPU, memoria, red, disco y
+  temperaturas, y filas plegadas de SMART, VM/LXC, contenedores y GPU). Los dos salen de
+  `python3 infrastructure/scripts/grafana-host/generar.py`, que conserva la fila «Mapa».
+- **Formato común**: cabeceras y secciones de los demás dashboards salen de
+  `python3 infrastructure/scripts/grafana-host/estilo.py` (solo disposición y formato; busca los paneles por título).
+- **Dashboards incluidos**: `Homelab · Contenedores` (cAdvisor: contenedores, RAM, CPU, red, disco, arranques
   recientes y OOM, con selector de host y de stack). `Homelab · Discos` (smartctl_exporter: estado SMART, temperatura, errores, escrituras
   acumuladas y desgaste de SSD y NVMe). `Homelab · K3s` (kube-state-metrics, cAdvisor del kubelet y API server: pods, reinicios, CPU y RAM por namespace, latencia y etcd). Los de HTTP y consumo llegan con sus exporters.
 - **`Homelab · Vulnerabilidades`**: métricas `trivy_scan_*` del escaneo semanal con Trivy

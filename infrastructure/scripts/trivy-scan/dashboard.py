@@ -5,6 +5,7 @@ Uso: python3 infrastructure/scripts/trivy-scan/dashboard.py \\
 Después, relanzar el rol grafana (los dashboards no se editan en la interfaz).
 """
 import json
+import pathlib
 import sys
 
 DS = {"type": "prometheus", "uid": "prometheus"}
@@ -158,3 +159,9 @@ dash = {
 }
 json.dump(dash, open(sys.argv[1], "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=2)
 print(len(panels), "paneles")
+
+# Cabecera y secciones comunes a todos los dashboards
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "grafana-host"))
+import estilo  # noqa: E402
+
+estilo.aplicar()

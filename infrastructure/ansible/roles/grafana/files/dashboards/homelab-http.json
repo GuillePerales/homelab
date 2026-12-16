@@ -56,7 +56,7 @@
         "x": 0,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "targets": [
         {
@@ -73,9 +73,34 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "background",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 34
+        }
       }
     },
     {
@@ -90,7 +115,7 @@
         "x": 4,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "targets": [
         {
@@ -122,6 +147,19 @@
           }
         },
         "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "background",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 34
+        }
       }
     },
     {
@@ -136,7 +174,7 @@
         "x": 8,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "targets": [
         {
@@ -172,6 +210,19 @@
           }
         },
         "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "background",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 34
+        }
       }
     },
     {
@@ -186,7 +237,7 @@
         "x": 12,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "targets": [
         {
@@ -197,16 +248,38 @@
           "expr": "quantile(0.5, probe_duration_seconds{group=~\"$group\"})",
           "refId": "A",
           "legendFormat": "",
-          "instant": true,
-          "range": false
+          "instant": false,
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "s",
-          "decimals": 3
+          "decimals": 3,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "value",
+        "graphMode": "area"
       }
     },
     {
@@ -221,7 +294,7 @@
         "x": 16,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "targets": [
         {
@@ -232,8 +305,8 @@
           "expr": "max(probe_duration_seconds{group=~\"$group\"})",
           "refId": "A",
           "legendFormat": "",
-          "instant": true,
-          "range": false
+          "instant": false,
+          "range": true
         }
       ],
       "fieldConfig": {
@@ -244,16 +317,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "blue",
                 "value": null
-              },
-              {
-                "color": "orange",
-                "value": 2
-              },
-              {
-                "color": "red",
-                "value": 5
               }
             ]
           },
@@ -262,6 +327,16 @@
           }
         },
         "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "value",
+        "graphMode": "area"
       }
     },
     {
@@ -276,7 +351,7 @@
         "x": 20,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "targets": [
         {
@@ -317,7 +392,30 @@
           }
         },
         "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "value",
+        "graphMode": "none"
       }
+    },
+    {
+      "type": "row",
+      "title": "Estado",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "id": 12
     },
     {
       "id": 7,
@@ -329,7 +427,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 6,
         "w": 24,
         "h": 10
       },
@@ -499,7 +597,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 16,
         "w": 24,
         "h": 10
       },
@@ -566,6 +664,19 @@
       }
     },
     {
+      "type": "row",
+      "title": "Latencia y certificados",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "id": 13
+    },
+    {
       "id": 9,
       "type": "timeseries",
       "title": "Latencia por servicio",
@@ -575,7 +686,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 27,
         "w": 12,
         "h": 9
       },
@@ -608,7 +719,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 24,
+        "y": 27,
         "w": 12,
         "h": 9
       },
@@ -648,7 +759,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 36,
         "w": 24,
         "h": 6
       },

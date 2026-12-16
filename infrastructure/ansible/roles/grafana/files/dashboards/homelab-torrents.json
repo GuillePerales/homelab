@@ -31,7 +31,7 @@
         "x": 0,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 3
       },
       "targets": [
         {
@@ -48,9 +48,34 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "background",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 34
+        }
       }
     },
     {
@@ -65,7 +90,7 @@
         "x": 4,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 3
       },
       "targets": [
         {
@@ -82,11 +107,36 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
-      "description": "Torrents completos que ahora mismo pueden subir (uploading, stalledUP y forcedUP)."
+      "description": "Torrents completos que ahora mismo pueden subir (uploading, stalledUP y forcedUP).",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "background",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 34
+        }
+      }
     },
     {
       "id": 3,
@@ -100,7 +150,7 @@
         "x": 8,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 3
       },
       "targets": [
         {
@@ -126,7 +176,7 @@
                 "value": null
               },
               {
-                "color": "red",
+                "color": "orange",
                 "value": 1
               }
             ]
@@ -137,7 +187,20 @@
         },
         "overrides": []
       },
-      "description": "Un torrent en cola no comparte y en un tracker privado cuenta como hit and run. Debería ser 0."
+      "description": "Un torrent en cola no comparte y en un tracker privado cuenta como hit and run. Debería ser 0.",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "background",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 34
+        }
+      }
     },
     {
       "id": 4,
@@ -151,7 +214,7 @@
         "x": 12,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 3
       },
       "targets": [
         {
@@ -178,7 +241,7 @@
               },
               {
                 "color": "green",
-                "value": null
+                "value": 1
               }
             ]
           },
@@ -205,7 +268,20 @@
         },
         "overrides": []
       },
-      "description": "Sin puerto reenviado por la VPN los demás no pueden conectar y casi no se sube."
+      "description": "Sin puerto reenviado por la VPN los demás no pueden conectar y casi no se sube.",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "background",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 34
+        }
+      }
     },
     {
       "id": 18,
@@ -219,7 +295,7 @@
         "x": 16,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 3
       },
       "targets": [
         {
@@ -236,11 +312,36 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
-      "description": "Seeds a los que se está conectado ahora, sumando todos los torrents."
+      "description": "Seeds a los que se está conectado ahora, sumando todos los torrents.",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "background",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 34
+        }
+      }
     },
     {
       "id": 19,
@@ -254,7 +355,7 @@
         "x": 20,
         "y": 0,
         "w": 4,
-        "h": 4
+        "h": 3
       },
       "targets": [
         {
@@ -271,11 +372,151 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
-      "description": "Leechers conectados ahora, sumando todos los torrents."
+      "description": "Leechers conectados ahora, sumando todos los torrents.",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "background",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 34
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Velocidad de bajada",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "qbittorrent_global_download_speed_bytes",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "description": "Velocidad global de descarga ahora mismo.",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Velocidad de subida",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 3,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "qbittorrent_global_upload_speed_bytes",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "value",
+        "graphMode": "area"
+      }
     },
     {
       "id": 5,
@@ -286,10 +527,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 0,
-        "y": 4,
+        "x": 12,
+        "y": 3,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "targets": [
         {
@@ -307,80 +548,31 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "decimals": 2
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 15,
-      "type": "stat",
-      "title": "Velocidad de bajada",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 4,
-        "y": 4,
-        "w": 5,
-        "h": 4
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
           },
-          "expr": "qbittorrent_global_download_speed_bytes",
-          "refId": "A",
-          "legendFormat": "",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps",
-          "decimals": 1
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
-      "description": "Velocidad global de descarga ahora mismo."
-    },
-    {
-      "id": 6,
-      "type": "stat",
-      "title": "Velocidad de subida",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 9,
-        "y": 4,
-        "w": 5,
-        "h": 4
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "qbittorrent_global_upload_speed_bytes",
-          "refId": "A",
-          "legendFormat": "",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps",
-          "decimals": 1
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
         },
-        "overrides": []
+        "justifyMode": "center",
+        "colorMode": "value",
+        "graphMode": "none"
       }
     },
     {
@@ -392,10 +584,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 14,
-        "y": 4,
-        "w": 5,
-        "h": 4
+        "x": 16,
+        "y": 3,
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
@@ -413,11 +605,33 @@
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
-          "decimals": 2
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
-      "description": "Todo lo descargado según el contador histórico de qBittorrent, incluidos los torrents ya borrados."
+      "description": "Todo lo descargado según el contador histórico de qBittorrent, incluidos los torrents ya borrados.",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "value",
+        "graphMode": "none"
+      }
     },
     {
       "id": 17,
@@ -428,10 +642,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 19,
-        "y": 4,
-        "w": 5,
-        "h": 4
+        "x": 20,
+        "y": 3,
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
@@ -449,11 +663,46 @@
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
-          "decimals": 2
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
-      "description": "Todo lo subido según el contador histórico de qBittorrent, incluidos los torrents ya borrados."
+      "description": "Todo lo subido según el contador histórico de qBittorrent, incluidos los torrents ya borrados.",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "type": "row",
+      "title": "Trackers y torrents",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 1
+      },
+      "id": 21
     },
     {
       "id": 7,
@@ -466,7 +715,7 @@
       "description": "Suma de los torrents que hay ahora en qBittorrent: un torrent borrado deja de contar, así que el ratio es una aproximación y no el histórico del tracker.",
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 9,
         "w": 24,
         "h": 8
       },
@@ -643,7 +892,7 @@
       "description": "Una fila por torrent, ordenada por estado. Seeders y leechers son los conectados ahora.",
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 17,
         "w": 24,
         "h": 14
       },
@@ -1280,6 +1529,19 @@
       ]
     },
     {
+      "type": "row",
+      "title": "Evolución",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 1
+      },
+      "id": 22
+    },
+    {
       "id": 8,
       "type": "timeseries",
       "title": "Velocidad global",
@@ -1289,7 +1551,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 32,
         "w": 12,
         "h": 8
       },
@@ -1331,7 +1593,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 30,
+        "y": 32,
         "w": 12,
         "h": 8
       },
@@ -1364,7 +1626,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 40,
         "w": 12,
         "h": 8
       },
@@ -1398,7 +1660,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 38,
+        "y": 40,
         "w": 12,
         "h": 8
       },
@@ -1431,7 +1693,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 48,
         "w": 24,
         "h": 8
       },
@@ -1461,6 +1723,19 @@
       }
     },
     {
+      "type": "row",
+      "title": "VPN",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 24,
+        "h": 1
+      },
+      "id": 23
+    },
+    {
       "id": 13,
       "type": "timeseries",
       "title": "Reinicios de VPN de Gluetun por hora",
@@ -1471,7 +1746,7 @@
       "description": "Reinicios por fallo del healthcheck, contados por qbit-vigia en los logs de cada Gluetun (cada 15 minutos). Lo normal es 0; la alerta salta con 10 o más en una hora.",
       "gridPos": {
         "x": 0,
-        "y": 54,
+        "y": 57,
         "w": 12,
         "h": 8
       },
@@ -1508,7 +1783,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 54,
+        "y": 57,
         "w": 12,
         "h": 8
       },

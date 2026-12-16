@@ -20,9 +20,8 @@
   },
   "panels": [
     {
-      "id": 26,
       "type": "stat",
-      "title": "Último test: bajada",
+      "title": "Speed Test: bajada",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -30,8 +29,8 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 4,
-        "h": 3
+        "w": 8,
+        "h": 5
       },
       "targets": [
         {
@@ -39,32 +38,157 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "expr": "max(speedtest_tracker_download_bits)",
           "refId": "A",
-          "expr": "speedtest_tracker_download_bits"
+          "legendFormat": "__auto"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bps",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "green"
-          }
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1,
+          "unit": "bps"
         },
         "overrides": []
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ]
         },
+        "colorMode": "background",
+        "graphMode": "area",
         "textMode": "value",
-        "orientation": "vertical"
-      }
+        "justifyMode": "center"
+      },
+      "description": "Speedtest Tracker, un test cada hora.",
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
+      "interval": "30m",
+      "id": 26
+    },
+    {
+      "type": "stat",
+      "title": "Speed Test: subida",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(speedtest_tracker_upload_bits)",
+          "refId": "A",
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1,
+          "unit": "bps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "description": "Speedtest Tracker, un test cada hora.",
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
+      "interval": "30m",
+      "id": 27
+    },
+    {
+      "type": "stat",
+      "title": "Latencia",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(speedtest_tracker_ping_ms)",
+          "refId": "A",
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1,
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "description": "Speedtest Tracker, un test cada hora.",
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
+      "interval": "30m",
+      "id": 28
     },
     {
       "id": 23,
@@ -75,9 +199,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 4,
-        "y": 0,
-        "w": 16,
+        "x": 0,
+        "y": 5,
+        "w": 20,
         "h": 9
       },
       "targets": [
@@ -134,7 +258,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 0,
+        "y": 5,
         "w": 4,
         "h": 4
       },
@@ -171,53 +295,6 @@
       }
     },
     {
-      "id": 27,
-      "type": "stat",
-      "title": "Último test: subida",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 3,
-        "w": 4,
-        "h": 3
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "A",
-          "expr": "speedtest_tracker_upload_bits"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "purple"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "textMode": "value",
-        "orientation": "vertical"
-      }
-    },
-    {
       "id": 25,
       "type": "stat",
       "title": "Subida ahora",
@@ -227,7 +304,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 4,
+        "y": 9,
         "w": 4,
         "h": 5
       },
@@ -264,18 +341,17 @@
       }
     },
     {
-      "id": 28,
-      "type": "stat",
-      "title": "Último test: latencia",
+      "type": "timeseries",
+      "title": "Speed test (últimas 24 h)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 6,
-        "w": 4,
-        "h": 3
+        "y": 14,
+        "w": 24,
+        "h": 9
       },
       "targets": [
         {
@@ -283,39 +359,91 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "expr": "max(speedtest_tracker_download_bits)",
           "refId": "A",
-          "expr": "speedtest_tracker_ping_ms"
+          "legendFormat": "Bajada"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(speedtest_tracker_upload_bits)",
+          "refId": "B",
+          "legendFormat": "Subida"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms",
-          "decimals": 1,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
+          "min": 0,
+          "custom": {
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 7,
+            "spanNulls": true
+          },
+          "unit": "bps"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Bajada"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Subida"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "reduceOptions": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
           "calcs": [
+            "min",
+            "max",
+            "mean",
             "lastNotNull"
           ]
         },
-        "textMode": "value",
-        "orientation": "vertical"
-      }
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "timeFrom": "24h",
+      "interval": "1h",
+      "id": 29
     },
     {
       "type": "stat",
       "title": "Gateway de ProtonVPN",
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 23,
         "w": 4,
         "h": 4
       },
@@ -408,7 +536,7 @@
       "title": "Latencia de la VPN",
       "gridPos": {
         "x": 4,
-        "y": 9,
+        "y": 23,
         "w": 4,
         "h": 4
       },
@@ -463,7 +591,7 @@
       "title": "Pérdida de paquetes",
       "gridPos": {
         "x": 8,
-        "y": 9,
+        "y": 23,
         "w": 4,
         "h": 4
       },
@@ -518,7 +646,7 @@
       "title": "Estados de pf (% del límite)",
       "gridPos": {
         "x": 12,
-        "y": 9,
+        "y": 23,
         "w": 4,
         "h": 4
       },
@@ -574,7 +702,7 @@
       "title": "Servicios parados",
       "gridPos": {
         "x": 16,
-        "y": 9,
+        "y": 23,
         "w": 4,
         "h": 4
       },
@@ -624,7 +752,7 @@
       "title": "CPU del firewall",
       "gridPos": {
         "x": 20,
-        "y": 9,
+        "y": 23,
         "w": 4,
         "h": 4
       },
@@ -675,71 +803,11 @@
       }
     },
     {
-      "id": 29,
-      "type": "timeseries",
-      "title": "Speedtest: velocidad de la línea (un test cada hora)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 13,
-        "w": 24,
-        "h": 8
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "A",
-          "expr": "speedtest_tracker_download_bits",
-          "legendFormat": "bajada"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "B",
-          "expr": "speedtest_tracker_upload_bits",
-          "legendFormat": "subida"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps",
-          "custom": {
-            "lineWidth": 2,
-            "showPoints": "always",
-            "spanNulls": true
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "min",
-            "mean",
-            "lastNotNull"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
       "type": "timeseries",
       "title": "Tráfico recibido por interfaz",
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 35,
         "w": 12,
         "h": 9
       },
@@ -773,7 +841,7 @@
       "title": "Tráfico enviado por interfaz",
       "gridPos": {
         "x": 12,
-        "y": 21,
+        "y": 35,
         "w": 12,
         "h": 9
       },
@@ -812,7 +880,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 44,
         "w": 12,
         "h": 10
       },
@@ -845,7 +913,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 30,
+        "y": 44,
         "w": 12,
         "h": 10
       },
@@ -878,7 +946,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 54,
         "w": 12,
         "h": 10
       },
@@ -910,7 +978,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 40,
+        "y": 54,
         "w": 12,
         "h": 10
       },
@@ -937,7 +1005,7 @@
       "title": "Errores por interfaz (por hora)",
       "gridPos": {
         "x": 0,
-        "y": 50,
+        "y": 64,
         "w": 12,
         "h": 8
       },
@@ -971,7 +1039,7 @@
       "title": "Paquetes bloqueados por interfaz (entrada)",
       "gridPos": {
         "x": 12,
-        "y": 50,
+        "y": 64,
         "w": 12,
         "h": 8
       },
@@ -1005,7 +1073,7 @@
       "title": "Paquetes permitidos por interfaz (entrada)",
       "gridPos": {
         "x": 0,
-        "y": 58,
+        "y": 72,
         "w": 12,
         "h": 8
       },
@@ -1038,7 +1106,7 @@
       "title": "Estados de pf",
       "gridPos": {
         "x": 12,
-        "y": 58,
+        "y": 72,
         "w": 12,
         "h": 8
       },
@@ -1080,7 +1148,7 @@
       "title": "Latencia de la gateway (ms)",
       "gridPos": {
         "x": 0,
-        "y": 66,
+        "y": 80,
         "w": 8,
         "h": 8
       },
@@ -1113,7 +1181,7 @@
       "title": "Pérdida de la gateway (%)",
       "gridPos": {
         "x": 8,
-        "y": 66,
+        "y": 80,
         "w": 8,
         "h": 8
       },
@@ -1146,7 +1214,7 @@
       "title": "WireGuard: tráfico del peer",
       "gridPos": {
         "x": 16,
-        "y": 66,
+        "y": 80,
         "w": 8,
         "h": 8
       },
@@ -1187,7 +1255,7 @@
       "title": "Servicios de OPNsense",
       "gridPos": {
         "x": 0,
-        "y": 74,
+        "y": 88,
         "w": 12,
         "h": 10
       },
@@ -1289,7 +1357,7 @@
       "title": "CPU y memoria del firewall (%)",
       "gridPos": {
         "x": 12,
-        "y": 74,
+        "y": 88,
         "w": 12,
         "h": 5
       },
@@ -1332,7 +1400,7 @@
       "title": "Carga del firewall",
       "gridPos": {
         "x": 12,
-        "y": 79,
+        "y": 93,
         "w": 12,
         "h": 5
       },
@@ -1374,7 +1442,7 @@
       "title": "Interfaces del firewall según el propio sistema (bytes/s)",
       "gridPos": {
         "x": 0,
-        "y": 84,
+        "y": 98,
         "w": 12,
         "h": 8
       },
@@ -1416,7 +1484,7 @@
       "title": "Memoria de red del kernel (mbuf, % del límite)",
       "gridPos": {
         "x": 12,
-        "y": 84,
+        "y": 98,
         "w": 12,
         "h": 8
       },
