@@ -47,11 +47,11 @@
         "refresh": 2,
         "sort": 1,
         "query": {
-          "query": "query_result(homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}), \"pool\", \"$1\", \"mountpoint\", \"(.*)\") unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"}))",
+          "query": "query_result(label_join(label_replace(count_values by (pool) (\"n\", round((max by (pool) (homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}, \"pool\", \"$1\", \"mountpoint\", \"(.*)\") and on (host, mountpoint) 100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}) unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"})) >= 1099511627776) / 1099511627776, 0.1)), \"n\", \"$1 TiB\", \"n\", \"(.*)\"), \"titulo\", \" · \", \"pool\", \"n\") or label_join(label_replace(count_values by (pool) (\"n\", round((max by (pool) (homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}, \"pool\", \"$1\", \"mountpoint\", \"(.*)\") and on (host, mountpoint) 100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}) unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"})) < 1099511627776) / 1073741824, 0.1)), \"n\", \"$1 GiB\", \"n\", \"(.*)\"), \"titulo\", \" · \", \"pool\", \"n\"))",
           "refId": "v"
         },
-        "definition": "query_result(homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}), \"pool\", \"$1\", \"mountpoint\", \"(.*)\") unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"}))",
-        "regex": "/pool=\"([^\"]+)\"/",
+        "definition": "query_result(label_join(label_replace(count_values by (pool) (\"n\", round((max by (pool) (homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}, \"pool\", \"$1\", \"mountpoint\", \"(.*)\") and on (host, mountpoint) 100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}) unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"})) >= 1099511627776) / 1099511627776, 0.1)), \"n\", \"$1 TiB\", \"n\", \"(.*)\"), \"titulo\", \" · \", \"pool\", \"n\") or label_join(label_replace(count_values by (pool) (\"n\", round((max by (pool) (homelab_storage_pool_size_bytes{host=\"$host\"} or (label_replace(node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}, \"pool\", \"$1\", \"mountpoint\", \"(.*)\") and on (host, mountpoint) 100 * (1 - node_filesystem_avail_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"} / node_filesystem_size_bytes{host=\"$host\",fstype!~\"tmpfs|overlay|squashfs|devtmpfs|ramfs|fuse.*|nullfs|msdosfs|devfs|nfs.*|cifs\",mountpoint!~\"/(audit|conf|data|etc|home|opt|root|usr|var|boot|zroot|run|sys|proc|dev)(/.*)?|/mnt/.ix-apps(/.*)?|/mnt\"}) unless on (host, device, mountpoint) (node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/srv\"} and on (host, device) node_filesystem_size_bytes{host=\"$host\",mountpoint=\"/\"}) unless on (host) homelab_storage_pool_size_bytes{host=\"$host\"})) < 1099511627776) / 1073741824, 0.1)), \"n\", \"$1 GiB\", \"n\", \"(.*)\"), \"titulo\", \" · \", \"pool\", \"n\"))",
+        "regex": "/pool=\"(?<value>[^\"]+)\".*titulo=\"(?<text>[^\"]+)\"/",
         "multi": true,
         "includeAll": true,
         "current": {
@@ -1453,7 +1453,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Historial de temperatura de CPU",
+      "title": "Historial de temperaturas",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1479,15 +1479,24 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "node_hwmon_temp_celsius{host=\"$host\"} * on (host, chip, sensor) group_left (label) node_hwmon_sensor_label{label=~\"Core.*|Tccd.*\"}",
+          "expr": "max by (nombre) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(node_hwmon_temp_celsius{host=\"$host\",chip!~\".*coretemp.*|pci0000:00_0000:00:18_3\"} * on (host, chip) group_left (chip_name) node_hwmon_chip_names, \"nombre\", \"$1\", \"chip_name\", \"(.*)\"), \"nombre\", \"Gráfica integrada\", \"chip_name\", \"amdgpu\"), \"nombre\", \"SSD NVMe\", \"chip_name\", \"nvme\"), \"nombre\", \"Chipset (USB)\", \"chip_name\", \"prom21.*\"), \"nombre\", \"Chipset\", \"chip_name\", \"pch.*\"), \"nombre\", \"Tarjeta de red\", \"chip_name\", \"r8169.*|i350.*|e1000.*|igb.*|atlantic.*\"), \"nombre\", \"Wifi\", \"chip_name\", \"iwlwifi.*\"), \"nombre\", \"Placa (ACPI)\", \"chip_name\", \"acpitz\"), \"nombre\", \"Placa base\", \"chip_name\", \"gigabyte_wmi|hp.*\"), \"nombre\", \"Memoria RAM\", \"chip_name\", \"jc42\"))",
           "refId": "B",
-          "legendFormat": "{{label}}"
+          "legendFormat": "{{nombre}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(nvidia_smi_temperature_gpu{host=\"$host\"})",
+          "refId": "C",
+          "legendFormat": "Gráfica NVIDIA"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "fillOpacity": 15,
+            "fillOpacity": 0,
             "lineWidth": 1,
             "showPoints": "never"
           },
@@ -1761,7 +1770,7 @@
     },
     {
       "type": "piechart",
-      "title": "$almacen",
+      "title": "${almacen:text}",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

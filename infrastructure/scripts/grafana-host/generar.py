@@ -661,11 +661,9 @@ def temperaturas(h, y):
         instant=True)], 16, y, 70, pasos((None, "green"), (45, "orange"), (55, "red")),
         "${__field.labels.device} · ${__field.labels.model_name}",
         "Vacío en VM y LXC: los discos los ve su Proxmox.")
-    historial = serie("Historial de temperatura de CPU", [
-        consulta(f'max(node_hwmon_temp_celsius{{{h},{CPU_CHIP},sensor="temp1"}})', "Procesador"),
-        consulta(f'node_hwmon_temp_celsius{{{h}}} * on (host, chip, sensor) group_left (label) '
-                 f'node_hwmon_sensor_label{{label=~"Core.*|Tccd.*"}}', "{{label}}", "B")],
-        0, y + 10, 24, 9, "celsius", relleno=15)
+    historial = serie("Historial de temperaturas", [
+        consulta(t["expr"], t["legendFormat"], t["refId"]) for t in placa["targets"]],
+        0, y + 10, 24, 9, "celsius", relleno=0)
     del historial["fieldConfig"]["defaults"]["min"]
     historial["options"]["legend"] = leyenda_tabla("min", "max", "mean", "lastNotNull")
     return [placa, nucleos_, discos, historial]
@@ -710,7 +708,7 @@ def donut(h, y):
     libre = (f'max(homelab_storage_pool_size_bytes{{{h},pool="$almacen"}} - '
              f'homelab_storage_pool_used_bytes{{{h},pool="$almacen"}}) or '
              f'max(node_filesystem_avail_bytes{{{h},mountpoint="$almacen"}})')
-    p = panel("piechart", "$almacen", [consulta(libre, "Libre", "A", instant=True),
+    p = panel("piechart", "${almacen:text}", [consulta(libre, "Libre", "A", instant=True),
                                        consulta(usado, "Usado", "B", instant=True)],
               0, y, 6, 8, "bytes", None, {"decimals": 1},
               options={"pieType": "donut", "reduceOptions": {"calcs": ["lastNotNull"]},
@@ -739,12 +737,21 @@ def host():
                 "definition": "label_values(node_uname_info, host)", "refresh": 2, "sort": 1,
                 "current": {"selected": True, "text": "pve-main", "value": "pve-main"}}
 
-    consulta_almacen = ('query_result(homelab_storage_pool_size_bytes{host="$host"} or '
-                        f'(label_replace({disco_pct(h)}, "pool", "$1", "mountpoint", "(.*)") '
-                        'unless on (host) homelab_storage_pool_size_bytes{host="$host"}))')
+    # Cada opción lleva el nombre y, como texto, el nombre con su tamaño total (título del donut)
+    total = ('homelab_storage_pool_size_bytes{host="$host"} or '
+             f'(label_replace(node_filesystem_size_bytes{{host="$host",{FS}}}, "pool", "$1", "mountpoint", "(.*)") '
+             f'and on (host, mountpoint) {disco_pct(h)} '
+             'unless on (host) homelab_storage_pool_size_bytes{host="$host"})')
+
+    def con_tamano(filtro, divisor, unidad):
+        return (f'label_join(label_replace(count_values by (pool) ("n", round((max by (pool) ({total}) '
+                f'{filtro}) / {divisor}, 0.1)), "n", "$1 {unidad}", "n", "(.*)"), "titulo", " · ", "pool", "n")')
+
+    consulta_almacen = (f'query_result({con_tamano(">= 1099511627776", 1099511627776, "TiB")} or '
+                        f'{con_tamano("< 1099511627776", 1073741824, "GiB")})')
     almacen = {"name": "almacen", "type": "query", "datasource": DS, "hide": 2, "refresh": 2, "sort": 1,
                "query": {"query": consulta_almacen, "refId": "v"}, "definition": consulta_almacen,
-               "regex": '/pool="([^"]+)"/', "multi": True, "includeAll": True,
+               "regex": '/pool="(?<value>[^"]+)".*titulo="(?<text>[^"]+)"/', "multi": True, "includeAll": True,
                "current": {"selected": True, "text": "All", "value": "$__all"}}
 
     def modo(nombre, modos, color):
