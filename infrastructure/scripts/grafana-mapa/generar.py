@@ -204,11 +204,12 @@ linea_h("bus", 110, 1520, Y_BUS, "#cbd5e1", 4)
 for nombre, cx in (("wks", 110), ("nas", 540), ("pve-main", 1080), ("pve-aux", 1520)):
     linea_v(f"bus {nombre}", cx, Y_BUS, Y_HOSTS, "#cbd5e1", 4)
 
-# ── Estaciones de trabajo (sin métricas) ────────────────────────────────────────
+# ── Estaciones de trabajo (solo wks-01 tiene exporters) ─────────────────────────
 caja("wks-02", 10, Y_HOSTS, 200, 86, "wks-02\nPC de administración · INFRA", fondo=CAJA,
      tam=12, valinea="middle", alinea="center")
 caja("wks-01", 10, Y_HOSTS + 100, 200, 86, "wks-01\nPC de gaming · INFRA", fondo=CAJA,
-     tam=12, valinea="middle", alinea="center")
+     ancho_borde=2, campo_borde="host:wks-01", tam=12, alinea="center")
+metricas("wks-01", 37, Y_HOSTS + 162)
 
 # ── nas-01 ──────────────────────────────────────────────────────────────────────
 COLS_NAS = 5
@@ -279,15 +280,15 @@ def consulta(ref, expr, leyenda):
 
 
 targets = [
-    consulta("A", 'up{job="node"}', "host:{{host}}"),
+    consulta("A", 'up{job=~"node|workstation"}', "host:{{host}}"),
     consulta("B", 'pve_up{id=~"qemu/.*|lxc/.*"} * on(id) group_left(name) pve_guest_info',
              "vm:{{name}}"),
     consulta("C", '(time() - max by (host, name) (container_last_seen{name!=""})) < bool 120',
              "ct:{{host}}/{{name}}"),
     consulta("D", "probe_success", "svc:{{service}}"),
-    consulta("E", '100 - avg by (host) (rate(node_cpu_seconds_total{job="node",mode="idle"}[5m])) * 100',
+    consulta("E", '100 - avg by (host) (rate(node_cpu_seconds_total{job=~"node|workstation",mode="idle"}[5m])) * 100',
              "cpu:{{host}}"),
-    consulta("F", '100 * (1 - node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"})',
+    consulta("F", '100 * (1 - node_memory_MemAvailable_bytes{job=~"node|workstation"} / node_memory_MemTotal_bytes{job=~"node|workstation"})',
              "ram:{{host}}"),
 ]
 
