@@ -6,7 +6,7 @@ del equipo elegido en el desplegable).
 
 De «Visión global» conserva la fila «Mapa», que genera grafana-mapa/generar.py; todo lo demás de
 esos dos JSON sale de aquí. En «Red» reescribe la zona de velocidad y en «Contenedores», la tabla;
-en «PC · Gaming», las secciones «Partidas» y «Límite de la GPU». Se despliega con el rol grafana
+en «PC · Gaming», «Esperas del sistema» y las secciones «Partidas» y «Límite de la GPU». Se despliega con el rol grafana
 (ansible-playbook playbooks/monitoring.yml --tags grafana).
 """
 import copy
@@ -856,6 +856,23 @@ MOTIVOS_GPU = [("sw_power_cap", "Límite de potencia", "orange"),
                ("hw_power_brake_slowdown", "Freno de la alimentación", "blue")]
 
 
+def esperas():
+    """Lo que hace esperar a los programas sin ser la GPU, para cruzarlo con los tirones."""
+    def de(recurso):
+        return f'100 * rate(node_pressure_{recurso}_waiting_seconds_total{{job="workstation"}}[30s])'
+
+    swap = "Lectura de swap"
+    p = serie("Esperas del sistema", [
+        consulta(de("cpu"), "CPU", "A"), consulta(de("memory"), "Memoria", "B"), consulta(de("io"), "Disco", "C"),
+        consulta('rate(node_vmstat_pswpin{job="workstation"}[30s]) * 4096', swap, "D")], 0, 0, 24, 8, "percent",
+        "Parte del tiempo en que algún programa espera por CPU, memoria o disco. Si un tirón coincide con un pico "
+        "de aquí, no viene de la GPU. Es de todo el equipo, no solo del juego.", relleno=30, overrides=[
+            por_nombre(swap, unit="Bps", custom__axisPlacement="right", custom__fillOpacity=0,
+                       color={"mode": "fixed", "fixedColor": "red"})])
+    p["options"]["legend"] = leyenda_tabla("max", "mean", "lastNotNull")
+    return p
+
+
 def partidas():
     def de(metrica):
         return f'max by (game, start) (last_over_time(mangohud_session_{metrica}{{job="workstation_fps"}}[$__range]))'
@@ -874,17 +891,25 @@ def partidas():
         p = caja(nombre, ultima(metrica), 12 + 4 * i, 4)
         p["fieldConfig"]["defaults"]["thresholds"] = FPS
         cajas.append(p)
-    celda = {"decimals": 0, "min": 0, "thresholds": FPS, "custom__cellOptions": LCD, "custom__minWidth": 190}
+    celda = {"decimals": 0, "min": 0, "thresholds": FPS, "custom__cellOptions": LCD, "custom__minWidth": 130}
     t = tabla("Resumen por partida", [
         ("Duración", de("duration_seconds"), {"unit": "dthms", "decimals": 0}),
         ("FPS medio", de("fps_avg"), celda),
         ("1 % bajo", de("fps_low_1"), celda),
         ("0,1 % bajo", de("fps_low_01"), celda),
+        ("Tirones/min", f'60 * {de("stutters")} / {de("duration_seconds")}', {"decimals": 1}),
+        ("GPU a tope", f'100 * {de("gpu_busy_ratio")}', {"unit": "percent", "decimals": 0}),
+        ("GPU máx.", de("gpu_temp_max_celsius"), {"unit": "celsius", "decimals": 0}),
+        ("CPU máx.", de("cpu_temp_max_celsius"), {"unit": "celsius", "decimals": 0}),
+        ("VRAM máx.", de("vram_max_bytes"), {"unit": "bytes", "decimals": 1}),
+        ("Consumo máx.", de("gpu_power_max_watts"), {"unit": "watt", "decimals": 0}),
     ], 0, 0, 24, 8, ["start", "game"],
         "Las últimas 20 partidas de 30 días, calculadas con los CSV de MangoHud al cerrarse el registro. Los "
         "registros del mismo juego con menos de un minuto entre ellos cuentan como una partida; las de menos de "
         "un minuto no salen. MangoHud toma una muestra cada 100 ms: los bajos son aproximados, sobre todo el "
-        "0,1 % en partidas cortas.")
+        "0,1 % en partidas cortas, y puede haber más tirones de los que se ven. Tirón: una muestra que tarda más del "
+        "doble que las de alrededor. GPU a tope: tiempo con la GPU al 95 % o más; si es bajo, frena otra cosa (CPU, "
+        "límite de FPS o sincronización vertical).")
     t["options"]["sortBy"] = [{"displayName": "Inicio", "desc": True}]
     t["fieldConfig"]["defaults"]["noValue"] = "Sin partidas registradas"
     t["fieldConfig"]["overrides"] += [por_nombre("start", displayName="Inicio"), por_nombre("game", displayName="Juego")]
@@ -920,9 +945,10 @@ def limite_gpu():
 
 
 def pc_gaming():
-    """Cambia solo las secciones «Partidas» y «Límite de la GPU», debajo de FPS y frametime."""
+    """Cambia solo «Esperas del sistema» y las secciones «Partidas» y «Límite de la GPU», debajo de FPS y frametime."""
     d = json.loads((DIR / "pc-gaming.json").read_text())
-    franjas = partidas() + limite_gpu()
+    d["graphTooltip"] = 1  # el cursor se ve a la vez en todas las gráficas
+    franjas = [[esperas()]] + partidas() + limite_gpu()
     propios = {p["title"] for f in franjas for p in f}
     d["panels"] = [p for p in d["panels"] if p["title"] not in propios]
     y = next(p for p in d["panels"] if p["title"] == "Frametime")["gridPos"]["y"]
