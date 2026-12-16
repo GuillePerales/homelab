@@ -283,7 +283,7 @@ def consulta(ref, expr, leyenda):
 
 targets = [
     consulta("A", 'up{job=~"node|workstation"}', "host:{{host}}"),
-    consulta("B", 'pve_up{id=~"qemu/.*|lxc/.*"} * on(id) group_left(name) pve_guest_info',
+    consulta("B", 'pve_up{id=~"qemu/.*|lxc/.*"} * on(id, cluster) group_left(name) pve_guest_info',
              "vm:{{name}}"),
     consulta("C", '(time() - max by (host, name) (container_last_seen{name!=""})) < bool 120',
              "ct:{{host}}/{{name}}"),

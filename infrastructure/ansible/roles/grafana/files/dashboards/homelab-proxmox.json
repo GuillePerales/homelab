@@ -16,7 +16,31 @@
   },
   "editable": false,
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "custom",
+        "query": "homelab : ^$,pve-lab : pve-lab",
+        "current": {
+          "selected": true,
+          "text": "homelab",
+          "value": "^$"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "homelab",
+            "value": "^$"
+          },
+          {
+            "selected": false,
+            "text": "pve-lab",
+            "value": "pve-lab"
+          }
+        ]
+      }
+    ]
   },
   "panels": [
     {
@@ -34,7 +58,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "min(pve_up{id=~\"cluster/.*\"})",
+          "expr": "min(pve_up{id=~\"cluster/.*\",cluster=~\"$cluster\"})",
           "refId": "A",
           "legendFormat": "",
           "instant": true,
@@ -102,7 +126,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(pve_up{id=~\"node/.*\"} == 1)",
+          "expr": "count(pve_up{id=~\"node/.*\",cluster=~\"$cluster\"} == 1)",
           "refId": "A",
           "legendFormat": "",
           "instant": true,
@@ -152,7 +176,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(pve_up{id=~\"qemu/.*|lxc/.*\"} == 1)",
+          "expr": "count(pve_up{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"} == 1)",
           "refId": "A",
           "legendFormat": "",
           "instant": true,
@@ -186,7 +210,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(pve_up{id=~\"qemu/.*|lxc/.*\"} == 0) or vector(0)",
+          "expr": "count(pve_up{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"} == 0) or vector(0)",
           "refId": "A",
           "legendFormat": "",
           "instant": true,
@@ -233,7 +257,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_not_backed_up_total",
+          "expr": "pve_not_backed_up_total{cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "",
           "instant": true,
@@ -284,7 +308,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_version_info",
+          "expr": "pve_version_info{cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "{{version}}",
           "instant": true,
@@ -321,7 +345,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_guest_info",
+          "expr": "pve_guest_info{cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "",
           "instant": true,
@@ -333,7 +357,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_up{id=~\"qemu/.*|lxc/.*\"}",
+          "expr": "pve_up{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"}",
           "refId": "B",
           "legendFormat": "",
           "instant": true,
@@ -345,7 +369,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_cpu_usage_ratio{id=~\"qemu/.*|lxc/.*\"} * 100",
+          "expr": "pve_cpu_usage_ratio{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"} * 100",
           "refId": "C",
           "legendFormat": "",
           "instant": true,
@@ -357,7 +381,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_memory_usage_bytes{id=~\"qemu/.*|lxc/.*\"}",
+          "expr": "pve_memory_usage_bytes{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"}",
           "refId": "D",
           "legendFormat": "",
           "instant": true,
@@ -369,7 +393,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_memory_size_bytes{id=~\"qemu/.*|lxc/.*\"}",
+          "expr": "pve_memory_size_bytes{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"}",
           "refId": "E",
           "legendFormat": "",
           "instant": true,
@@ -381,7 +405,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_uptime_seconds{id=~\"qemu/.*|lxc/.*\"}",
+          "expr": "pve_uptime_seconds{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"}",
           "refId": "F",
           "legendFormat": "",
           "instant": true,
@@ -560,7 +584,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_cpu_usage_ratio{id=~\"qemu/.*|lxc/.*\"} * 100 * on (id) group_left (name) pve_guest_info",
+          "expr": "pve_cpu_usage_ratio{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"} * 100 * on (id, cluster) group_left (name) pve_guest_info{cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "{{name}}"
         }
@@ -593,7 +617,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_memory_usage_bytes{id=~\"qemu/.*|lxc/.*\"} * on (id) group_left (name) pve_guest_info",
+          "expr": "pve_memory_usage_bytes{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"} * on (id, cluster) group_left (name) pve_guest_info{cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "{{name}}"
         }
@@ -626,7 +650,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(pve_network_receive_bytes_total{id=~\"qemu/.*|lxc/.*\"}[5m]) * on (id) group_left (name) pve_guest_info",
+          "expr": "rate(pve_network_receive_bytes_total{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"}[5m]) * on (id, cluster) group_left (name) pve_guest_info{cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "{{name}} ↓"
         },
@@ -635,7 +659,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "-rate(pve_network_transmit_bytes_total{id=~\"qemu/.*|lxc/.*\"}[5m]) * on (id) group_left (name) pve_guest_info",
+          "expr": "-rate(pve_network_transmit_bytes_total{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"}[5m]) * on (id, cluster) group_left (name) pve_guest_info{cluster=~\"$cluster\"}",
           "refId": "B",
           "legendFormat": "{{name}} ↑"
         }
@@ -667,7 +691,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(pve_disk_read_bytes_total{id=~\"qemu/.*|lxc/.*\"}[5m]) * on (id) group_left (name) pve_guest_info",
+          "expr": "rate(pve_disk_read_bytes_total{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"}[5m]) * on (id, cluster) group_left (name) pve_guest_info{cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "{{name}} lectura"
         },
@@ -676,7 +700,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "-rate(pve_disk_written_bytes_total{id=~\"qemu/.*|lxc/.*\"}[5m]) * on (id) group_left (name) pve_guest_info",
+          "expr": "-rate(pve_disk_written_bytes_total{id=~\"qemu/.*|lxc/.*\",cluster=~\"$cluster\"}[5m]) * on (id, cluster) group_left (name) pve_guest_info{cluster=~\"$cluster\"}",
           "refId": "B",
           "legendFormat": "{{name}} escritura"
         }
@@ -708,7 +732,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * pve_disk_usage_bytes{id=~\"storage/.*\"} / pve_disk_size_bytes{id=~\"storage/.*\"}",
+          "expr": "100 * pve_disk_usage_bytes{id=~\"storage/.*\",cluster=~\"$cluster\"} / pve_disk_size_bytes{id=~\"storage/.*\",cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "{{id}}",
           "instant": true,
@@ -769,7 +793,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * pve_disk_usage_bytes{id=~\"storage/.*\"} / pve_disk_size_bytes{id=~\"storage/.*\"}",
+          "expr": "100 * pve_disk_usage_bytes{id=~\"storage/.*\",cluster=~\"$cluster\"} / pve_disk_size_bytes{id=~\"storage/.*\",cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "{{id}}"
         }
@@ -802,7 +826,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_cpu_usage_ratio{id=~\"node/.*\"} * 100",
+          "expr": "pve_cpu_usage_ratio{id=~\"node/.*\",cluster=~\"$cluster\"} * 100",
           "refId": "A",
           "legendFormat": "{{id}}"
         }
@@ -836,7 +860,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * pve_memory_usage_bytes{id=~\"node/.*\"} / pve_memory_size_bytes{id=~\"node/.*\"}",
+          "expr": "100 * pve_memory_usage_bytes{id=~\"node/.*\",cluster=~\"$cluster\"} / pve_memory_size_bytes{id=~\"node/.*\",cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "{{id}}"
         }
@@ -869,7 +893,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pve_guest_info and on (id) pve_not_backed_up_info",
+          "expr": "pve_guest_info{cluster=~\"$cluster\"} and on (id, cluster) pve_not_backed_up_info{cluster=~\"$cluster\"}",
           "refId": "A",
           "legendFormat": "",
           "instant": true,

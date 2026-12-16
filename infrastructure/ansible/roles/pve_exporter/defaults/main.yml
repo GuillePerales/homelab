@@ -15,3 +15,6 @@ pve_exporter_token_name: exporter
 # Valor del token. Se pasa por entorno al lanzar el playbook (PVE_EXPORTER_TOKEN, leído de un fichero
 # local fuera del repo). Si no viene y ya hay un .env en el host, se conserva el que tiene.
 pve_exporter_token: "{{ lookup('ansible.builtin.env', 'PVE_EXPORTER_TOKEN') }}"
+
+# Token del mismo usuario en pve-lab, que no está en el clúster (opcional, mismo criterio)
+pve_exporter_lab_token: "{{ lookup('ansible.builtin.env', 'PVE_LAB_EXPORTER_TOKEN') }}"

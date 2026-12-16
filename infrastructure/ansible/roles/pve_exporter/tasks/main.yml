@@ -21,6 +21,16 @@
                | regex_search('(?m)^PVE_TOKEN_VALUE=(.*)$', '\1') | default([''], true) | first) }}
   no_log: true
 
+# El de pve-lab es opcional: sin él no se crea el módulo «lab»
+- name: Decide the pve-lab token
+  ansible.builtin.set_fact:
+    pve_exporter_effective_lab_token: >-
+      {{ pve_exporter_lab_token
+         if pve_exporter_lab_token | length > 0
+         else (pve_exporter_env_existing.content | default('') | b64decode
+               | regex_search('(?m)^PVE_LAB_TOKEN_VALUE=(.*)$', '\1') | default([''], true) | first) }}
+  no_log: true
+
 - name: Check that there is a token
   ansible.builtin.assert:
     that: pve_exporter_effective_token | length > 0
@@ -52,12 +62,23 @@
     mode: "0600"
   no_log: true
 
+# La imagen corre como el usuario 101
+- name: Write the exporter configuration (tokens)
+  ansible.builtin.template:
+    src: pve.yml.j2
+    dest: "{{ pve_exporter_stack_dir }}/pve.yml"
+    owner: "101"
+    group: "101"
+    mode: "0400"
+  register: pve_exporter_config
+  no_log: true
+
 - name: Start the stack
   community.docker.docker_compose_v2:
     project_src: "{{ pve_exporter_stack_dir }}"
     project_name: pve-exporter
     state: present
-    recreate: auto
+    recreate: "{{ 'always' if pve_exporter_config.changed else 'auto' }}"
 
 - name: Wait until the exporter is up
   ansible.builtin.command: docker inspect -f "{% raw %}{{.State.Status}}{% endraw %}" pve-exporter

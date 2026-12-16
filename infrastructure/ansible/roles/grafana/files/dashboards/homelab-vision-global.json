@@ -230,7 +230,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "pve_up{id=~\"qemu/.*|lxc/.*\"} * on(id) group_left(name) pve_guest_info",
+              "expr": "pve_up{id=~\"qemu/.*|lxc/.*\"} * on(id, cluster) group_left(name) pve_guest_info",
               "legendFormat": "vm:{{name}}",
               "instant": true,
               "range": false

@@ -55,6 +55,7 @@ prometheus_speedtest_address: ""
 
 # Exporter de Proxmox (host:puerto) y nodo al que preguntar; vacío desactiva el job.
 prometheus_pve_exporter_address: ""
+prometheus_pve_lab_target: ""
 prometheus_pve_target: ""
 
 # Exporter de OPNsense (host:puerto); vacío desactiva el job.
