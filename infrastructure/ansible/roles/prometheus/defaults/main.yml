@@ -63,6 +63,8 @@ prometheus_opnsense_exporter_address: ""
 
 # Exporter de PBS (host:puerto); vacío desactiva el job.
 prometheus_pbs_exporter_address: ""
+# Exporter del segundo PBS (pve-main); va en el mismo job
+prometheus_pbs_pve_exporter_address: ""
 
 
 # Clúster K3s (fase 4b): IP del nodo. Vacío desactiva los jobs `k3s`, `k3s-cadvisor` y
