@@ -1,4 +1,6 @@
 # Proxmox Backup Server instalado en pve-main, con el datastore en el HDD de copias.
+# El datastore `usb` (disco desconectado, extraíble) se crea una vez con el disco enchufado:
+#   proxmox-backup-manager datastore create usb pbs --backing-device <UUID>
 # Los tokens y la clave de cifrado no van aquí: se crean una vez al dar de alta el
 # almacenamiento en cada nodo (`pvesm add pbs ... --encryption-key`).
 ---
@@ -121,3 +123,31 @@
         --schedule 'sat 10:00' --outdated-after 30
       when: "'verify-pve' not in (pbs_verify.stdout | from_json | map(attribute='id') | list)"
       changed_when: true
+
+    # Copia al disco desconectado: se lanzan a mano al rotarlo
+    - name: List datastores
+      ansible.builtin.command: proxmox-backup-manager datastore list --output-format json
+      register: pbs_stores
+      changed_when: false
+
+    - name: Copy and prune jobs for the offline disk
+      when: "'usb' in (pbs_stores.stdout | from_json | map(attribute='name') | list)"
+      block:
+        - name: List sync jobs
+          ansible.builtin.command: proxmox-backup-manager sync-job list --output-format json
+          register: pbs_sync
+          changed_when: false
+
+        - name: Create sync job to the offline disk
+          ansible.builtin.command: >
+            proxmox-backup-manager sync-job create pve-a-usb --store usb
+            --remote-store {{ pbs_datastore }} --transfer-last 4
+          when: "'pve-a-usb' not in (pbs_sync.stdout | from_json | map(attribute='id') | list)"
+          changed_when: true
+
+        - name: Create prune job for the offline disk
+          ansible.builtin.command: >
+            proxmox-backup-manager prune-job create prune-usb --store usb
+            --schedule yearly --keep-last 4
+          when: "'prune-usb' not in (pbs_prune.stdout | from_json | map(attribute='id') | list)"
+          changed_when: true
