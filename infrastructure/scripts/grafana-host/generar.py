@@ -111,8 +111,10 @@ def stat(titulo, expr, x, y, w, h, unit=None, color=AZUL, desc=None, sin_dato="�
 
 def medidor(titulo, expr, x, y, w=4, h=6, desc=None):
     return panel("gauge", titulo, [consulta(expr, instant=True)], x, y, w, h, "percent", desc,
-                 {"min": 0, "max": 100, "decimals": 1, "thresholds": SEMAFORO, "noValue": "–"},
-                 options={"reduceOptions": {"calcs": ["lastNotNull"]}, "showThresholdMarkers": True})
+                 {"min": 0, "max": 100, "decimals": 1, "thresholds": SEMAFORO, "noValue": "–",
+                  "color": {"mode": "thresholds"}},
+                 options={"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                          "textMode": "auto", "justifyMode": "center", "showThresholdMarkers": True})
 
 
 def serie(titulo, targets, x, y, w, h, unit=None, desc=None, apilado=False, relleno=10, maximo=None, overrides=None):
@@ -558,6 +560,88 @@ def vision_global(mapa):
 
 
 # ── Host ────────────────────────────────────────────────────────────────────────
+def caja(titulo, expr, x, w, unit=None, color="text", fondo_=None, decimales=0):
+    """Cifra grande de la fila de arriba del detalle de un equipo."""
+    d = {"thresholds": pasos((None, fondo_ or color)), "noValue": "–", "decimals": decimales}
+    return panel("stat", titulo, [consulta(expr, instant=True)], x, 1, w, 4, unit, None, d,
+                 options={"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none",
+                          "colorMode": "background" if fondo_ else "value", "justifyMode": "center",
+                          "text": {"valueSize": 34 if fondo_ else 44}})
+
+
+def temperatura_cpu(h, x, y, w, ht):
+    p = medidor("Temp. CPU", temp(h), x, y, w, ht)
+    p["fieldConfig"]["defaults"].update(unit="celsius", decimals=0,
+                                        thresholds=pasos((None, "green"), (70, "orange"), (85, "red")))
+    return p
+
+
+def vm_tabla(x, y, w, ht):
+    def de(metrica):
+        return f'max by (name) ({metrica} * on (id) group_left (name) pve_guest_info{{template="0",node="$host"}})'
+
+    p = tabla("VM y LXC", [
+        ("Encendida", de("pve_uptime_seconds"), {"unit": "s", "decimals": 0}),
+        ("CPU", de("100 * pve_cpu_usage_ratio"), {"unit": "percent", "decimals": 1}),
+        ("RAM usada", de("pve_memory_usage_bytes"), {"unit": "bytes", "decimals": 1}),
+        ("RAM asignada", de("pve_memory_size_bytes"), {"unit": "bytes", "decimals": 1}),
+        ("Estado", de("pve_up"), {**celda_estado("En marcha", "Parada"),
+                                  "custom__cellOptions": {"type": "color-background", "mode": "basic"}}),
+    ], x, y, w, ht, ["name"], orden="name")
+    p["fieldConfig"]["defaults"]["noValue"] = "Este equipo no aloja VM ni LXC"
+    p["fieldConfig"]["defaults"]["custom"]["minWidth"] = 80
+    p["fieldConfig"]["overrides"].append(por_nombre("name", displayName="Nombre"))
+    return p
+
+
+def almacenamiento(h, x, y, w, ht):
+    """Pools si el equipo los publica; si no, sus sistemas de ficheros."""
+    expr = (f'100 * homelab_storage_pool_used_bytes{{{h}}} / homelab_storage_pool_size_bytes{{{h}}} or '
+            f'(label_replace({disco_pct(h)}, "pool", "$1", "mountpoint", "(.*)") '
+            f'unless on (host) homelab_storage_pool_size_bytes{{{h}}})')
+    p = barras("Almacenamiento", [consulta(expr, "{{pool}}", instant=True)], x, y, w, ht,
+               nombre="${__field.labels.pool}")
+    p["options"].update(namePlacement="top", orientation="horizontal", text={"titleSize": 16, "valueSize": 26})
+    return p
+
+
+def lcd_temp(titulo, targets, x, y, maximo, umbrales, nombre=None, desc=None):
+    p = barras(titulo, targets, x, y, 8, 7, "celsius", maximo, umbrales, desc, nombre)
+    p["fieldConfig"]["defaults"].update(decimals=0, noValue="Sin sensores")
+    return p
+
+
+def temperaturas(h, y):
+    cpu_chip = 'chip=~".*coretemp.*|pci0000:00_0000:00:18_3"'
+    normal = pasos((None, "green"), (70, "orange"), (85, "red"))
+    placa = lcd_temp("CPU y placa", [
+        consulta(f'max(node_hwmon_temp_celsius{{{h},{cpu_chip},sensor="temp1"}})', "CPU", "A", instant=True),
+        consulta(f'max by (chip_name) (node_hwmon_temp_celsius{{{h},chip!~".*coretemp.*|pci0000:00_0000:00:18_3"}} '
+                 f'* on (host, chip) group_left (chip_name) node_hwmon_chip_names)', "{{chip_name}}", "B",
+                 instant=True)], 0, y, 100, normal)
+    nucleos_ = lcd_temp("Núcleos", [consulta(
+        f'node_hwmon_temp_celsius{{{h}}} * on (host, chip, sensor) group_left (label) '
+        f'node_hwmon_sensor_label{{label=~"Core.*|Tccd.*"}}', "{{label}}", instant=True)],
+        8, y, 100, normal, "${__field.labels.label}")
+    discos = lcd_temp("Discos", [consulta(
+        f'max by (device, model_name) (smartctl_device_temperature{{{h},temperature_type="current"}} '
+        f'* on (host, device) group_left (model_name) smartctl_device)', "{{model_name}} ({{device}})",
+        instant=True)], 16, y, 70, pasos((None, "green"), (45, "orange"), (55, "red")),
+        "${__field.labels.model_name} (${__field.labels.device})",
+        "Vacío en VM y LXC: los discos los ve su Proxmox.")
+    for p in (placa, nucleos_, discos):
+        p["options"].update(orientation="horizontal", namePlacement="top", text={"titleSize": 14, "valueSize": 24})
+    historial = serie("Historial de temperatura de CPU", [
+        consulta(f'max(node_hwmon_temp_celsius{{{h},{cpu_chip},sensor="temp1"}})', "CPU"),
+        consulta(f'node_hwmon_temp_celsius{{{h}}} * on (host, chip, sensor) group_left (label) '
+                 f'node_hwmon_sensor_label{{label=~"Core.*|Tccd.*"}}', "{{label}}", "B")],
+        0, y + 7, 24, 9, "celsius", relleno=15)
+    del historial["fieldConfig"]["defaults"]["min"]
+    historial["options"]["legend"] = {"displayMode": "table", "placement": "right",
+                                      "calcs": ["min", "max", "mean", "lastNotNull"]}
+    return [placa, nucleos_, discos, historial]
+
+
 def host():
     h = 'host="$host"'
     variable = {"name": "host", "label": "Equipo", "type": "query", "datasource": DS,
@@ -579,22 +663,28 @@ def host():
 
     paneles = [
         fila("Resumen de CPU, memoria y disco", 0),
-        medidor("CPU ocupada", cpu(h), 0, 1, 3,
+        caja("Encendido", uptime(h), 0, 9, "dtdurations", fondo_="orange", decimales=2),
+        caja("Núcleos", nucleos(h), 9, 3, color="green"),
+        caja("RAM total", ram_total(h), 12, 4, "bytes"),
+        caja("Swap total", swap_total(h), 16, 4, "bytes"),
+        caja("Disco raíz total", f'node_filesystem_size_bytes{{{h},mountpoint="/"}}', 20, 4, "bytes"),
+        medidor("CPU ocupada", cpu(h), 0, 5, 4, 6,
                 desc="En los LXC (docker-main, docker-aux) CPU, carga, disco y temperaturas son los de su Proxmox."),
-        medidor("Carga 5 min", carga_pct(5, h), 3, 1, 3, desc="Carga entre número de núcleos."),
-        medidor("Carga 15 min", carga_pct(15, h), 6, 1, 3, desc="Carga entre número de núcleos."),
-        medidor("RAM usada", ram_pct(h), 9, 1, 3),
-        medidor("Swap usada", f'100 * {swap_usada(h)} / ({swap_total(h)} > 0)', 12, 1, 3,
+        medidor("RAM usada", ram_pct(h), 4, 5, 4, 6),
+        temperatura_cpu(h, 8, 5, 4, 6),
+        medidor("Carga 5 min", carga_pct(5, h), 12, 5, 3, 6, desc="Carga entre número de núcleos."),
+        medidor("Carga 15 min", carga_pct(15, h), 15, 5, 3, 6, desc="Carga entre número de núcleos."),
+        medidor("Swap usada", f'100 * {swap_usada(h)} / ({swap_total(h)} > 0)', 18, 5, 3, 6,
                 desc="«–» si el equipo no tiene swap."),
-        medidor("Disco raíz", disco_pct(f'{h},mountpoint="/"'), 15, 1, 3),
-        stat("Núcleos", nucleos(h), 18, 1, 3, 3),
-        stat("Encendido", uptime(h), 21, 1, 3, 3, "s"),
-        stat("Raíz", f'node_filesystem_size_bytes{{{h},mountpoint="/"}}', 18, 4, 2, 3, "bytes", desc="Tamaño del disco raíz."),
-        stat("RAM", ram_total(h), 20, 4, 2, 3, "bytes"),
-        stat("Swap", swap_total(h), 22, 4, 2, 3, "bytes"),
+        medidor("Disco raíz", disco_pct(f'{h},mountpoint="/"'), 21, 5, 3, 6),
+        vm_tabla(0, 11, 14, 8),
+        almacenamiento(h, 14, 11, 10, 8),
 
-        fila("CPU, memoria, red y disco", 7),
-        serie("CPU", [consulta(e, n, chr(65 + i)) for i, (n, e, _) in enumerate(modos)], 0, 8, 12, 8, "percent",
+        fila("Temperaturas", 19),
+        *temperaturas(h, 20),
+
+        fila("CPU, memoria, red y disco", 36),
+        serie("CPU", [consulta(e, n, chr(65 + i)) for i, (n, e, _) in enumerate(modos)], 0, 37, 12, 8, "percent",
               apilado=True, relleno=40, maximo=100, overrides=colores([(n, c) for n, _, c in modos])),
         serie("Memoria", [
             consulta(ram_usada(h), "Usada", "A"),
@@ -603,55 +693,45 @@ def host():
             consulta(f'node_memory_MemFree_bytes{{{h}}} or node_memory_free_bytes{{{h}}}', "Libre", "C"),
             consulta(swap_usada(h), "Swap usada", "D"),
             consulta(ram_total(h), "Total", "E"),
-        ], 12, 8, 12, 8, "bytes", relleno=40, overrides=colores(
+        ], 12, 37, 12, 8, "bytes", relleno=40, overrides=colores(
             [("Usada", "yellow"), ("Caché y buffers", "blue"), ("Libre", "green"), ("Swap usada", "red")]) + [
             por_nombre(n, custom__stacking={"mode": "normal"}) for n in ("Usada", "Caché y buffers", "Libre")] + [
             por_nombre("Total", custom__fillOpacity=0, color={"mode": "fixed", "fixedColor": "text"})]),
         serie("Red: recibido (+) y enviado (−)", [
             consulta(f'rate(node_network_receive_bytes_total{{{h},{NIC}}}[$__rate_interval])', "↓ {{device}}"),
             consulta(f'-rate(node_network_transmit_bytes_total{{{h},{NIC}}}[$__rate_interval])', "↑ {{device}}", "B")],
-            0, 16, 12, 8, "Bps", relleno=30),
-        serie("Espacio usado", [consulta(disco_pct(h), "{{mountpoint}}")], 12, 16, 12, 8, "percent", maximo=100),
+            0, 45, 12, 8, "Bps", relleno=30),
+        serie("Espacio usado", [consulta(disco_pct(h), "{{mountpoint}}")], 12, 45, 12, 8, "percent", maximo=100),
         serie("Lectura (+) y escritura (−) en disco", [
             consulta(f'rate(node_disk_read_bytes_total{{{h},device!~"loop.*|ram.*|dm-.*|zd.*"}}[$__rate_interval]) or '
                      f'rate(node_devstat_bytes_total{{{h},type="read"}}[$__rate_interval])', "lee {{device}}"),
             consulta(f'-rate(node_disk_written_bytes_total{{{h},device!~"loop.*|ram.*|dm-.*|zd.*"}}[$__rate_interval]) or '
                      f'-rate(node_devstat_bytes_total{{{h},type="write"}}[$__rate_interval])', "escribe {{device}}", "B")],
-            0, 24, 12, 8, "Bps", relleno=30),
-        serie("Temperaturas", [consulta(f'max by (chip) (node_hwmon_temp_celsius{{{h}}})', "{{chip}}")],
-              12, 24, 12, 8, "celsius", relleno=0, desc="Sensores hwmon; las máquinas virtuales y el firewall no tienen."),
+            0, 53, 24, 8, "Bps", relleno=30),
 
-        fila("Discos físicos (SMART)", 32, True, [
+        fila("Discos físicos (SMART)", 61, True, [
             tabla("Estado SMART", [
                 ("SMART", f'max by (device) (smartctl_device_smart_status{{{h}}})', celda_estado("Bien", "FALLO")),
                 ("Temperatura", f'max by (device) (smartctl_device_temperature{{{h},temperature_type="current"}})',
                  {"unit": "celsius"}),
                 ("Desgaste", f'max by (device) (smartctl_device_percentage_used{{{h}}})', {"unit": "percent"}),
-            ], 0, 33, 24, 7, ["device"], "Vacío en VM y LXC: los discos los ve su Proxmox."),
+            ], 0, 62, 24, 7, ["device"], "Vacío en VM y LXC: los discos los ve su Proxmox."),
         ]),
-        fila("VM y LXC (solo Proxmox)", 32, True, [
-            barras("CPU por VM o LXC", [consulta(
-                f'100 * pve_cpu_usage_ratio * on (id) group_left (name) pve_guest_info{{template="0",node="$host"}}',
-                "{{name}}", instant=True)], 0, 33, 12, 7, nombre="${__field.labels.name}"),
-            barras("RAM usada por VM o LXC", [consulta(
-                f'100 * (pve_memory_usage_bytes / pve_memory_size_bytes) * on (id) group_left (name) '
-                f'pve_guest_info{{template="0",node="$host"}}', "{{name}}", instant=True)], 12, 33, 12, 7, nombre="${__field.labels.name}"),
-        ]),
-        fila("Contenedores (solo hosts con Docker)", 33, True, [
+        fila("Contenedores (solo hosts con Docker)", 62, True, [
             serie("CPU por contenedor (% de un núcleo)", [consulta(
                 f'100 * sum by (name) (rate(container_cpu_usage_seconds_total{{{h},name!=""}}[$__rate_interval]))',
-                "{{name}}")], 0, 34, 12, 10, "percent", relleno=20, apilado=True),
+                "{{name}}")], 0, 63, 12, 10, "percent", relleno=20, apilado=True),
             serie("RAM por contenedor", [consulta(
                 f'sum by (name) (container_memory_working_set_bytes{{{h},name!=""}})', "{{name}}")],
-                12, 34, 12, 10, "bytes", relleno=20, apilado=True),
+                12, 63, 12, 10, "bytes", relleno=20, apilado=True),
         ]),
-        fila("GPU (solo el PC)", 34, True, [
-            medidor("Uso de GPU", f'100 * nvidia_smi_utilization_gpu_ratio{{{h}}}', 0, 35, 4, 7),
+        fila("GPU (solo el PC)", 63, True, [
+            medidor("Uso de GPU", f'100 * nvidia_smi_utilization_gpu_ratio{{{h}}}', 0, 64, 4, 7),
             medidor("VRAM usada", f'100 * nvidia_smi_memory_used_bytes{{{h}}} / nvidia_smi_memory_total_bytes{{{h}}}',
-                    4, 35, 4, 7),
+                    4, 64, 4, 7),
             serie("Temperatura de GPU", [consulta(f'nvidia_smi_temperature_gpu{{{h}}}', "GPU")],
-                  8, 35, 8, 7, "celsius"),
-            serie("Consumo de GPU", [consulta(f'nvidia_smi_power_draw_watts{{{h}}}', "GPU")], 16, 35, 8, 7, "watt"),
+                  8, 64, 8, 7, "celsius"),
+            serie("Consumo de GPU", [consulta(f'nvidia_smi_power_draw_watts{{{h}}}', "GPU")], 16, 64, 8, 7, "watt"),
         ]),
     ]
     return dashboard("homelab-host", "Homelab · Host", ["homelab", "nodos"], [variable], paneles)
