@@ -8,6 +8,8 @@ pbs_exporter_container_ip: ""
 # Dirección de la API de PBS (https://ip:8007)
 pbs_exporter_endpoint: ""
 
+# Contenedor y proyecto de compose; otro nombre (y stack_dir) para un segundo PBS
+pbs_exporter_name: pbs-exporter
 pbs_exporter_stack_dir: /opt/pbs-exporter
 pbs_exporter_port: 10019
 

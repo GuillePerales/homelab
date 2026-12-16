@@ -57,12 +57,12 @@
 - name: Start the stack
   community.docker.docker_compose_v2:
     project_src: "{{ pbs_exporter_stack_dir }}"
-    project_name: pbs-exporter
+    project_name: "{{ pbs_exporter_name }}"
     state: present
     recreate: auto
 
 - name: Wait until the exporter is up
-  ansible.builtin.command: docker inspect -f "{% raw %}{{.State.Status}}{% endraw %}" pbs-exporter
+  ansible.builtin.command: docker inspect -f "{% raw %}{{.State.Status}}{% endraw %}" {{ pbs_exporter_name }}
   register: pbs_exporter_state
   until: pbs_exporter_state.stdout == 'running'
   retries: 10

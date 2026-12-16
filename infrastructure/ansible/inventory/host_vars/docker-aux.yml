@@ -69,6 +69,11 @@ pbs_exporter_container_ip: 10.0.30.60
 pbs_exporter_endpoint: https://10.0.30.16:8007
 prometheus_pbs_exporter_address: "{{ pbs_exporter_container_ip }}:10019"
 
+# Segundo exporter, para el PBS de pve-main. Está en otra VLAN: regla en OPNsense de esta IP al 8007
+pbs_pve_exporter_container_ip: 10.0.30.63
+pbs_pve_exporter_endpoint: https://10.0.5.12:8007
+prometheus_pbs_pve_exporter_address: "{{ pbs_pve_exporter_container_ip }}:10019"
+
 # cAdvisor (rol cadvisor): IP fija en srv-net
 cadvisor_container_ip: 10.0.30.54
 
