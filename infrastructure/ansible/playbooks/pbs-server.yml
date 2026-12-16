@@ -85,6 +85,16 @@
         - {path: "/datastore/{{ pbs_datastore }}/lab", user: pve-lab}
       changed_when: false
 
+    # Solo lectura para el exporter; el token se crea a mano y no está en el repo
+    - name: Create monitoring user
+      ansible.builtin.command: proxmox-backup-manager user create prometheus@pbs
+      when: "'prometheus@pbs' not in (pbs_users.stdout | from_json | map(attribute='userid') | list)"
+      changed_when: true
+
+    - name: Grant audit role to the monitoring user
+      ansible.builtin.command: proxmox-backup-manager acl update / Audit --auth-id prometheus@pbs
+      changed_when: false
+
     - name: List prune jobs
       ansible.builtin.command: proxmox-backup-manager prune-job list --output-format json
       register: pbs_prune

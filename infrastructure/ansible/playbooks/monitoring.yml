@@ -86,6 +86,14 @@
   roles:
     - role: pbs_exporter
       tags: [pbs_exporter]
+    - role: pbs_exporter
+      tags: [pbs_exporter]
+      vars:
+        pbs_exporter_name: pbs-exporter-pve
+        pbs_exporter_stack_dir: /opt/pbs-exporter-pve
+        pbs_exporter_container_ip: "{{ pbs_pve_exporter_container_ip }}"
+        pbs_exporter_endpoint: "{{ pbs_pve_exporter_endpoint }}"
+        pbs_exporter_token: "{{ lookup('ansible.builtin.env', 'PBS_PVE_EXPORTER_TOKEN') }}"
 
 - name: Deploy Prometheus
   hosts: monitoring
