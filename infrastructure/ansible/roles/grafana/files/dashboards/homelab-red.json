@@ -20,6 +20,53 @@
   },
   "panels": [
     {
+      "id": 26,
+      "type": "stat",
+      "title": "Último test: bajada",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "speedtest_tracker_download_bits"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "value",
+        "orientation": "vertical"
+      }
+    },
+    {
       "id": 23,
       "type": "timeseries",
       "title": "WAN en tiempo real (bytes/s)",
@@ -28,9 +75,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 0,
+        "x": 4,
         "y": 0,
-        "w": 20,
+        "w": 16,
         "h": 9
       },
       "targets": [
@@ -124,6 +171,53 @@
       }
     },
     {
+      "id": 27,
+      "type": "stat",
+      "title": "Último test: subida",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "speedtest_tracker_upload_bits"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "value",
+        "orientation": "vertical"
+      }
+    },
+    {
       "id": 25,
       "type": "stat",
       "title": "Subida ahora",
@@ -167,6 +261,53 @@
           ]
         },
         "textMode": "value"
+      }
+    },
+    {
+      "id": 28,
+      "type": "stat",
+      "title": "Último test: latencia",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "speedtest_tracker_ping_ms"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "value",
+        "orientation": "vertical"
       }
     },
     {
@@ -534,11 +675,71 @@
       }
     },
     {
+      "id": 29,
+      "type": "timeseries",
+      "title": "Speedtest: velocidad de la línea (un test cada hora)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "speedtest_tracker_download_bits",
+          "legendFormat": "bajada"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "speedtest_tracker_upload_bits",
+          "legendFormat": "subida"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "custom": {
+            "lineWidth": 2,
+            "showPoints": "always",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "mean",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
       "type": "timeseries",
       "title": "Tráfico recibido por interfaz",
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 21,
         "w": 12,
         "h": 9
       },
@@ -572,7 +773,7 @@
       "title": "Tráfico enviado por interfaz",
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 21,
         "w": 12,
         "h": 9
       },
@@ -602,11 +803,141 @@
       }
     },
     {
+      "id": 30,
+      "type": "timeseries",
+      "title": "Bajada por equipo",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "legendFormat": "{{host}}",
+          "expr": "sum by (host) (rate(node_network_receive_bytes_total{host!=\"fw-01\",device!~\"lo|veth.*|docker.*|br-.*|fwbr.*|fwpr.*|fwln.*|tap.*|macvlan.*|tailscale.*|wg.*|virbr.*|flannel.*|cni.*\"}[$__rate_interval]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "description": "Tráfico total de cada equipo con node_exporter (todas sus interfaces físicas y VLAN, incluido lo local). El firewall va aparte."
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Subida por equipo",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 30,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "legendFormat": "{{host}}",
+          "expr": "sum by (host) (rate(node_network_transmit_bytes_total{host!=\"fw-01\",device!~\"lo|veth.*|docker.*|br-.*|fwbr.*|fwpr.*|fwln.*|tap.*|macvlan.*|tailscale.*|wg.*|virbr.*|flannel.*|cni.*\"}[$__rate_interval]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "description": "Tráfico total de cada equipo con node_exporter (todas sus interfaces físicas y VLAN, incluido lo local). El firewall va aparte."
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Bajada por servicio (contenedores, top 15)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "topk(15, sum by (name, host) (rate(container_network_receive_bytes_total{job=\"cadvisor\",name!=\"\"}[$__rate_interval])))",
+          "legendFormat": "{{name}} · {{host}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Subida por servicio (contenedores, top 15)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "topk(15, sum by (name, host) (rate(container_network_transmit_bytes_total{job=\"cadvisor\",name!=\"\"}[$__rate_interval])))",
+          "legendFormat": "{{name}} · {{host}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      }
+    },
+    {
       "type": "timeseries",
       "title": "Errores por interfaz (por hora)",
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 50,
         "w": 12,
         "h": 8
       },
@@ -640,7 +971,7 @@
       "title": "Paquetes bloqueados por interfaz (entrada)",
       "gridPos": {
         "x": 12,
-        "y": 22,
+        "y": 50,
         "w": 12,
         "h": 8
       },
@@ -674,7 +1005,7 @@
       "title": "Paquetes permitidos por interfaz (entrada)",
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 58,
         "w": 12,
         "h": 8
       },
@@ -707,7 +1038,7 @@
       "title": "Estados de pf",
       "gridPos": {
         "x": 12,
-        "y": 30,
+        "y": 58,
         "w": 12,
         "h": 8
       },
@@ -749,7 +1080,7 @@
       "title": "Latencia de la gateway (ms)",
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 66,
         "w": 8,
         "h": 8
       },
@@ -782,7 +1113,7 @@
       "title": "Pérdida de la gateway (%)",
       "gridPos": {
         "x": 8,
-        "y": 38,
+        "y": 66,
         "w": 8,
         "h": 8
       },
@@ -815,7 +1146,7 @@
       "title": "WireGuard: tráfico del peer",
       "gridPos": {
         "x": 16,
-        "y": 38,
+        "y": 66,
         "w": 8,
         "h": 8
       },
@@ -856,7 +1187,7 @@
       "title": "Servicios de OPNsense",
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 74,
         "w": 12,
         "h": 10
       },
@@ -958,7 +1289,7 @@
       "title": "CPU y memoria del firewall (%)",
       "gridPos": {
         "x": 12,
-        "y": 46,
+        "y": 74,
         "w": 12,
         "h": 5
       },
@@ -1001,7 +1332,7 @@
       "title": "Carga del firewall",
       "gridPos": {
         "x": 12,
-        "y": 51,
+        "y": 79,
         "w": 12,
         "h": 5
       },
@@ -1043,7 +1374,7 @@
       "title": "Interfaces del firewall según el propio sistema (bytes/s)",
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 84,
         "w": 12,
         "h": 8
       },
@@ -1085,7 +1416,7 @@
       "title": "Memoria de red del kernel (mbuf, % del límite)",
       "gridPos": {
         "x": 12,
-        "y": 56,
+        "y": 84,
         "w": 12,
         "h": 8
       },
@@ -1112,334 +1443,6 @@
         "type": "prometheus",
         "uid": "prometheus"
       }
-    },
-    {
-      "id": 21,
-      "type": "timeseries",
-      "title": "Bajada por servicio (contenedores, top 15)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 64,
-        "w": 12,
-        "h": 10
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "A",
-          "expr": "topk(15, sum by (name, host) (rate(container_network_receive_bytes_total{job=\"cadvisor\",name!=\"\"}[$__rate_interval])))",
-          "legendFormat": "{{name}} · {{host}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps"
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 22,
-      "type": "timeseries",
-      "title": "Subida por servicio (contenedores, top 15)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 64,
-        "w": 12,
-        "h": 10
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "A",
-          "expr": "topk(15, sum by (name, host) (rate(container_network_transmit_bytes_total{job=\"cadvisor\",name!=\"\"}[$__rate_interval])))",
-          "legendFormat": "{{name}} · {{host}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps"
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 26,
-      "type": "stat",
-      "title": "Último test: bajada",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 74,
-        "w": 4,
-        "h": 8
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "A",
-          "expr": "speedtest_tracker_download_bits"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "green"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "textMode": "value"
-      }
-    },
-    {
-      "id": 27,
-      "type": "stat",
-      "title": "Último test: subida",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 4,
-        "y": 74,
-        "w": 4,
-        "h": 8
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "A",
-          "expr": "speedtest_tracker_upload_bits"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "purple"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "textMode": "value"
-      }
-    },
-    {
-      "id": 28,
-      "type": "stat",
-      "title": "Último test: latencia",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 74,
-        "w": 4,
-        "h": 8
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "A",
-          "expr": "speedtest_tracker_ping_ms"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "decimals": 1,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "textMode": "value"
-      }
-    },
-    {
-      "id": 29,
-      "type": "timeseries",
-      "title": "Speedtest: velocidad de la línea (un test cada hora)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 74,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "A",
-          "expr": "speedtest_tracker_download_bits",
-          "legendFormat": "bajada"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "B",
-          "expr": "speedtest_tracker_upload_bits",
-          "legendFormat": "subida"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bps",
-          "custom": {
-            "lineWidth": 2,
-            "showPoints": "always",
-            "spanNulls": true
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "min",
-            "mean",
-            "lastNotNull"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
-      "id": 30,
-      "type": "timeseries",
-      "title": "Bajada por equipo",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 82,
-        "w": 12,
-        "h": 10
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "A",
-          "legendFormat": "{{host}}",
-          "expr": "sum by (host) (rate(node_network_receive_bytes_total{host!=\"fw-01\",device!~\"lo|veth.*|docker.*|br-.*|fwbr.*|fwpr.*|fwln.*|tap.*|macvlan.*|tailscale.*|wg.*|virbr.*|flannel.*|cni.*\"}[$__rate_interval]))"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps"
-        },
-        "overrides": []
-      },
-      "description": "Tráfico total de cada equipo con node_exporter (todas sus interfaces físicas y VLAN, incluido lo local). El firewall va aparte."
-    },
-    {
-      "id": 31,
-      "type": "timeseries",
-      "title": "Subida por equipo",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 82,
-        "w": 12,
-        "h": 10
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "refId": "A",
-          "legendFormat": "{{host}}",
-          "expr": "sum by (host) (rate(node_network_transmit_bytes_total{host!=\"fw-01\",device!~\"lo|veth.*|docker.*|br-.*|fwbr.*|fwpr.*|fwln.*|tap.*|macvlan.*|tailscale.*|wg.*|virbr.*|flannel.*|cni.*\"}[$__rate_interval]))"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps"
-        },
-        "overrides": []
-      },
-      "description": "Tráfico total de cada equipo con node_exporter (todas sus interfaces físicas y VLAN, incluido lo local). El firewall va aparte."
     }
   ]
 }

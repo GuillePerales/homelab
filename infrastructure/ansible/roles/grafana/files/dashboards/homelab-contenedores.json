@@ -300,6 +300,150 @@
       }
     },
     {
+      "id": 13,
+      "type": "stat",
+      "title": "RAM del host",
+      "description": "RAM física (o asignada al LXC) de los hosts elegidos.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(machine_memory_bytes{host=~\"$host\"})",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Núcleos del host",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(machine_cpu_cores{host=~\"$host\"})",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Suma de límites de RAM",
+      "description": "Solo cuentan los contenedores que tienen límite.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum((max by (name, host) (container_spec_memory_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})) > 0) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Disco de los contenedores",
+      "description": "Capa de escritura de cada contenedor. No incluye volúmenes ni carpetas montadas.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(container_fs_usage_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
       "id": 7,
       "type": "timeseries",
       "title": "CPU por contenedor (núcleos, top 10)",
@@ -309,7 +453,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 8,
         "w": 12,
         "h": 8
       },
@@ -322,6 +466,15 @@
           "expr": "topk(10, sum by (name, host) (rate(container_cpu_usage_seconds_total{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}[$__rate_interval])))",
           "refId": "A",
           "legendFormat": "{{name}} · {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max by (name, host) (container_spec_cpu_quota{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"} / container_spec_cpu_period{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})) > 0) and on (name, host) topk(10, sum by (name, host) (rate(container_cpu_usage_seconds_total{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}[$__rate_interval])))",
+          "refId": "B",
+          "legendFormat": "{{name}} ({{host}}) límite"
         }
       ],
       "fieldConfig": {
@@ -329,8 +482,32 @@
           "unit": "short",
           "min": 0
         },
-        "overrides": []
-      }
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*límite$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "description": "La línea discontinua es el límite puesto al contenedor; sin línea, no tiene."
     },
     {
       "id": 8,
@@ -342,7 +519,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 4,
+        "y": 8,
         "w": 12,
         "h": 8
       },
@@ -355,6 +532,15 @@
           "expr": "topk(10, sum by (name, host) (container_memory_working_set_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}))",
           "refId": "A",
           "legendFormat": "{{name}} · {{host}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max by (name, host) (container_spec_memory_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})) > 0) and on (name, host) topk(10, sum by (name, host) (container_memory_working_set_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}))",
+          "refId": "B",
+          "legendFormat": "{{name}} ({{host}}) límite"
         }
       ],
       "fieldConfig": {
@@ -362,8 +548,365 @@
           "unit": "bytes",
           "min": 0
         },
-        "overrides": []
-      }
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*límite$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "description": "La línea discontinua es el límite puesto al contenedor; sin línea, no tiene."
+    },
+    {
+      "id": 17,
+      "type": "table",
+      "title": "Uso y límites por contenedor",
+      "description": "Disco: capa de escritura, sin volúmenes. Ningún contenedor tiene límite de disco: comparten el del host («Disco del host»).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, host, container_label_com_docker_compose_project) (container_memory_working_set_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, host, container_label_com_docker_compose_project) (container_spec_memory_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "refId": "B",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * max by (name, host, container_label_com_docker_compose_project) (container_memory_working_set_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}) / (max by (name, host, container_label_com_docker_compose_project) (container_spec_memory_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}) > 0)",
+          "refId": "C",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name, host, container_label_com_docker_compose_project) (rate(container_cpu_usage_seconds_total{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}[5m]))",
+          "refId": "D",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, host, container_label_com_docker_compose_project) (container_spec_cpu_quota{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"}) / max by (name, host, container_label_com_docker_compose_project) (container_spec_cpu_period{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "refId": "E",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, host, container_label_com_docker_compose_project) (container_fs_usage_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "refId": "F",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, host, container_label_com_docker_compose_project) (container_fs_limit_bytes{job=\"cadvisor\",name!=\"\",host=~\"$host\",container_label_com_docker_compose_project=~\"$stack\"})",
+          "refId": "G",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RAM usada"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Límite RAM"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "sin límite",
+                        "color": "gray"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RAM % del límite"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 75
+                    },
+                    {
+                      "color": "red",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "lcd",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU (núcleos)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Límite CPU"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "noValue",
+                "value": "sin límite"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Disco usado"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Disco del host"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "host": 0,
+              "container_label_com_docker_compose_project": 1,
+              "name": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7,
+              "Value #F": 8,
+              "Value #G": 9
+            },
+            "renameByName": {
+              "host": "Host",
+              "container_label_com_docker_compose_project": "Stack",
+              "name": "Contenedor",
+              "Value #A": "RAM usada",
+              "Value #B": "Límite RAM",
+              "Value #C": "RAM % del límite",
+              "Value #D": "CPU (núcleos)",
+              "Value #E": "Límite CPU",
+              "Value #F": "Disco usado",
+              "Value #G": "Disco del host"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "RAM usada",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 9,
@@ -375,7 +918,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 28,
         "w": 12,
         "h": 10
       },
@@ -415,7 +958,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 12,
+        "y": 28,
         "w": 12,
         "h": 10
       },
@@ -456,7 +999,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 38,
         "w": 12,
         "h": 8
       },
@@ -489,7 +1032,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 22,
+        "y": 38,
         "w": 12,
         "h": 8
       },
