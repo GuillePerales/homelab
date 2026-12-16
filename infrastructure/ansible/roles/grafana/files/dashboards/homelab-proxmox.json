@@ -1652,9 +1652,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pbs_up",
+          "expr": "label_replace(pbs_up, \"pbs\", \"nas\", \"pbs\", \"\")",
           "refId": "A",
-          "legendFormat": "",
+          "legendFormat": "{{pbs}}",
           "instant": true,
           "range": false
         }
@@ -1714,8 +1714,9 @@
         "colorMode": "background",
         "graphMode": "none",
         "text": {
-          "valueSize": 34
-        }
+          "valueSize": 24
+        },
+        "textMode": "value_and_name"
       }
     },
     {
@@ -1733,9 +1734,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * max(pbs_used / pbs_size)",
+          "expr": "100 * max by (datastore) (pbs_used / (pbs_size > 0))",
           "refId": "A",
-          "legendFormat": "",
+          "legendFormat": "{{datastore}}",
           "instant": true,
           "range": false
         }
@@ -1798,9 +1799,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(pbs_snapshot_count)",
+          "expr": "sum by (datastore) (pbs_snapshot_count)",
           "refId": "A",
-          "legendFormat": "",
+          "legendFormat": "{{datastore}}",
           "instant": true,
           "range": false
         }
@@ -1837,7 +1838,11 @@
         },
         "justifyMode": "center",
         "colorMode": "value",
-        "graphMode": "none"
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "text": {
+          "valueSize": 24
+        }
       }
     },
     {
@@ -1855,9 +1860,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(time() - pbs_snapshot_vm_last_timestamp{namespace!=\"lab\"})",
+          "expr": "max by (datastore) (time() - pbs_snapshot_vm_last_timestamp{namespace!=\"lab\"})",
           "refId": "A",
-          "legendFormat": "",
+          "legendFormat": "{{datastore}}",
           "instant": true,
           "range": false
         }
@@ -1893,7 +1898,19 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Edad de la última copia del VM o CT con la copia más vieja. Aviso a los 2 días."
+      "description": "Edad de la última copia del VM o CT con la copia más vieja. Aviso a los 2 días.",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "text": {
+          "valueSize": 24
+        }
+      }
     },
     {
       "type": "stat",
@@ -1910,9 +1927,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "min(pbs_available)",
+          "expr": "min by (datastore) (pbs_available and (pbs_size > 0))",
           "refId": "A",
-          "legendFormat": "",
+          "legendFormat": "{{datastore}}",
           "instant": true,
           "range": false
         }
@@ -1948,7 +1965,11 @@
         },
         "justifyMode": "center",
         "colorMode": "value",
-        "graphMode": "none"
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "text": {
+          "valueSize": 24
+        }
       }
     },
     {
@@ -1966,9 +1987,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pbs_version",
+          "expr": "label_replace(pbs_version, \"pbs\", \"nas\", \"pbs\", \"\")",
           "refId": "A",
-          "legendFormat": "{{version}}",
+          "legendFormat": "{{pbs}} {{version}}",
           "instant": true,
           "range": false
         }
@@ -2167,7 +2188,7 @@
           },
           "expr": "label_replace(((time() - pbs_snapshot_vm_last_timestamp) / 3600), \"guest\", \"$1\", \"vm_name\", \"[^,]*, ([^,]*),.*\")",
           "refId": "A",
-          "legendFormat": "{{guest}}"
+          "legendFormat": "{{guest}} · {{datastore}}"
         }
       ],
       "fieldConfig": {
@@ -2198,7 +2219,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * pbs_used / pbs_size",
+          "expr": "100 * pbs_used / (pbs_size > 0)",
           "refId": "A",
           "legendFormat": "{{datastore}}"
         }
