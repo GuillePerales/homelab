@@ -15,6 +15,7 @@ apagado_wol_modulo: alx
 # alx-wol y NVIDIA compilan para el nuevo
 kernel_fijado: 7.0.14-32-pve
 wol_ifaz: nic0
+wol_mac: "30:9c:23:40:ef:87"
 alx_wol_commit: df2bd1162cc9a3ac2969a62528734cabc94329cb
 nvidia_version: "580.196.11"
 nvidia_sha256: ffc99e852d31cc0d01d246a35374c8ff18035b4adb328ead4cd06ef878dac57e

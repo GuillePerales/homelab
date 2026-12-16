@@ -3,7 +3,7 @@
 # 5 minutos (playbooks/apagado-inactividad.yml), que escribe su configuración en el entorno.
 #
 # "En uso": hay /run/no-apagar, una VM o un LXC encendido, una tarea de Proxmox activa (copias y
-# consolas web incluidas), una conexión SSH (con o sin terminal), una sesión en la consola física,
+# consolas web incluidas), la copia semanal, una conexión SSH (con o sin terminal), una sesión en la consola física,
 # actividad reciente en la web o apt/dpkg en marcha. Si algo no se puede comprobar, no apaga.
 #
 # Tras INACTIVIDAD_MIN minutos sin uso avisa por ntfy y apaga en la pasada siguiente.
@@ -48,6 +48,10 @@ en_uso() {
   grep -qw running <<<"$salida" && { echo "hay VM encendidas"; return 0; }
   salida="$(pct list)" || { echo "pct list falla"; return 2; }
   grep -qw running <<<"$salida" && { echo "hay LXC encendidos"; return 0; }
+
+  # oneshot: mientras corre está en "activating", no en "active"
+  salida="$(systemctl show -P ActiveState copia-semanal.service)" || { echo "systemctl falla"; return 2; }
+  [[ $salida == activ* ]] && { echo "copia semanal en marcha"; return 0; }
 
   nodo="$(hostname -s)" || { echo "hostname falla"; return 2; }
   salida="$(pvesh get "/nodes/$nodo/tasks" --source active --output-format json)" ||
