@@ -21,3 +21,15 @@ groups:
         annotations:
           summary: "Alertmanager no entrega avisos por {{ $labels.integration }}"
           description: "Han fallado envíos de Alertmanager por {{ $labels.integration }} en los últimos 10 minutos."
+
+      # El inventario de medios (cron semanal del NAS) deja su última pasada correcta por el textfile collector
+      - alert: InventarioMediosSinActualizar
+        expr: >-
+          (time() - inventario_medios_ultimo_exito_timestamp_seconds{host="nas-01"} > 8 * 86400)
+          or absent(inventario_medios_ultimo_exito_timestamp_seconds{host="nas-01"})
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "El inventario de medios lleva más de 8 días sin generarse"
+          description: "El cron semanal del NAS no ha terminado bien: el listado de películas, series, libros y juegos está atrasado."
