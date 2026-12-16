@@ -24,6 +24,13 @@
     - role: smartctl_exporter
       tags: [smartctl_exporter]
 
+- name: Export pool and volume usage from the Proxmox nodes
+  hosts: proxmox
+  become: true
+  roles:
+    - role: storage_metrics
+      tags: [storage_metrics]
+
 - name: Deploy cAdvisor on the Docker hosts
   hosts: docker_hosts
   become: true

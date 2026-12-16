@@ -842,6 +842,550 @@
       ]
     },
     {
+      "id": 17,
+      "type": "stat",
+      "title": "Capacidad útil total",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum((max by (host, pool, type, disks) (homelab_storage_pool_size_bytes{host=~\"$host\"}) or max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\"))))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "description": "Suma de la capacidad útil (ya sin la redundancia) de los pools y discos de datos. wks-01 cuenta con su último dato."
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "Ocupado",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 17,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum((max by (host, pool, type, disks) (homelab_storage_pool_used_bytes{host=~\"$host\"}) or (max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")) - max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_free_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")))))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "description": ""
+    },
+    {
+      "id": 19,
+      "type": "stat",
+      "title": "Libre",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 17,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum((max by (host, pool, type, disks) (homelab_storage_pool_size_bytes{host=~\"$host\"}) or max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")))) - sum((max by (host, pool, type, disks) (homelab_storage_pool_used_bytes{host=~\"$host\"}) or (max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")) - max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_free_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")))))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "description": ""
+    },
+    {
+      "id": 20,
+      "type": "stat",
+      "title": "Ocupado (%)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 17,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum((max by (host, pool, type, disks) (homelab_storage_pool_used_bytes{host=~\"$host\"}) or (max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")) - max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_free_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\"))))) / sum((max by (host, pool, type, disks) (homelab_storage_pool_size_bytes{host=~\"$host\"}) or max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\"))))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "description": ""
+    },
+    {
+      "id": 21,
+      "type": "table",
+      "title": "Pools y discos de datos",
+      "description": "Capacidad útil de cada pool ZFS, pool LVM o partición, y los discos físicos que tiene debajo.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(max by (host, pool, type, disks) (homelab_storage_pool_size_bytes{host=~\"$host\"}) or max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(max by (host, pool, type, disks) (homelab_storage_pool_used_bytes{host=~\"$host\"}) or (max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")) - max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_free_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\"))))",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(max by (host, pool, type, disks) (homelab_storage_pool_size_bytes{host=~\"$host\"}) or max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\"))) - (max by (host, pool, type, disks) (homelab_storage_pool_used_bytes{host=~\"$host\"}) or (max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")) - max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_free_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\"))))",
+          "refId": "C",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (max by (host, pool, type, disks) (homelab_storage_pool_used_bytes{host=~\"$host\"}) or (max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")) - max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_free_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")))) / (max by (host, pool, type, disks) (homelab_storage_pool_size_bytes{host=~\"$host\"}) or max by (host, pool, type, disks) (label_replace(label_replace(label_replace(last_over_time(node_filesystem_size_bytes{host=\"wks-01\",host=~\"$host\",fstype=~\"ext4|xfs|btrfs\"}[7d]), \"pool\", \"$1\", \"device\", \"(.*)\"), \"type\", \"$1\", \"fstype\", \"(.*)\"), \"disks\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+).*\")))",
+          "refId": "D",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Capacidad"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ocupado"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Libre"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ocupado %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 75
+                    },
+                    {
+                      "color": "red",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "lcd",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 320
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "host": 0,
+              "pool": 1,
+              "type": 2,
+              "disks": 3,
+              "Value #A": 4,
+              "Value #B": 5,
+              "Value #C": 6,
+              "Value #D": 7
+            },
+            "renameByName": {
+              "host": "Host",
+              "pool": "Pool",
+              "type": "Tipo",
+              "disks": "Discos",
+              "Value #A": "Capacidad",
+              "Value #B": "Ocupado",
+              "Value #C": "Libre",
+              "Value #D": "Ocupado %"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Ocupado %",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "table",
+      "title": "Qué ocupa el espacio (30 mayores)",
+      "description": "Datasets de ZFS (lo propio de cada uno, con sus snapshots y sin sus hijos), discos de VM y CT y particiones. «% del pool» es sobre la capacidad útil.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "topk(30, max by (host, pool, volume) (homelab_storage_volume_used_bytes{host=~\"$host\"}))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * topk(30, max by (host, pool, volume) (homelab_storage_volume_used_bytes{host=~\"$host\"})) / on (host, pool) group_left max by (host, pool) (homelab_storage_pool_size_bytes)",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ocupado"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% del pool"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 75
+                    },
+                    {
+                      "color": "red",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "lcd",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 320
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "host": 0,
+              "pool": 1,
+              "volume": 2,
+              "Value #A": 3,
+              "Value #B": 4
+            },
+            "renameByName": {
+              "host": "Host",
+              "pool": "Pool",
+              "volume": "Volumen",
+              "Value #A": "Ocupado",
+              "Value #B": "% del pool"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Ocupado",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": 9,
       "type": "timeseries",
       "title": "Temperatura por disco",
@@ -851,7 +1395,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 44,
         "w": 12,
         "h": 8
       },
@@ -883,7 +1427,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 17,
+        "y": 44,
         "w": 12,
         "h": 8
       },
@@ -937,7 +1481,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 52,
         "w": 12,
         "h": 8
       },
@@ -979,7 +1523,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 25,
+        "y": 52,
         "w": 12,
         "h": 8
       },
@@ -1011,7 +1555,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 60,
         "w": 8,
         "h": 6
       },
@@ -1070,7 +1614,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 33,
+        "y": 60,
         "w": 8,
         "h": 6
       },
@@ -1129,7 +1673,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 33,
+        "y": 60,
         "w": 8,
         "h": 6
       },

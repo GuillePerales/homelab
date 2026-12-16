@@ -1,0 +1,6 @@
+[Unit]
+Description=Métricas de pools y volúmenes para node_exporter
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B {{ storage_metrics_script }} {{ storage_metrics_file }}
