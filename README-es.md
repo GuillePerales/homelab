@@ -43,7 +43,7 @@ Homelab personal gestionado íntegramente como Infraestructura como Código. Dos
 | NAS | TrueNAS Scale en Dell R230 |
 | Almacenamiento | Pools ZFS: `tank` (mirror HDD) + `vault` (mirror SSD) |
 | Stack multimedia | Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, qBittorrent, Calibre-Web NextGen, Shelfmark, Romm — todos operativos |
-| Backup | Proxmox Backup Server (PBS) en Docker en el NAS |
+| Backup | Proxmox Backup Server (PBS) para VMs y contenedores y restic para datos, con copias en varias máquinas, en la nube y en un disco desconectado |
 | Sincronización | Syncthing para sync con dispositivos móviles |
 
 ### Phase 3 — Clúster y Gestión de Contenedores (✅ Completada)
@@ -377,7 +377,11 @@ flowchart LR
 
 | ID | Servicio | Host | Tipo | Puerto | Estado | Función |
 |---|---|---|---|---|---|---|
-| bkp-pbs-01 | Proxmox Backup Server | nas-01 | Docker | 8007 | ✅ Operativo | Backups de VMs/LXCs al NAS |
+| bkp-pbs-01 | Proxmox Backup Server | nas-01 | Docker | 8007 | ✅ Operativo | Backups de VMs/LXCs al NAS (en retirada) |
+| bkp-pbs-02 | Proxmox Backup Server | pve-main | Nativo | 8007 | ✅ Operativo | Backups cifrados de VMs/LXCs, fuera del NAS |
+| bkp-lab-01 | Copia semanal | pve-lab | Script y timer | — | ✅ Operativo | El nodo a demanda se despierta, tira de las copias (solo lectura), las verifica y se apaga |
+
+Los datos salen cada noche con restic a una segunda máquina y a la nube; las imágenes de VMs y contenedores se quedan en casa, en los dos PBS, el nodo a demanda y un disco desconectado. El origen no puede escribir en la máquina que guarda la copia semanal.
 
 **Total: 35+ servicios en 3 hosts Docker + NAS + 3 nodos Proxmox + OPNsense**
 
@@ -505,7 +509,7 @@ El stack DevOps replica un entorno enterprise real usando exclusivamente herrami
 | IaC provisioning | **OpenTofu** | Fork open-source de Terraform, 100% compatible HCL, licencia MPL-2.0 |
 | IaC configuración | **Ansible** | Estándar de la industria, igual en homelab que en empresas |
 | Gestor de paquetes K8s | **Helm** | Estándar para desplegar aplicaciones en Kubernetes |
-| Secretos de los servicios | **Fuera de Git** | Los `.env` reales solo viven en los hosts, cubiertos por snapshots ZFS y PBS (copia externa en preparación); SOPS + Age está preparado para lo que haya que versionar |
+| Secretos de los servicios | **Fuera de Git** | Los `.env` reales solo viven en los hosts, cubiertos por snapshots ZFS, PBS y la copia externa con restic; SOPS + Age está preparado para lo que haya que versionar |
 | Secretos en K8s | **HashiCorp Vault** | Secretos dinámicos, auto-rotación, estándar enterprise |
 | Escaneo de vulnerabilidades | **Trivy** | Paso del pipeline en Woodpecker (falla con CVE críticos antes de publicar), Trivy Operator en el clúster y escaneo semanal de las imágenes de los hosts Docker |
 | CNI Kubernetes | **Flannel de K3s** | Con el controlador de NetworkPolicies de K3s: aplica las políticas sin un segundo CNI |
