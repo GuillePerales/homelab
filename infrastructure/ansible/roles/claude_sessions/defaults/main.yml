@@ -1,0 +1,8 @@
+---
+# Nombre y contexto de las sesiones de Claude Code. Escribe en la carpeta textfile de
+# node_exporter, que tiene que ser escribible por el grupo del usuario
+# (node_exporter_textfile_group y node_exporter_textfile_mode).
+claude_sessions_user: "{{ ansible_user }}"
+claude_sessions_projects_dir: "/home/{{ claude_sessions_user }}/.claude/projects"
+claude_sessions_output: "{{ node_exporter_textfile_dir | default('/var/lib/node_exporter/textfile') }}/claude_sessions.prom"
+claude_sessions_bin: /usr/local/bin/claude_sessions

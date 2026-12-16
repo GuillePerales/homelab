@@ -1,0 +1,33 @@
+---
+- name: Install the collector
+  ansible.builtin.copy:
+    src: claude_sessions.py
+    dest: "{{ claude_sessions_bin }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart claude_sessions
+
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: claude_sessions.service.j2
+    dest: /etc/systemd/system/claude_sessions.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart claude_sessions
+
+- name: Enable and start claude_sessions
+  ansible.builtin.systemd_service:
+    name: claude_sessions
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply pending restart
+  ansible.builtin.meta: flush_handlers
+
+- name: Check that the metrics file is written
+  ansible.builtin.wait_for:
+    path: "{{ claude_sessions_output }}"
+    timeout: 30

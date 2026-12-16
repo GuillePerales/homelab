@@ -1,0 +1,19 @@
+[Unit]
+Description=Nombre y contexto de las sesiones de Claude Code para node_exporter
+
+[Service]
+User={{ claude_sessions_user }}
+ExecStart={{ claude_sessions_bin }} \
+  --projects-dir={{ claude_sessions_projects_dir }} \
+  --output={{ claude_sessions_output }}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths={{ claude_sessions_output | dirname }}
+PrivateTmp=true
+PrivateNetwork=true
+
+[Install]
+WantedBy=multi-user.target
