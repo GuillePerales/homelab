@@ -1,0 +1,113 @@
+# Proxmox Backup Server instalado en pve-main, con el datastore en el HDD de copias.
+# Los tokens y la clave de cifrado no van aquí: se crean una vez al dar de alta el
+# almacenamiento en cada nodo (`pvesm add pbs ... --encryption-key`).
+---
+- name: Configure Proxmox Backup Server
+  hosts: pve-main
+
+  vars:
+    pbs_datastore: pve
+    pbs_datastore_path: /mnt/backup-restic/pbs
+    pbs_keep: [--keep-daily, "7", --keep-weekly, "4", --keep-monthly, "3"]
+
+  tasks:
+    - name: Add PBS no-subscription repo
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/pbs.sources
+        content: |
+          Types: deb
+          URIs: http://download.proxmox.com/debian/pbs
+          Suites: trixie
+          Components: pbs-no-subscription
+          Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+        mode: "0644"
+
+    - name: Install Proxmox Backup Server
+      ansible.builtin.apt:
+        name: proxmox-backup-server
+        state: present
+        update_cache: true
+
+    - name: Find enterprise repo added by the package
+      ansible.builtin.stat:
+        path: /etc/apt/sources.list.d/pbs-enterprise.sources
+      register: pbs_enterprise
+
+    - name: Disable enterprise repo
+      ansible.builtin.lineinfile:
+        path: /etc/apt/sources.list.d/pbs-enterprise.sources
+        regexp: "^Enabled:"
+        line: "Enabled: false"
+      when: pbs_enterprise.stat.exists
+
+    # Sin el disco montado, el datastore acabaría en el disco del sistema
+    - name: Check the backup disk is mounted
+      ansible.builtin.command: mountpoint -q /mnt/backup-restic
+      changed_when: false
+
+    - name: Create datastore
+      ansible.builtin.command: >
+        proxmox-backup-manager datastore create {{ pbs_datastore }} {{ pbs_datastore_path }}
+        --gc-schedule daily
+      args:
+        creates: "{{ pbs_datastore_path }}/.chunks"
+
+    - name: List namespaces
+      ansible.builtin.command: >
+        proxmox-backup-debug api get /admin/datastore/{{ pbs_datastore }}/namespace
+        --output-format json
+      register: pbs_namespaces
+      changed_when: false
+
+    - name: Create lab namespace
+      ansible.builtin.command: >
+        proxmox-backup-debug api create /admin/datastore/{{ pbs_datastore }}/namespace --name lab
+        --output-format json
+      when: "'lab' not in (pbs_namespaces.stdout | from_json | map(attribute='ns') | list)"
+      changed_when: true
+
+    - name: List users
+      ansible.builtin.command: proxmox-backup-manager user list --output-format json
+      register: pbs_users
+      changed_when: false
+
+    - name: Create backup users
+      ansible.builtin.command: proxmox-backup-manager user create {{ item }}@pbs
+      loop: [pve-main, pve-lab]
+      when: (item ~ '@pbs') not in (pbs_users.stdout | from_json | map(attribute='userid') | list)
+      changed_when: true
+
+    - name: Grant backup role to each user
+      ansible.builtin.command: >
+        proxmox-backup-manager acl update {{ item.path }} DatastoreBackup --auth-id {{ item.user }}@pbs
+      loop:
+        - {path: "/datastore/{{ pbs_datastore }}", user: pve-main}
+        - {path: "/datastore/{{ pbs_datastore }}/lab", user: pve-lab}
+      changed_when: false
+
+    - name: List prune jobs
+      ansible.builtin.command: proxmox-backup-manager prune-job list --output-format json
+      register: pbs_prune
+      changed_when: false
+
+    - name: Create prune jobs
+      ansible.builtin.command:
+        argv: "{{ ['proxmox-backup-manager', 'prune-job', 'create', item.id,
+          '--store', pbs_datastore, '--schedule', 'daily'] + item.args + pbs_keep }}"
+      loop:
+        - {id: prune-root, args: [--max-depth, "0"]}
+        - {id: prune-lab, args: [--ns, lab]}
+      when: item.id not in (pbs_prune.stdout | from_json | map(attribute='id') | list)
+      changed_when: true
+
+    - name: List verify jobs
+      ansible.builtin.command: proxmox-backup-manager verify-job list --output-format json
+      register: pbs_verify
+      changed_when: false
+
+    - name: Create weekly verify job
+      ansible.builtin.command: >
+        proxmox-backup-manager verify-job create verify-pve --store {{ pbs_datastore }}
+        --schedule 'sat 10:00' --outdated-after 30
+      when: "'verify-pve' not in (pbs_verify.stdout | from_json | map(attribute='id') | list)"
+      changed_when: true
