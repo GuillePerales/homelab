@@ -3,10 +3,13 @@
 
 Sigue los CSV que están creciendo en la carpeta de logs (uno por proceso), también en
 subcarpetas porque GOverlay los mueve a una por juego, y publica FPS e
-histograma de frametime por juego. Solo biblioteca estándar.
+histograma de frametime por juego. De los ya cerrados calcula el resumen de cada partida.
+Solo biblioteca estándar.
 """
 
 import argparse
+import array
+import datetime
 import glob
 import os
 import re
@@ -17,8 +20,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # Límites en segundos: 240, 165, 144, 120, 90, 60, 45, 30 y 20 FPS entre otros
 BUCKETS = (0.002, 0.00417, 0.005, 0.00607, 0.00695, 0.00834, 0.01, 0.01112, 0.0134,
            0.01667, 0.0223, 0.028, 0.03334, 0.05, 0.1, 0.25)
-STAMP = re.compile(r"_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.csv$")
+STAMP = re.compile(r"_(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})\.csv$")
 WINDOW = 5.0  # segundos que promedian los FPS y para dar un juego por activo
+
+# Partidas: guardar el HUD o parar el registro parte el CSV en trozos, que se vuelven a unir
+SESSION_GAP = 60  # segundos entre dos registros del mismo juego para contarlos como una partida
+SESSION_MIN = 60  # una partida más corta no se publica
+SESSION_DAYS = 30
+SESSION_MAX = 20  # las últimas que se publican
+# Al arrancar el juego MangoHud apunta a veces un primer frametime de horas (el tiempo que lleva
+# encendido el PC)
+MAX_FRAMETIME_MS = 10000
 
 
 class Game:
@@ -70,12 +82,90 @@ class Log:
                 continue
 
 
+def game_label(game):
+    return 'game="%s"' % game.replace("\\", "\\\\").replace('"', '\\"')
+
+
+class Closed:
+    """Un CSV que ya no crece: inicio, duración y frametimes (ms)."""
+
+    def __init__(self, path, mtime):
+        self.mtime = mtime
+        self.start = log_start(path)
+        self.duration = 0.0
+        self.frametimes = array.array("f")
+        columns = None
+        with open(path, errors="replace") as f:
+            for line in f:
+                parts = line.rstrip("\n").split(",")
+                if columns is None:
+                    if parts[0] == "fps":
+                        columns = len(parts)
+                        ft_i, elapsed_i = parts.index("frametime"), parts.index("elapsed")
+                    continue
+                try:
+                    if len(parts) != columns:
+                        continue
+                    frametime, elapsed = float(parts[ft_i]), float(parts[elapsed_i]) / 1e9
+                except ValueError:
+                    continue
+                self.duration = elapsed
+                if 0 < frametime < MAX_FRAMETIME_MS:
+                    self.frametimes.append(frametime)
+
+
+class Session:
+    """Registros seguidos del mismo juego."""
+
+    def __init__(self, game, log):
+        self.game = game
+        self.start = log.start
+        self.end = log.start
+        self.duration = 0.0
+        self.frametimes = array.array("f")
+        self.add(log)
+
+    def add(self, log):
+        self.end = log.start + log.duration
+        self.duration += log.duration
+        self.frametimes.extend(log.frametimes)
+
+    def summary(self):
+        """FPS medio, 1 % y 0,1 % bajos, con la misma cuenta que el _summary.csv de MangoHud."""
+        worst = sorted(self.frametimes, reverse=True)
+        n = len(worst)
+        return [1000 * n / sum(worst)] + [1000 / worst[max(0, int(n * p) - 1)] for p in (0.01, 0.001)]
+
+
+def log_start(path):
+    stamp = STAMP.search(os.path.basename(path)).group(1)
+    return datetime.datetime.strptime(stamp, "%Y-%m-%d_%H-%M-%S").timestamp()
+
+
+def build_sessions(closed):
+    """closed: pares (juego, Closed). Devuelve (juego, inicio, duración, media, 1 %, 0,1 %)."""
+    sessions, last = [], {}
+    for game, log in sorted(closed, key=lambda c: c[1].start):
+        if not log.frametimes:
+            continue
+        session = last.get(game)
+        if session and log.start - session.end <= SESSION_GAP:
+            session.add(log)
+        else:
+            last[game] = Session(game, log)
+            sessions.append(last[game])
+    sessions = [s for s in sessions if s.duration >= SESSION_MIN][-SESSION_MAX:]
+    return [(s.game, s.start, s.duration, *s.summary()) for s in sessions]
+
+
 class Collector:
     def __init__(self, directory, ignore):
         self.directory = directory
         self.ignore = {name.lower() for name in ignore}
         self.logs = {}
         self.games = {}
+        self.closed = {}
+        self.sessions = []
         self.lock = threading.Lock()
 
     def poll(self):
@@ -104,6 +194,30 @@ class Collector:
             for stats in self.games.values():
                 stats.recent = [s for s in stats.recent if now - s[0] <= WINDOW]
 
+    def poll_sessions(self):
+        """Resumen de las partidas. No usa el CSV que sigue creciendo: entra cuando se cierra."""
+        now = time.time()
+        found, changed = {}, False
+        pattern = os.path.join(glob.escape(self.directory), "**", "*.csv")
+        for path in glob.glob(pattern, recursive=True):
+            name = os.path.basename(path)
+            game = STAMP.sub("", name)
+            if game == name or game.lower() in self.ignore:
+                continue
+            try:
+                mtime = os.path.getmtime(path)
+                if now - mtime <= WINDOW or now - mtime > SESSION_DAYS * 86400:
+                    continue
+                _, log = self.closed.get(name, (None, None))
+                if log is None or log.mtime != mtime:
+                    log, changed = Closed(path, mtime), True
+                found[name] = (game, log)
+            except (OSError, ValueError):
+                continue
+        if changed or found.keys() != self.closed.keys():
+            self.closed = found
+            self.sessions = build_sessions(found.values())
+
     def render(self):
         out = [
             "# HELP mangohud_fps FPS medios de los últimos segundos.",
@@ -113,7 +227,7 @@ class Collector:
         ]
         with self.lock:
             for game, stats in sorted(self.games.items()):
-                label = 'game="%s"' % game.replace("\\", "\\\\").replace('"', '\\"')
+                label = game_label(game)
                 if stats.recent:
                     fps = sum(s[1] for s in stats.recent) / len(stats.recent)
                     out.append("mangohud_fps{%s} %.2f" % (label, fps))
@@ -122,6 +236,18 @@ class Collector:
                 out.append('mangohud_frametime_seconds_bucket{%s,le="+Inf"} %d' % (label, stats.count))
                 out.append("mangohud_frametime_seconds_sum{%s} %.6f" % (label, stats.sum))
                 out.append("mangohud_frametime_seconds_count{%s} %d" % (label, stats.count))
+        names = (("duration_seconds", "Tiempo registrado de la partida."),
+                 ("fps_avg", "FPS medios de la partida."),
+                 ("fps_low_1", "FPS del 1 % de muestras más lentas."),
+                 ("fps_low_01", "FPS del 0,1 % de muestras más lentas."))
+        sessions = self.sessions
+        for i, (name, text) in enumerate(names, start=2):
+            out.append("# HELP mangohud_session_%s %s" % (name, text))
+            out.append("# TYPE mangohud_session_%s gauge" % name)
+            for session in sessions:
+                start = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(session[1]))
+                out.append('mangohud_session_%s{%s,start="%s"} %.2f'
+                           % (name, game_label(session[0]), start, session[i]))
         return "\n".join(out) + "\n"
 
 
@@ -151,6 +277,7 @@ def main():
     def loop():
         while True:
             collector.poll()
+            collector.poll_sessions()
             time.sleep(1)
 
     threading.Thread(target=loop, daemon=True).start()
