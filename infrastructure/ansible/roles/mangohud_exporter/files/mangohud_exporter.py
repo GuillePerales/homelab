@@ -236,12 +236,13 @@ class Collector:
                 out.append('mangohud_frametime_seconds_bucket{%s,le="+Inf"} %d' % (label, stats.count))
                 out.append("mangohud_frametime_seconds_sum{%s} %.6f" % (label, stats.sum))
                 out.append("mangohud_frametime_seconds_count{%s} %d" % (label, stats.count))
-        names = (("duration_seconds", "Tiempo registrado de la partida."),
+        names = (("start_timestamp_seconds", "Inicio de la partida."),
+                 ("duration_seconds", "Tiempo registrado de la partida."),
                  ("fps_avg", "FPS medios de la partida."),
                  ("fps_low_1", "FPS del 1 % de muestras más lentas."),
                  ("fps_low_01", "FPS del 0,1 % de muestras más lentas."))
         sessions = self.sessions
-        for i, (name, text) in enumerate(names, start=2):
+        for i, (name, text) in enumerate(names, start=1):
             out.append("# HELP mangohud_session_%s %s" % (name, text))
             out.append("# TYPE mangohud_session_%s gauge" % name)
             for session in sessions:

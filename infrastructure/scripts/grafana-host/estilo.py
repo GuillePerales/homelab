@@ -195,7 +195,8 @@ DASHBOARDS = {
         "GPU temperatura": (12, 0, 4, 6, medidor(TEMPERATURA, 100)),
         "CPU temperatura (Tctl)": (16, 0, 4, 6, medidor(TEMPERATURA, 100)),
         "GPU consumo": (20, 0, 4, 6, curva),
-    }, {"FPS del juego": "Juego", "GPU: uso y memoria": "GPU y CPU", "Red: tráfico total": "Red y disco",
+    }, {"FPS del juego": "Juego", "Última partida": "Partidas", "Consumo sobre el límite": "Límite de la GPU",
+        "GPU: uso y memoria": "GPU y CPU", "Red: tráfico total": "Red y disco",
         "NVMe temperatura (SMART)": "Estado del NVMe"}),
     "homelab-vulnerabilidades": ({
         "CRITICAL con arreglo": (0, 0, 6, 6, lambda p: estado(p, MALO)),

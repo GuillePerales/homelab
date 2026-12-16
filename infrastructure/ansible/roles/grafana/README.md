@@ -16,6 +16,8 @@ Despliega Grafana en el host del grupo `monitoring` (docker-aux) como los roles
 - **`Homelab · Host`**: detalle del equipo elegido en el desplegable (medidores, CPU, memoria, red, disco y
   temperaturas, y filas plegadas de SMART, VM/LXC, contenedores y GPU). Los dos salen de
   `python3 infrastructure/scripts/grafana-host/generar.py`, que conserva la fila «Mapa».
+- **`PC · Gaming`**: las secciones «Partidas» y «Límite de la GPU» salen también de `generar.py`, con las piezas de
+  `Homelab · Host`; el resto del JSON se edita a mano.
 - **Formato común**: cabeceras y secciones de los demás dashboards salen de
   `python3 infrastructure/scripts/grafana-host/estilo.py` (solo disposición y formato; busca los paneles por título).
 - **Dashboards incluidos**: `Homelab · Contenedores` (cAdvisor: contenedores, RAM, CPU, red, disco, arranques

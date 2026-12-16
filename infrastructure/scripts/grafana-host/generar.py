@@ -5,7 +5,8 @@ del equipo elegido en el desplegable).
     python3 infrastructure/scripts/grafana-host/generar.py
 
 De «Visión global» conserva la fila «Mapa», que genera grafana-mapa/generar.py; todo lo demás de
-esos dos JSON sale de aquí. En «Red» reescribe la zona de velocidad y en «Contenedores», la tabla; se despliega con el rol grafana
+esos dos JSON sale de aquí. En «Red» reescribe la zona de velocidad y en «Contenedores», la tabla;
+en «PC · Gaming», las secciones «Partidas» y «Límite de la GPU». Se despliega con el rol grafana
 (ansible-playbook playbooks/monitoring.yml --tags grafana).
 """
 import copy
@@ -845,6 +846,93 @@ def host():
     return dashboard("homelab-host", "Homelab · Host", ["homelab", "nodos"], [variable, almacen], paneles)
 
 
+FPS = pasos((None, "red"), (30, "orange"), (60, "green"))
+# Motivo de nvidia_smi_clocks_event_reasons_* → nombre y color. «reliability» no está: casi siempre
+# vale 1 y solo dice que la GPU está en su tope de voltaje.
+MOTIVOS_GPU = [("sw_power_cap", "Límite de potencia", "orange"),
+               ("sw_thermal_slowdown", "Temperatura (driver)", "red"),
+               ("hw_thermal_slowdown", "Temperatura (hardware)", "dark-red"),
+               ("hw_slowdown", "Frenado por hardware", "purple"),
+               ("hw_power_brake_slowdown", "Freno de la alimentación", "blue")]
+
+
+def partidas():
+    def de(metrica):
+        return f'max by (game, start) (last_over_time(mangohud_session_{metrica}{{job="workstation_fps"}}[$__range]))'
+
+    inicio = de("start_timestamp_seconds")
+
+    def ultima(metrica):
+        return f'{de(metrica)} and on (game, start) ({inicio} == scalar(max({inicio})))'
+
+    titulo = caja("Última partida", ultima("start_timestamp_seconds"), 0, 9, fondo_="orange")
+    titulo["fieldConfig"]["defaults"]["displayName"] = "${__field.labels.game} · ${__field.labels.start}"
+    titulo["options"].update(textMode="name", text={"titleSize": 28})
+    cajas = [titulo, caja("Duración", ultima("duration_seconds"), 9, 3, "dthms")]
+    for i, (nombre, metrica) in enumerate([("FPS medio", "fps_avg"), ("1 % bajo", "fps_low_1"),
+                                           ("0,1 % bajo", "fps_low_01")]):
+        p = caja(nombre, ultima(metrica), 12 + 4 * i, 4)
+        p["fieldConfig"]["defaults"]["thresholds"] = FPS
+        cajas.append(p)
+    celda = {"decimals": 0, "min": 0, "thresholds": FPS, "custom__cellOptions": LCD, "custom__minWidth": 190}
+    t = tabla("Resumen por partida", [
+        ("Duración", de("duration_seconds"), {"unit": "dthms", "decimals": 0}),
+        ("FPS medio", de("fps_avg"), celda),
+        ("1 % bajo", de("fps_low_1"), celda),
+        ("0,1 % bajo", de("fps_low_01"), celda),
+    ], 0, 0, 24, 8, ["start", "game"],
+        "Las últimas 20 partidas de 30 días, calculadas con los CSV de MangoHud al cerrarse el registro. Los "
+        "registros del mismo juego con menos de un minuto entre ellos cuentan como una partida; las de menos de "
+        "un minuto no salen. MangoHud toma una muestra cada 100 ms: los bajos son aproximados, sobre todo el "
+        "0,1 % en partidas cortas.")
+    t["options"]["sortBy"] = [{"displayName": "Inicio", "desc": True}]
+    t["fieldConfig"]["defaults"]["noValue"] = "Sin partidas registradas"
+    t["fieldConfig"]["overrides"] += [por_nombre("start", displayName="Inicio"), por_nombre("game", displayName="Juego")]
+    return [cajas, [t]]
+
+
+def limite_gpu():
+    j = '{job="workstation_gpu"}'
+    consumo, limite = f"nvidia_smi_power_draw_watts{j}", f"nvidia_smi_enforced_power_limit_watts{j}"
+    motivo = "nvidia_smi_clocks_event_reasons_"
+    tiempo = lcd_temp("Tiempo limitada, por motivo", [
+        consulta(f"100 * avg_over_time({motivo}{m}{j}[$__range])", n, chr(65 + i), instant=True)
+        for i, (m, n, _) in enumerate(MOTIVOS_GPU)], 4, 0, 100, pasos((None, "green"), (5, "orange"), (20, "red")),
+        desc="Parte del periodo elegido en que el driver ha bajado los relojes por cada motivo. El tope de voltaje, "
+             "que es lo normal, no cuenta.")
+    tiempo["fieldConfig"]["defaults"].update(unit="percent", decimals=2, noValue="–")
+    historial = serie("Consumo, límite y motivos", [
+        consulta(consumo, "Consumo", "A"), consulta(limite, "Límite", "B"),
+        *(consulta(f"max_over_time({motivo}{m}{j}[$__interval])", n, chr(67 + i))
+          for i, (m, n, _) in enumerate(MOTIVOS_GPU))], 12, 0, 12, 10, "watt",
+        "Una franja de color marca cuándo se limita la GPU y por qué. «Max» en Sí: ha pasado alguna vez en el periodo.",
+        relleno=30, overrides=[
+            por_nombre("Consumo", color={"mode": "fixed", "fixedColor": "green"}),
+            por_nombre("Límite", color={"mode": "fixed", "fixedColor": "text"}, custom__fillOpacity=0)] + [
+            por_nombre(n, color={"mode": "fixed", "fixedColor": c}, unit="none", min=0, max=1,
+                       mappings=[{"type": "value", "options": {"0": {"text": "No"}, "1": {"text": "Sí"}}}],
+                       custom__axisPlacement="hidden", custom__lineWidth=0, custom__fillOpacity=35,
+                       custom__lineInterpolation="stepAfter") for _, n, c in MOTIVOS_GPU])
+    historial["interval"] = "10s"  # dos lecturas por punto: el scrape es cada 5 s
+    historial["options"]["legend"] = leyenda_tabla("max", "lastNotNull")
+    return [[medidor("Consumo sobre el límite", f"100 * {consumo} / {limite}", 0, 0), tiempo, historial],
+            [caja("Límite de potencia", limite, 0, 4, "watt")]]
+
+
+def pc_gaming():
+    """Cambia solo las secciones «Partidas» y «Límite de la GPU», debajo de FPS y frametime."""
+    d = json.loads((DIR / "pc-gaming.json").read_text())
+    franjas = partidas() + limite_gpu()
+    propios = {p["title"] for f in franjas for p in f}
+    d["panels"] = [p for p in d["panels"] if p["title"] not in propios]
+    y = next(p for p in d["panels"] if p["title"] == "Frametime")["gridPos"]["y"]
+    for i, franja in enumerate(franjas, 1):
+        for p in franja:
+            p["gridPos"]["y"] = y + i / 10  # solo da el orden: estilo.py apila los paneles
+    d["panels"] += [p for f in franjas for p in f]
+    return d
+
+
 def escribir(nombre, d):
     (DIR / nombre).write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
 
@@ -856,6 +944,7 @@ def main():
     escribir("homelab-host.json", host())
     escribir("homelab-red.json", red_dashboard())
     escribir("homelab-contenedores.json", contenedores_dashboard())
+    escribir("pc-gaming.json", pc_gaming())
     estilo.aplicar()
 
 
