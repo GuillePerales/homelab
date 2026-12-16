@@ -1,9 +1,16 @@
 name: lint
 
-# Solo en PR: main está protegida y lo que entra ya pasó por aquí.
+# En PR: main está protegida y lo que entra ya pasó por aquí. En main solo corre al cambiar este
+# fichero y dos veces por semana, para dejar allí la caché: las de una PR no las ven las demás, y
+# GitHub borra las que pasan 7 días sin usarse.
 # Dos jobs en paralelo (comprobaciones rápidas y ansible-lint) y el check requerido.
 on:
   pull_request:
+  push:
+    branches: [main]
+    paths: [.github/workflows/lint.yml]
+  schedule:
+    - cron: "23 4 * * 1,4"
   workflow_dispatch:
 
 permissions:
