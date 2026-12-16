@@ -104,14 +104,15 @@ int BPF_PROG(udpv6_sendmsg_exit, struct sock *sk, struct msghdr *msg, size_t len
     return account(sk, ret, DIR_TX, PROTO_UDP);
 }
 
+// Firma sin addr_len: la quitó el kernel 7.x y el verificador rechaza leer un argumento de más
 SEC("fexit/udp_recvmsg")
-int BPF_PROG(udp_recvmsg_exit, struct sock *sk, struct msghdr *msg, size_t len, int flags, int *addr_len, int ret)
+int BPF_PROG(udp_recvmsg_exit, struct sock *sk, struct msghdr *msg, size_t len, int flags, int ret)
 {
     return account(sk, ret, DIR_RX, PROTO_UDP);
 }
 
 SEC("fexit/udpv6_recvmsg")
-int BPF_PROG(udpv6_recvmsg_exit, struct sock *sk, struct msghdr *msg, size_t len, int flags, int *addr_len, int ret)
+int BPF_PROG(udpv6_recvmsg_exit, struct sock *sk, struct msghdr *msg, size_t len, int flags, int ret)
 {
     return account(sk, ret, DIR_RX, PROTO_UDP);
 }
