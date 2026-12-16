@@ -12,6 +12,7 @@ networks:
 services:
   finextract:
     container_name: finextract
+    mem_limit: 256m
     build:
       context: ${SRC}
     image: finextract:local

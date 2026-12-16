@@ -7,6 +7,7 @@ services:
   opnsense-exporter:
     image: ghcr.io/athennamind/opnsense-exporter:0.0.19
     container_name: opnsense-exporter
+    mem_limit: 128m
     restart: unless-stopped
     command:
       - --opnsense.protocol=https

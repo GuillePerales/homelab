@@ -8,6 +8,7 @@ networks:
 services:
   salud:
     container_name: salud
+    mem_limit: 256m
     build: .
     image: salud:local
     command: ["python", "/app/salud.py", "run"]

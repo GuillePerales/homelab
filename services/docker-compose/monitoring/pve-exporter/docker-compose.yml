@@ -6,6 +6,7 @@ services:
   pve-exporter:
     image: prompve/prometheus-pve-exporter:3.12.0
     container_name: pve-exporter
+    mem_limit: 128m
     restart: unless-stopped
     command:
       # El colector de configuración pide VM.Config.Options, que el rol PVEAuditor no da, y hace una

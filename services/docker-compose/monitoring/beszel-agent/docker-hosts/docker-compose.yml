@@ -10,6 +10,7 @@
 services:
   beszel-agent:
     container_name: beszel-agent
+    mem_limit: 128m
     image: henrygd/beszel-agent:0.21.2
     restart: unless-stopped
     network_mode: host

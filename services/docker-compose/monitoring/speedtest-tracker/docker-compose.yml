@@ -13,6 +13,7 @@ networks:
 services:
   speedtest-tracker:
     container_name: speedtest-tracker
+    mem_limit: 512m
     image: lscr.io/linuxserver/speedtest-tracker:1.15.1
     restart: unless-stopped
     networks:

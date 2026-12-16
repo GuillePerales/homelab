@@ -6,6 +6,7 @@ services:
   portainer-agent:
     image: portainer/agent:2.45.4
     container_name: portainer-agent
+    mem_limit: 256m
     restart: unless-stopped
     networks:
       srv-net:

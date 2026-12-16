@@ -7,6 +7,7 @@ services:
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:2.6.5
     container_name: prowlarr
+    mem_limit: 768m
     restart: unless-stopped
     networks:
       srv-net:

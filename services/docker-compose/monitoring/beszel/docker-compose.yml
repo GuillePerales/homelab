@@ -11,6 +11,7 @@ networks:
 services:
   beszel:
     container_name: beszel
+    mem_limit: 128m
     image: henrygd/beszel:0.21.2
     restart: unless-stopped
     networks:

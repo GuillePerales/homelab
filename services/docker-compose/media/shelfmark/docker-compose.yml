@@ -17,7 +17,7 @@ services:
       srv-net:
         ipv4_address: ${CONTAINER_IP}
     # Chromium resuelve los retos de Cloudflare en las descargas directas: necesita ~2 GiB
-    mem_limit: 2g
+    mem_limit: 2048m
     environment:
       - PUID=${PUID}
       - PGID=${PGID}

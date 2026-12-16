@@ -13,6 +13,7 @@ services:
   immich-server:
     image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3.3.5}
     container_name: immich-server
+    mem_limit: 2048m
     restart: unless-stopped
     networks:
       srv-net:
@@ -37,6 +38,7 @@ services:
   immich-machine-learning:
     image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v3.3.5}
     container_name: immich-machine-learning
+    mem_limit: 2048m
     restart: unless-stopped
     networks:
       - immich-net
@@ -50,6 +52,7 @@ services:
     # Se actualizan con sus notas de versión, no con diun.
     image: docker.io/valkey/valkey:9@sha256:c123e3715db63d06d4ad6964884037aa0d5d4d703939b9929954112889708e1d
     container_name: immich-redis
+    mem_limit: 128m
     labels:
       - "diun.enable=false"
     restart: unless-stopped
@@ -65,6 +68,7 @@ services:
     # VectorChord (v3 ya no admite pgvecto.rs); incluye pgvecto.rs para migrar desde él
     image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
     container_name: immich-postgres
+    mem_limit: 1024m
     restart: unless-stopped
     labels:
       - "diun.enable=false"

@@ -7,6 +7,7 @@ networks:
 services:
   seerr:
     container_name: seerr
+    mem_limit: 768m
     image: ghcr.io/seerr-team/seerr:v3.5.2
     init: true
     restart: unless-stopped

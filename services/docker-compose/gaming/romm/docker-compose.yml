@@ -17,7 +17,7 @@ services:
     restart: unless-stopped
     # La imagen corre como uid 1000; las ROMs son de media (3000) y los demás no pueden entrar
     user: "${PUID}:${PGID}"
-    mem_limit: 1536m
+    mem_limit: 2048m
     environment:
       - TZ=${TZ}
       - DB_HOST=romm-db

@@ -7,6 +7,7 @@ services:
   radarr:
     image: lscr.io/linuxserver/radarr:6.4.4
     container_name: radarr
+    mem_limit: 1024m
     restart: unless-stopped
     networks:
       srv-net:

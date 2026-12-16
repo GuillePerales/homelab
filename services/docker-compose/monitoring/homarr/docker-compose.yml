@@ -8,6 +8,7 @@ networks:
 services:
   homarr:
     container_name: homarr
+    mem_limit: 768m
     image: ghcr.io/homarr-labs/homarr:v2.14.0
     restart: unless-stopped
     networks:
