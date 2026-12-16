@@ -1997,11 +1997,11 @@
                     "type": "value",
                     "options": {
                       "1": {
-                        "text": "💔 Activa",
+                        "text": "Activa",
                         "color": "red"
                       },
                       "0": {
-                        "text": "💚 Resuelta",
+                        "text": "Resuelta",
                         "color": "green"
                       }
                     }
@@ -2011,8 +2011,13 @@
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "type": "color-text"
+                  "type": "color-background",
+                  "mode": "basic"
                 }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
               }
             ]
           },

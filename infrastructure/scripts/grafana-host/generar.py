@@ -12,6 +12,8 @@ import copy
 import json
 import pathlib
 
+import estilo
+
 DIR = pathlib.Path(__file__).resolve().parents[2] / "ansible/roles/grafana/files/dashboards"
 DS = {"type": "prometheus", "uid": "prometheus"}
 
@@ -311,8 +313,8 @@ def alertas(y):
                        "warning": {"text": "Aviso", "color": "orange"},
                        "info": {"text": "Info", "color": "blue"}}}]),
         por_nombre("Estado", custom__width=130, mappings=[{"type": "value", "options": {
-            "1": {"text": "💔 Activa", "color": "red"}, "0": {"text": "💚 Resuelta", "color": "green"}}}],
-                   custom__cellOptions={"type": "color-text"}),
+            "1": {"text": "Activa", "color": "red"}, "0": {"text": "Resuelta", "color": "green"}}}],
+                   custom__cellOptions={"type": "color-background", "mode": "basic"}, custom__align="center"),
         por_nombre("Problema", mappings=[{"type": "value", "options": {
             k: {"text": v} for k, v in PROBLEMAS.items()}}]),
         por_nombre("Antigüedad", unit="s", decimals=0, custom__width=130),
@@ -666,6 +668,7 @@ def main():
     escribir("homelab-host.json", host())
     escribir("homelab-red.json", red_dashboard())
     escribir("homelab-contenedores.json", contenedores_dashboard())
+    estilo.aplicar()
 
 
 if __name__ == "__main__":
