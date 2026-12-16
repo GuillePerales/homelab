@@ -43,7 +43,7 @@ Personal homelab managed entirely as Infrastructure as Code. Two parallel object
 | NAS | TrueNAS Scale on Dell R230 |
 | Storage | ZFS pools: `tank` (HDD mirror) + `vault` (SSD mirror) |
 | Media stack | Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, qBittorrent, Calibre-Web NextGen, Shelfmark, Romm — all operational |
-| Backup | Proxmox Backup Server (PBS) in Docker on NAS |
+| Backup | Proxmox Backup Server (PBS) for VMs and containers and restic for data, with copies on several machines, in the cloud and on an offline disk |
 | Sync | Syncthing for mobile device sync |
 
 ### Phase 3 — Cluster & Container Management (✅ Done)
@@ -377,7 +377,11 @@ flowchart LR
 
 | ID | Service | Host | Type | Port | Status | Function |
 |---|---|---|---|---|---|---|
-| bkp-pbs-01 | Proxmox Backup Server | nas-01 | Docker | 8007 | ✅ Operational | VM/LXC backups to NAS |
+| bkp-pbs-01 | Proxmox Backup Server | nas-01 | Docker | 8007 | ✅ Operational | VM/LXC backups to NAS (being retired) |
+| bkp-pbs-02 | Proxmox Backup Server | pve-main | Native | 8007 | ✅ Operational | Encrypted VM/LXC backups, off the NAS |
+| bkp-lab-01 | Weekly copy | pve-lab | Script and timer | — | ✅ Operational | The on-demand node wakes up, pulls the backups (read-only), verifies them and shuts down |
+
+Data goes out every night with restic to a second machine and to the cloud; VM and container images stay at home, on both PBS instances, the on-demand node and an offline disk. The source cannot write to the machine holding the weekly copy.
 
 **Total: 35+ services across 3 Docker hosts + NAS + 3 Proxmox nodes + OPNsense**
 
@@ -505,7 +509,7 @@ The DevOps stack replicates a real enterprise environment using exclusively open
 | IaC provisioning | **OpenTofu** | Open-source fork of Terraform, 100% HCL compatible, MPL-2.0 license |
 | IaC configuration | **Ansible** | Industry standard, same in homelab as in enterprises |
 | K8s package manager | **Helm** | Standard for deploying applications on Kubernetes |
-| Service secrets | **Kept out of Git** | Real `.env` files live only on the hosts, covered by ZFS snapshots and PBS (off-site copy being set up); SOPS + Age is set up for files that must be versioned |
+| Service secrets | **Kept out of Git** | Real `.env` files live only on the hosts, covered by ZFS snapshots, PBS and the off-site restic copy; SOPS + Age is set up for files that must be versioned |
 | Secrets in K8s | **HashiCorp Vault** | Dynamic secrets, auto-rotation, enterprise standard |
 | Vulnerability scanning | **Trivy** | Pipeline stage in Woodpecker (fails on critical CVEs before publishing), Trivy Operator in the cluster and a weekly scan of the Docker hosts' images |
 | Kubernetes CNI | **K3s Flannel** | With the K3s NetworkPolicy controller: enforces policies without a second CNI |
