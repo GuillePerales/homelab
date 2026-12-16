@@ -1,0 +1,170 @@
+# Copia semanal de pve-lab (scripts/copia-semanal): PBS y restic en pve-lab, usuario de solo
+# lectura en pve-main y despertador en pve-router. pve-lab tiene que estar encendido.
+#
+# Se crea una vez a mano, con los secretos por tubería y fuera del repo:
+#   - pve-lab: /root/.restic-pass (la del repo), `restic init --copy-chunker-params`,
+#     /etc/copia-semanal.env y el remoto de PBS `pve-main`
+#   - pve-main: usuario de PBS copia-lab@pbs con token y rol DatastoreReader en /datastore/pve
+#   - Gatus: external-endpoint con heartbeat de 192h
+---
+- name: Copy destination on pve-lab
+  hosts: pve-lab
+
+  vars:
+    pbs_datastore_path: /mnt/backup/pbs
+    pbs_keep: [--keep-daily, "7", --keep-weekly, "4", --keep-monthly, "3"]
+
+  tasks:
+    - name: Add PBS no-subscription repo
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/pbs.sources
+        content: |
+          Types: deb
+          URIs: http://download.proxmox.com/debian/pbs
+          Suites: trixie
+          Components: pbs-no-subscription
+          Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+        mode: "0644"
+
+    - name: Install Proxmox Backup Server and restic
+      ansible.builtin.apt:
+        name: [proxmox-backup-server, restic]
+        state: present
+        update_cache: true
+
+    - name: Find enterprise repo added by the package
+      ansible.builtin.stat:
+        path: /etc/apt/sources.list.d/pbs-enterprise.sources
+      register: pbs_enterprise
+
+    - name: Disable enterprise repo
+      ansible.builtin.lineinfile:
+        path: /etc/apt/sources.list.d/pbs-enterprise.sources
+        regexp: "^Enabled:"
+        line: "Enabled: false"
+      when: pbs_enterprise.stat.exists
+
+    - name: Check the backup disk is mounted
+      ansible.builtin.command: mountpoint -q /mnt/backup
+      changed_when: false
+
+    - name: Create datastore
+      ansible.builtin.command: proxmox-backup-manager datastore create pve {{ pbs_datastore_path }}
+      args:
+        creates: "{{ pbs_datastore_path }}/.chunks"
+
+    - name: List prune jobs
+      ansible.builtin.command: proxmox-backup-manager prune-job list --output-format json
+      register: pbs_prune
+      changed_when: false
+
+    # Sin horario: el nodo está apagado casi siempre y las lanza el script
+    - name: Create prune jobs
+      ansible.builtin.command:
+        argv: "{{ ['proxmox-backup-manager', 'prune-job', 'create', item.id,
+          '--store', 'pve', '--schedule', 'yearly'] + item.args + pbs_keep }}"
+      loop:
+        - {id: prune-root, args: [--max-depth, "0"]}
+        - {id: prune-lab, args: [--ns, lab]}
+      when: item.id not in (pbs_prune.stdout | from_json | map(attribute='id') | list)
+      changed_when: true
+
+    - name: SSH key to read pve-main
+      ansible.builtin.command: ssh-keygen -q -t ed25519 -N "" -C copia-semanal@pve-lab -f /root/.ssh/copia_semanal
+      args:
+        creates: /root/.ssh/copia_semanal
+
+    - name: Script
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../scripts/copia-semanal/copia-semanal.sh"
+        dest: /usr/local/sbin/copia-semanal
+        mode: "0755"
+
+    - name: Units
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/copia-semanal.{{ item.ext }}"
+        content: "{{ item.content }}"
+        mode: "0644"
+      loop:
+        - ext: service
+          content: |
+            [Unit]
+            Description=Weekly copy of the backups from pve-main
+            Wants=network-online.target
+            After=network-online.target proxmox-backup.service
+
+            [Service]
+            Type=oneshot
+            ExecStart=/usr/local/sbin/copia-semanal
+            TimeoutStartSec=infinity
+        - ext: timer
+          content: |
+            [Unit]
+            Description=Weekly copy, after the Wake-on-LAN from pve-router
+
+            [Timer]
+            OnCalendar=Mon 08:05
+            Persistent=true
+
+            [Install]
+            WantedBy=timers.target
+      loop_control:
+        label: "{{ item.ext }}"
+
+    - name: Timer enabled
+      ansible.builtin.systemd_service:
+        name: copia-semanal.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+
+- name: Read-only access on pve-main
+  hosts: pve-main
+
+  tasks:
+    - name: Unprivileged user
+      ansible.builtin.user:
+        name: copia-ro
+        system: true
+        shell: /usr/sbin/nologin
+        home: /var/lib/copia-ro
+
+    - name: Read public key from pve-lab
+      ansible.builtin.slurp:
+        src: /root/.ssh/copia_semanal.pub
+      delegate_to: pve-lab
+      register: copia_pubkey
+
+    - name: Read-only SFTP, only from pve-lab
+      ansible.posix.authorized_key:
+        user: copia-ro
+        key: "{{ copia_pubkey.content | b64decode }}"
+        key_options: 'restrict,from="{{ hostvars["pve-lab"].monitoring_address }}",command="internal-sftp -R"'
+
+    # restic crea los ficheros nuevos legibles por el grupo si `config` ya lo es,
+    # y el setgid hace que hereden el grupo
+    - name: Let the group read the repo
+      ansible.builtin.shell: |
+        set -o pipefail
+        cambios=$(find /mnt/backup-restic/vault \( ! -group copia-ro -o ! -perm -g+r -o -type d ! -perm -g+xs \) -print | wc -l)
+        [ "$cambios" -eq 0 ] && exit 0
+        chgrp -R copia-ro /mnt/backup-restic/vault
+        chmod -R g+rX /mnt/backup-restic/vault
+        find /mnt/backup-restic/vault -type d -exec chmod g+s {} +
+        echo "cambiados $cambios"
+      args:
+        executable: /bin/bash
+      register: repo_perms
+      changed_when: repo_perms.stdout != ""
+
+- name: Weekly Wake-on-LAN from pve-router
+  hosts: pve-router
+
+  tasks:
+    - name: Cron
+      ansible.builtin.copy:
+        dest: /etc/cron.d/despertar-pve-lab
+        content: |
+          # Copia semanal de pve-lab (playbooks/copia-semanal.yml)
+          0 8 * * 1 root /usr/sbin/etherwake -i vmbr2.5 {{ hostvars['pve-lab'].wol_mac }}
+        mode: "0644"

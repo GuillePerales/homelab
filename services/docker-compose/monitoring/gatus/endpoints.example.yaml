@@ -22,3 +22,15 @@ endpoints:
       - "[STATUS] < 500"
     alerts:
       - type: custom
+
+# Trabajos que no se pueden sondear: empujan su resultado y Gatus avisa si dejan de hacerlo.
+# Copia semanal de pve-lab (scripts/copia-semanal).
+external-endpoints:
+  - name: Copia semanal pve-lab
+    group: copias
+    token: "cambiar-por-un-token-largo"
+    heartbeat:
+      interval: 192h
+    alerts:
+      - type: custom
+        failure-threshold: 1
