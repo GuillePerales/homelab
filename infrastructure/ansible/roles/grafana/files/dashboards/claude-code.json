@@ -709,6 +709,18 @@
           "instant": true,
           "range": false,
           "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "topk by (session_id) (1, last_over_time(claude_session_info[$__range]))",
+          "refId": "G",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
       "transformations": [
@@ -729,7 +741,13 @@
               "Time 3": true,
               "Time 4": true,
               "Time 5": true,
-              "Time 6": true
+              "Time 6": true,
+              "Time 7": true,
+              "Value #G": true,
+              "__name__": true,
+              "host": true,
+              "instance": true,
+              "job": true
             },
             "renameByName": {
               "session_id": "Sesión",
@@ -739,7 +757,12 @@
               "Value #C": "Caché leída",
               "Value #D": "Caché escrita",
               "Value #E": "Coste (USD)",
-              "Value #F": "Activo (s)"
+              "Value #F": "Activo (s)",
+              "session_name": "Nombre"
+            },
+            "indexByName": {
+              "session_name": 0,
+              "session_id": 1
             }
           }
         },
@@ -1323,6 +1346,63 @@
         "graphMode": "none",
         "textMode": "auto"
       }
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Contexto ocupado por sesión (tokens)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "legendFormat": "{{session_name}}",
+          "expr": "claude_session_context_tokens * on (session_id) group_left (session_name) topk by (session_id) (1, claude_session_info)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 40,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Tokens de la última respuesta de cada sesión, leídos del historial local. No cuenta subagentes."
     }
   ]
 }

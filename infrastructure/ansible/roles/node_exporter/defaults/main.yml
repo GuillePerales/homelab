@@ -20,6 +20,9 @@ node_exporter_extra_collectors:
 
 # Carpeta para métricas escritas por scripts (collector textfile).
 node_exporter_textfile_dir: /var/lib/node_exporter/textfile
+# Para que un servicio sin root escriba ahí: su grupo y "0775"
+node_exporter_textfile_group: "{{ node_exporter_user }}"
+node_exporter_textfile_mode: "0755"
 
 # Consumo de CPU por RAPL (node_rapl_*). Los ficheros energy_uj son de root (por el
 # ataque Platypus) y el exporter corre sin privilegios: en los nodos que tienen RAPL se

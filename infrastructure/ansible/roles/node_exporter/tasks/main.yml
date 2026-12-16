@@ -21,7 +21,10 @@
   loop:
     - { path: "{{ node_exporter_install_dir }}", owner: root, group: root, mode: "0755" }
     - { path: "{{ node_exporter_install_dir }}/{{ node_exporter_version }}", owner: root, group: root, mode: "0755" }
-    - { path: "{{ node_exporter_textfile_dir }}", owner: "{{ node_exporter_user }}", group: "{{ node_exporter_user }}", mode: "0755" }
+    - path: "{{ node_exporter_textfile_dir }}"
+      owner: "{{ node_exporter_user }}"
+      group: "{{ node_exporter_textfile_group }}"
+      mode: "{{ node_exporter_textfile_mode }}"
   loop_control:
     label: "{{ item.path }}"
 

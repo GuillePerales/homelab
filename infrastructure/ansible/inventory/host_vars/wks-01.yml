@@ -12,3 +12,7 @@ ebpf_exporter_listen: "{{ monitoring_address }}:9435"
 smartctl_exporter_listen: "{{ monitoring_address }}:9633"
 # En CachyOS /usr/sbin es un enlace a /usr/bin
 smartctl_exporter_smartctl: /usr/bin/smartctl
+
+# claude_sessions escribe sus métricas como el usuario, no como node_exporter
+node_exporter_textfile_group: "{{ ansible_user }}"
+node_exporter_textfile_mode: "0775"

@@ -2,7 +2,8 @@
 #
 # Monitorización del PC de gaming (wks-01): node_exporter, nvidia_gpu_exporter, ebpf_exporter
 # (red por aplicación), smartctl_exporter (SMART del NVMe, para el dashboard de discos) y
-# mangohud_exporter (FPS y frametime de los juegos).
+# mangohud_exporter (FPS y frametime de los juegos). claude_sessions deja a node_exporter el
+# nombre y el contexto de cada sesión de Claude Code.
 # Prometheus los lee como jobs aparte (workstation*), porque el equipo se apaga y no debe contar
 # como un nodo caído. exporters_polkit deja al usuario parar y arrancar esos servicios sin
 # contraseña: lo usa el interruptor «Telemetría» del menú de los dotfiles.
@@ -39,5 +40,7 @@
       tags: [smartctl_exporter]
     - role: mangohud_exporter
       tags: [mangohud_exporter]
+    - role: claude_sessions
+      tags: [claude_sessions]
     - role: exporters_polkit
       tags: [exporters_polkit]

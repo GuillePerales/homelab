@@ -9,4 +9,5 @@ exporters_polkit_units:
   - ebpf_exporter.service
   - smartctl_exporter.service
   - mangohud_exporter.service
+  - claude_sessions.service
 exporters_polkit_rule: /etc/polkit-1/rules.d/50-exporters-control.rules
