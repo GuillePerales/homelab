@@ -21,6 +21,9 @@
 
 #define AF_INET 2
 #define AF_INET6 10
+#define IPPROTO_TCP_N 6
+#define IPPROTO_UDP_N 17
+#define MSG_PEEK 2
 
 struct key_t {
     char comm[16];
@@ -54,9 +57,14 @@ static __always_inline bool is_loopback(const struct sock *sk)
     return false;
 }
 
-static __always_inline int account(const struct sock *sk, long bytes, u8 direction, u8 protocol)
+static __always_inline int account(const struct sock *sk, long bytes, u8 direction)
 {
-    if (bytes <= 0 || is_loopback(sk)) {
+    // Los tracepoints ven todos los sockets: solo interesan TCP y UDP sobre IPv4 o IPv6
+    u16 family = BPF_CORE_READ(sk, __sk_common.skc_family);
+    u16 ipproto = BPF_CORE_READ(sk, sk_protocol);
+    u8 protocol = ipproto == IPPROTO_TCP_N ? PROTO_TCP : ipproto == IPPROTO_UDP_N ? PROTO_UDP : 0;
+
+    if (bytes <= 0 || !protocol || (family != AF_INET && family != AF_INET6) || is_loopback(sk)) {
         return 0;
     }
 
@@ -78,52 +86,24 @@ static __always_inline int account(const struct sock *sk, long bytes, u8 directi
     return 0;
 }
 
-// En los fexit solo se declara el primer argumento (sk) y el valor devuelto se pide al kernel:
-// el número de parámetros cambia entre versiones (udp_recvmsg perdió addr_len) y el verificador
-// rechaza el programa entero si la firma declarada no coincide.
-static __always_inline long returned(unsigned long long *ctx)
+// Se engancha en los tracepoints de la capa de sockets y no en tcp_sendmsg y compañía: en un
+// kernel compilado con LTO y AutoFDO (CachyOS) esas funciones quedan incrustadas en sus llamantes
+// y las sondas enganchan sin error pero no se disparan. Los tracepoints son puntos fijos.
+// ret son los bytes enviados o recibidos; un error es negativo.
+SEC("tp_btf/sock_send_length")
+int BPF_PROG(socket_send, struct sock *sk, int ret, int flags)
 {
-    __u64 ret = 0;
-
-    bpf_get_func_ret(ctx, &ret);
-    return (int)ret; // las funciones devuelven int: un error es negativo
+    return account(sk, ret, DIR_TX);
 }
 
-SEC("fexit/tcp_sendmsg")
-int BPF_PROG(tcp_sendmsg_exit, struct sock *sk)
+SEC("tp_btf/sock_recv_length")
+int BPF_PROG(socket_recv, struct sock *sk, int ret, int flags)
 {
-    return account(sk, returned(ctx), DIR_TX, PROTO_TCP);
-}
+    if (flags & MSG_PEEK) {
+        return 0; // mirar sin consumir: se contaría dos veces
+    }
 
-// copied: bytes que la aplicación acaba de leer del socket
-SEC("fentry/tcp_cleanup_rbuf")
-int BPF_PROG(tcp_cleanup_rbuf_enter, struct sock *sk, int copied)
-{
-    return account(sk, copied, DIR_RX, PROTO_TCP);
-}
-
-SEC("fexit/udp_sendmsg")
-int BPF_PROG(udp_sendmsg_exit, struct sock *sk)
-{
-    return account(sk, returned(ctx), DIR_TX, PROTO_UDP);
-}
-
-SEC("fexit/udpv6_sendmsg")
-int BPF_PROG(udpv6_sendmsg_exit, struct sock *sk)
-{
-    return account(sk, returned(ctx), DIR_TX, PROTO_UDP);
-}
-
-SEC("fexit/udp_recvmsg")
-int BPF_PROG(udp_recvmsg_exit, struct sock *sk)
-{
-    return account(sk, returned(ctx), DIR_RX, PROTO_UDP);
-}
-
-SEC("fexit/udpv6_recvmsg")
-int BPF_PROG(udpv6_recvmsg_exit, struct sock *sk)
-{
-    return account(sk, returned(ctx), DIR_RX, PROTO_UDP);
+    return account(sk, ret, DIR_RX);
 }
 
 char LICENSE[] SEC("license") = "GPL";
