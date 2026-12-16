@@ -20,11 +20,11 @@ Despliega Grafana en el host del grupo `monitoring` (docker-aux) como los roles
   (rol `trivy_scan`): totales de CRITICAL y HIGH con arreglo, imágenes sin escanear, antigüedad
   del último escaneo, las diez peores imágenes, la evolución semanal y la tabla de todas, con
   selector de host. Lo genera `infrastructure/scripts/trivy-scan/dashboard.py`.
-- **`Homelab · Mapa`**: un panel Canvas con el mapa de la infraestructura (red, hosts,
-  VM/LXC y contenedores). El color de cada caja sigue el estado en vivo de Prometheus; el
-  dibujo no es editable en la interfaz, sale de `infrastructure/scripts/grafana-mapa/generar.py`
-  (inventario dentro del script). Tras cambiarlo: `python3 infrastructure/scripts/grafana-mapa/generar.py`
-  y relanzar el rol.
+- **Mapa de la infraestructura**: fila plegada «Mapa» de `Homelab · Visión global`, con un
+  panel Canvas (red, hosts, VM/LXC y contenedores). El color de cada caja sigue el estado en
+  vivo de Prometheus; el dibujo no es editable en la interfaz, sale de
+  `infrastructure/scripts/grafana-mapa/generar.py` (inventario dentro del script). Tras
+  cambiarlo: `python3 infrastructure/scripts/grafana-mapa/generar.py` y relanzar el rol.
 - **`Salud · Body Ops`**: métricas personales del Garmin (FC, sueño, HRV, pasos y entrenamiento). No salen de
   Prometheus: las sirve el servicio `salud` (`GET /grafana/TABLA`) y las lee el datasource `Salud`, con el plugin
   Infinity (uid `salud`, dirección en `grafana_salud_url`). Lo genera
