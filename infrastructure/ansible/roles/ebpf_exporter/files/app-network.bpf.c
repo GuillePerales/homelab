@@ -79,10 +79,21 @@ static __always_inline int account(const struct sock *sk, long bytes, u8 directi
     return 0;
 }
 
-SEC("fexit/tcp_sendmsg")
-int BPF_PROG(tcp_sendmsg_exit, struct sock *sk, struct msghdr *msg, size_t size, int ret)
+// En los fexit solo se declara el primer argumento (sk) y el valor devuelto se pide al kernel:
+// el número de parámetros cambia entre versiones (udp_recvmsg perdió addr_len) y el verificador
+// rechaza el programa entero si la firma declarada no coincide.
+static __always_inline long returned(unsigned long long *ctx)
 {
-    return account(sk, ret, DIR_TX, PROTO_TCP);
+    __u64 ret = 0;
+
+    bpf_get_func_ret(ctx, &ret);
+    return (int)ret; // las funciones devuelven int: un error es negativo
+}
+
+SEC("fexit/tcp_sendmsg")
+int BPF_PROG(tcp_sendmsg_exit, struct sock *sk)
+{
+    return account(sk, returned(ctx), DIR_TX, PROTO_TCP);
 }
 
 // copied: bytes que la aplicación acaba de leer del socket
@@ -93,27 +104,27 @@ int BPF_PROG(tcp_cleanup_rbuf_enter, struct sock *sk, int copied)
 }
 
 SEC("fexit/udp_sendmsg")
-int BPF_PROG(udp_sendmsg_exit, struct sock *sk, struct msghdr *msg, size_t len, int ret)
+int BPF_PROG(udp_sendmsg_exit, struct sock *sk)
 {
-    return account(sk, ret, DIR_TX, PROTO_UDP);
+    return account(sk, returned(ctx), DIR_TX, PROTO_UDP);
 }
 
 SEC("fexit/udpv6_sendmsg")
-int BPF_PROG(udpv6_sendmsg_exit, struct sock *sk, struct msghdr *msg, size_t len, int ret)
+int BPF_PROG(udpv6_sendmsg_exit, struct sock *sk)
 {
-    return account(sk, ret, DIR_TX, PROTO_UDP);
+    return account(sk, returned(ctx), DIR_TX, PROTO_UDP);
 }
 
 SEC("fexit/udp_recvmsg")
-int BPF_PROG(udp_recvmsg_exit, struct sock *sk, struct msghdr *msg, size_t len, int flags, int *addr_len, int ret)
+int BPF_PROG(udp_recvmsg_exit, struct sock *sk)
 {
-    return account(sk, ret, DIR_RX, PROTO_UDP);
+    return account(sk, returned(ctx), DIR_RX, PROTO_UDP);
 }
 
 SEC("fexit/udpv6_recvmsg")
-int BPF_PROG(udpv6_recvmsg_exit, struct sock *sk, struct msghdr *msg, size_t len, int flags, int *addr_len, int ret)
+int BPF_PROG(udpv6_recvmsg_exit, struct sock *sk)
 {
-    return account(sk, ret, DIR_RX, PROTO_UDP);
+    return account(sk, returned(ctx), DIR_RX, PROTO_UDP);
 }
 
 char LICENSE[] SEC("license") = "GPL";
