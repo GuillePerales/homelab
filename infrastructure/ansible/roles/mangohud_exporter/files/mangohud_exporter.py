@@ -4,7 +4,8 @@
 Sigue los CSV que están creciendo en la carpeta de logs (uno por proceso), también en
 subcarpetas porque GOverlay los mueve a una por juego, y publica FPS e
 histograma de frametime por juego. De los ya cerrados calcula el resumen de cada partida, con la
-versión de Steam y los ajustes gráficos que tenía el juego al cerrarse el registro.
+versión de Steam y los ajustes gráficos que tenía el juego al cerrarse el registro. De los juegos que
+lo permiten, publica además la zona en la que se juega.
 Solo biblioteca estándar.
 """
 
@@ -58,8 +59,13 @@ class Game:
         self.count = 0
         self.sum = 0.0
         self.recent = []  # (instante, fps)
+        self.since = 0.0  # inicio de la racha actual de muestras, con la misma tolerancia que las partidas
+        self.last = 0.0
 
     def add(self, now, fps, frametime):
+        if now - self.last > SESSION_GAP:
+            self.since = now
+        self.last = now
         self.count += 1
         self.sum += frametime
         for i, limit in enumerate(BUCKETS):
@@ -120,15 +126,19 @@ def steam_libraries(steam):
 
 
 def steam_app(steam, appid):
-    """Build de Steam y prefijo de Proton del juego, o vacíos si no está instalado."""
+    """Build de Steam, prefijo de Proton y carpeta de instalación del juego, o vacíos si no está."""
     for library in steam_libraries(steam):
         try:
             with open(os.path.join(library, "steamapps", "appmanifest_%s.acf" % appid)) as f:
-                build = re.search(r'"buildid"\s+"(\d+)"', f.read())
+                manifest = f.read()
         except OSError:
             continue
-        return (build.group(1) if build else ""), os.path.join(library, "steamapps", "compatdata", str(appid), "pfx")
-    return "", ""
+        build = re.search(r'"buildid"\s+"(\d+)"', manifest)
+        installdir = re.search(r'"installdir"\s+"([^"]+)"', manifest)
+        steamapps = os.path.join(library, "steamapps")
+        return ((build.group(1) if build else ""), os.path.join(steamapps, "compatdata", str(appid), "pfx"),
+                os.path.join(steamapps, "common", installdir.group(1)) if installdir else "")
+    return "", "", ""
 
 
 def settings_kcd2(prefix):
@@ -166,11 +176,57 @@ def settings_poe2(prefix):
 READERS = {"kcd2": settings_kcd2, "poe2": settings_poe2}
 
 
+# ── Zona en la que se juega ──────────────────────────────────────────────────────
+# La etiqueta tiene que ir justo detrás de la cabecera: un mensaje de chat no puede hacerse pasar por zona
+POE2_SCENE = re.compile(rb"^(\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) \d+ [0-9a-f]+ \[[A-Z]+ Client \d+\] "
+                        rb"\[SCENE\] Set Source \[(.*)\]\s*$")
+POE2_SKIP = re.compile(r"^(\(null\)|Acto \d+|Act \d+)$")  # transición y panel del acto: no cambian la zona
+
+
+class Poe2Zones:
+    """Sigue logs/Client.txt de Path of Exile 2 y lee solo las líneas «[SCENE] Set Source»: el registro
+    tiene también el chat. «(unknown)» es la entrada al juego o la elección de personaje: sin zona."""
+
+    def __init__(self, install):
+        self.path = os.path.join(install, "logs", "Client.txt")
+        self.offset = 0
+        self.zone, self.when = "", 0.0
+
+    def poll(self):
+        try:
+            size = os.path.getsize(self.path)
+        except OSError:
+            return
+        if size < self.offset:  # el juego lo ha vaciado
+            self.offset = 0
+        if size == self.offset:
+            return
+        with open(self.path, "rb") as f:
+            f.seek(self.offset)
+            data = f.read()
+        end = data.rfind(b"\n") + 1
+        self.offset += end
+        for line in data[:end].splitlines():
+            if b"[SCENE] Set Source [" not in line:
+                continue
+            match = POE2_SCENE.match(line)
+            if not match:
+                continue
+            name = match.group(2).decode("utf-8", "replace").strip()
+            if POE2_SKIP.match(name):
+                continue
+            self.zone = "" if name == "(unknown)" else name
+            self.when = time.mktime(time.strptime(match.group(1).decode(), "%Y/%m/%d %H:%M:%S"))
+
+
+ZONES = {"poe2": Poe2Zones}
+
+
 def snapshot(steam, game):
     """{"build", "settings"} del juego ahora mismo; vacíos si no se pueden leer."""
     if not game:
         return {"build": "", "settings": ""}
-    build, prefix = steam_app(steam, game["appid"])
+    build, prefix, _ = steam_app(steam, game["appid"])
     try:
         settings = READERS[game["settings"]](prefix) if prefix and game.get("settings") else ""
     except (OSError, KeyError, ValueError, configparser.Error):
@@ -323,6 +379,7 @@ class Collector:
         self.games = {}
         self.closed = {}
         self.snapshots = snapshots or Snapshots(None, "", {})
+        self.zones = {}
         self.sessions = []
         self.lock = threading.Lock()
 
@@ -351,6 +408,27 @@ class Collector:
                     continue
             for stats in self.games.values():
                 stats.recent = [s for s in stats.recent if now - s[0] <= WINDOW]
+
+    def poll_zones(self):
+        """Zona de cada juego que la publica. Solo cuenta un cambio de zona de la racha de juego actual:
+        la última zona de la partida anterior no se arrastra a los menús de la siguiente."""
+        snapshots = self.snapshots
+        for game, config in snapshots.games.items():
+            if config.get("zones") not in ZONES:
+                continue
+            reader = self.zones.get(game)
+            if reader is None:
+                _, _, install = steam_app(snapshots.steam, config["appid"])
+                if not install:
+                    continue
+                reader = self.zones[game] = ZONES[config["zones"]](install)
+            reader.poll()
+
+    def zone(self, game):
+        reader, stats = self.zones.get(game), self.games.get(game)
+        if not reader or not stats or not stats.recent or reader.when < stats.since - SESSION_GAP:
+            return ""
+        return reader.zone
 
     def poll_sessions(self):
         """Resumen de las partidas. No usa el CSV que sigue creciendo: entra cuando se cierra."""
@@ -395,6 +473,12 @@ class Collector:
                 out.append('mangohud_frametime_seconds_bucket{%s,le="+Inf"} %d' % (label, stats.count))
                 out.append("mangohud_frametime_seconds_sum{%s} %.6f" % (label, stats.sum))
                 out.append("mangohud_frametime_seconds_count{%s} %d" % (label, stats.count))
+            out.append("# HELP mangohud_zone Zona en la que se juega: 1 mientras se está en ella.")
+            out.append("# TYPE mangohud_zone gauge")
+            for game in sorted(self.games):
+                zone = self.zone(game)
+                if zone:
+                    out.append("mangohud_zone{%s} 1" % labels(game=game, zone=zone))
         sessions = self.sessions
         for name, text in SESSION_HELP.items():
             out.append("# HELP mangohud_session_%s %s" % (name, text))
@@ -439,6 +523,7 @@ def main():
         while True:
             collector.poll()
             collector.poll_sessions()
+            collector.poll_zones()
             time.sleep(1)
 
     threading.Thread(target=loop, daemon=True).start()
