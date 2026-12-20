@@ -20,7 +20,31 @@
     "list": []
   },
   "annotations": {
-    "list": []
+    "list": [
+      {
+        "name": "Zonas",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "enable": true,
+        "iconColor": "purple",
+        "expr": "mangohud_zone{job=\"workstation_fps\"}",
+        "step": "10s",
+        "titleFormat": "{{zone}}",
+        "textFormat": "",
+        "tagKeys": "game",
+        "useValueForTime": false,
+        "filter": {
+          "exclude": false,
+          "ids": [
+            27,
+            28,
+            30
+          ]
+        }
+      }
+    ]
   },
   "panels": [
     {
@@ -1514,17 +1538,243 @@
       "id": 37
     },
     {
+      "type": "table",
+      "title": "FPS por zona",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "5 * sum by (game, zone) (count_over_time((mangohud_fps{job=\"workstation_fps\"} * on (game) group_left (zone) mangohud_zone{job=\"workstation_fps\"})[$__range:5s]))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "avg by (game, zone) (avg_over_time((mangohud_fps{job=\"workstation_fps\"} * on (game) group_left (zone) mangohud_zone{job=\"workstation_fps\"})[$__range:5s]))",
+          "refId": "B",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min by (game, zone) (min_over_time((mangohud_fps{job=\"workstation_fps\"} * on (game) group_left (zone) mangohud_zone{job=\"workstation_fps\"})[$__range:5s]))",
+          "refId": "C",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          },
+          "noValue": "Sin zonas en el periodo"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tiempo"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dthms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FPS medio"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 30
+                    },
+                    {
+                      "color": "green",
+                      "value": 60
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "lcd",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peor momento"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 30
+                    },
+                    {
+                      "color": "green",
+                      "value": 60
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "game"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Juego"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "zone"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Zona"
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "game": 0,
+              "zone": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4
+            },
+            "renameByName": {
+              "Value #A": "Tiempo",
+              "Value #B": "FPS medio",
+              "Value #C": "Peor momento"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Tiempo",
+            "desc": true
+          }
+        ]
+      },
+      "description": "Zonas del periodo elegido, de los juegos que las publican (Path of Exile 2). «Peor momento»: la media de 5 s más baja, no un fotograma suelto. Las mismas zonas salen como franjas en FPS, frametime y esperas.",
+      "id": 38
+    },
+    {
       "type": "row",
       "title": "Límite de la GPU",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 44,
         "w": 24,
         "h": 1
       },
-      "id": 38
+      "id": 39
     },
     {
       "type": "gauge",
@@ -1535,7 +1785,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 45,
         "w": 4,
         "h": 6
       },
@@ -1594,7 +1844,7 @@
         "justifyMode": "center",
         "showThresholdMarkers": true
       },
-      "id": 39
+      "id": 40
     },
     {
       "type": "bargauge",
@@ -1605,7 +1855,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 37,
+        "y": 45,
         "w": 8,
         "h": 10
       },
@@ -1709,7 +1959,7 @@
         }
       },
       "description": "Parte del periodo elegido en que el driver ha bajado los relojes por cada motivo. El tope de voltaje, que es lo normal, no cuenta.",
-      "id": 40
+      "id": 41
     },
     {
       "type": "timeseries",
@@ -1720,7 +1970,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 37,
+        "y": 45,
         "w": 12,
         "h": 10
       },
@@ -2147,7 +2397,7 @@
       },
       "description": "Una franja de color marca cuándo se limita la GPU y por qué. «Max» en Sí: ha pasado alguna vez en el periodo.",
       "interval": "10s",
-      "id": 41
+      "id": 42
     },
     {
       "type": "stat",
@@ -2158,7 +2408,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 43,
+        "y": 51,
         "w": 4,
         "h": 4
       },
@@ -2205,7 +2455,7 @@
           "valueSize": 44
         }
       },
-      "id": 42
+      "id": 43
     },
     {
       "type": "row",
@@ -2214,11 +2464,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 55,
         "w": 24,
         "h": 1
       },
-      "id": 43
+      "id": 44
     },
     {
       "id": 7,
@@ -2230,7 +2480,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 48,
+        "y": 56,
         "w": 8,
         "h": 8
       },
@@ -2306,7 +2556,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 48,
+        "y": 56,
         "w": 8,
         "h": 8
       },
@@ -2373,7 +2623,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 48,
+        "y": 56,
         "w": 8,
         "h": 8
       },
@@ -2448,7 +2698,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 64,
         "w": 8,
         "h": 8
       },
@@ -2516,7 +2766,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 56,
+        "y": 64,
         "w": 8,
         "h": 8
       },
@@ -2590,7 +2840,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 56,
+        "y": 64,
         "w": 8,
         "h": 8
       },
@@ -2662,11 +2912,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 64,
+        "y": 72,
         "w": 24,
         "h": 1
       },
-      "id": 44
+      "id": 45
     },
     {
       "id": 13,
@@ -2678,7 +2928,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 65,
+        "y": 73,
         "w": 12,
         "h": 8
       },
@@ -2744,7 +2994,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 65,
+        "y": 73,
         "w": 12,
         "h": 8
       },
@@ -2809,7 +3059,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 73,
+        "y": 81,
         "w": 12,
         "h": 9
       },
@@ -2865,7 +3115,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 73,
+        "y": 81,
         "w": 12,
         "h": 9
       },
@@ -2920,7 +3170,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 82,
+        "y": 90,
         "w": 16,
         "h": 9
       },
@@ -3062,7 +3312,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 82,
+        "y": 90,
         "w": 8,
         "h": 9
       },
@@ -3110,11 +3360,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 91,
+        "y": 99,
         "w": 24,
         "h": 1
       },
-      "id": 45
+      "id": 46
     },
     {
       "id": 19,
@@ -3126,7 +3376,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 92,
+        "y": 100,
         "w": 4,
         "h": 4
       },
@@ -3193,7 +3443,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 92,
+        "y": 100,
         "w": 4,
         "h": 4
       },
@@ -3262,7 +3512,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 92,
+        "y": 100,
         "w": 4,
         "h": 4
       },
@@ -3329,7 +3579,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 92,
+        "y": 100,
         "w": 4,
         "h": 4
       },
@@ -3389,7 +3639,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 92,
+        "y": 100,
         "w": 4,
         "h": 4
       },
@@ -3452,7 +3702,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 92,
+        "y": 100,
         "w": 4,
         "h": 4
       },
@@ -3512,7 +3762,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 96,
+        "y": 104,
         "w": 12,
         "h": 8
       },
@@ -3579,7 +3829,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 96,
+        "y": 104,
         "w": 12,
         "h": 8
       },

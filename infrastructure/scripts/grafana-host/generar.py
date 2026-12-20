@@ -6,7 +6,7 @@ del equipo elegido en el desplegable).
 
 De «Visión global» conserva la fila «Mapa», que genera grafana-mapa/generar.py; todo lo demás de
 esos dos JSON sale de aquí. En «Red» reescribe la zona de velocidad y en «Contenedores», la tabla;
-en «PC · Gaming», «Esperas del sistema» y las secciones «Partidas» y «Límite de la GPU». Se despliega con el rol grafana
+en «PC · Gaming», «Esperas del sistema», las zonas de los juegos y las secciones «Partidas» y «Límite de la GPU». Se despliega con el rol grafana
 (ansible-playbook playbooks/monitoring.yml --tags grafana).
 """
 import copy
@@ -917,7 +917,40 @@ def partidas():
     t["fieldConfig"]["overrides"] += [por_nombre("start", displayName="Inicio"), por_nombre("game", displayName="Juego"),
                                      por_nombre("settings", displayName="Ajustes", custom__minWidth=260),
                                      por_nombre("build", displayName="Versión")]
-    return [cajas, [t]]
+    return [cajas, [t], [zonas()]]
+
+
+ZONA = 'mangohud_zone{job="workstation_fps"}'
+
+
+def zonas():
+    """Lo que se vio en cada zona: FPS medios de 5 s mientras se estaba en ella."""
+    fps = f'(mangohud_fps{{job="workstation_fps"}} * on (game) group_left (zone) {ZONA})[$__range:5s]'
+    t = tabla("FPS por zona", [
+        ("Tiempo", f"5 * sum by (game, zone) (count_over_time({fps}))", {"unit": "dthms", "decimals": 0}),
+        ("FPS medio", f"avg by (game, zone) (avg_over_time({fps}))",
+         {"decimals": 0, "min": 0, "thresholds": FPS, "custom__cellOptions": LCD, "custom__minWidth": 130}),
+        ("Peor momento", f"min by (game, zone) (min_over_time({fps}))",
+         {"decimals": 0, "thresholds": FPS, "custom__cellOptions": {"type": "color-text"}}),
+    ], 0, 0, 24, 8, ["game", "zone"],
+        "Zonas del periodo elegido, de los juegos que las publican (Path of Exile 2). «Peor momento»: la media de "
+        "5 s más baja, no un fotograma suelto. Las mismas zonas salen como franjas en FPS, frametime y esperas.")
+    t["options"]["sortBy"] = [{"displayName": "Tiempo", "desc": True}]
+    t["fieldConfig"]["defaults"]["noValue"] = "Sin zonas en el periodo"
+    t["fieldConfig"]["overrides"] += [por_nombre("game", displayName="Juego"), por_nombre("zone", displayName="Zona")]
+    return t
+
+
+def anotar_zonas():
+    """Franja por zona en las gráficas de juego. Va después de estilo.py, que da los id de los paneles."""
+    ruta = DIR / "pc-gaming.json"
+    d = json.loads(ruta.read_text())
+    ids = [p["id"] for p in d["panels"] if p["title"] in ("FPS del juego", "Frametime", "Esperas del sistema")]
+    d["annotations"] = {"list": [{
+        "name": "Zonas", "datasource": DS, "enable": True, "iconColor": "purple", "expr": ZONA, "step": "10s",
+        "titleFormat": "{{zone}}", "textFormat": "", "tagKeys": "game", "useValueForTime": False,
+        "filter": {"exclude": False, "ids": ids}}]}
+    escribir("pc-gaming.json", d)
 
 
 def limite_gpu():
@@ -976,6 +1009,7 @@ def main():
     escribir("homelab-contenedores.json", contenedores_dashboard())
     escribir("pc-gaming.json", pc_gaming())
     estilo.aplicar()
+    anotar_zonas()
 
 
 if __name__ == "__main__":
