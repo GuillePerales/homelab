@@ -576,17 +576,1619 @@
       "description": "Cuanto más alto, más tirones. Percentiles sobre ventanas de 30 s."
     },
     {
+      "type": "timeseries",
+      "title": "Esperas del sistema",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * rate(node_pressure_cpu_waiting_seconds_total{job=\"workstation\"}[30s])",
+          "refId": "A",
+          "legendFormat": "CPU"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * rate(node_pressure_memory_waiting_seconds_total{job=\"workstation\"}[30s])",
+          "refId": "B",
+          "legendFormat": "Memoria"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * rate(node_pressure_io_waiting_seconds_total{job=\"workstation\"}[30s])",
+          "refId": "C",
+          "legendFormat": "Disco"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "rate(node_vmstat_pswpin{job=\"workstation\"}[30s]) * 4096",
+          "refId": "D",
+          "legendFormat": "Lectura de swap"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 30,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "min": 0,
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lectura de swap"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Parte del tiempo en que algún programa espera por CPU, memoria o disco. Si un tirón coincide con un pico de aquí, no viene de la GPU. Es de todo el equipo, no solo del juego.",
+      "id": 30
+    },
+    {
+      "type": "row",
+      "title": "Partidas",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 1
+      },
+      "id": 31
+    },
+    {
+      "type": "stat",
+      "title": "Última partida",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 9,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 0,
+          "displayName": "${__field.labels.game} · ${__field.labels.start}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "background",
+        "justifyMode": "center",
+        "text": {
+          "titleSize": 28
+        },
+        "textMode": "name"
+      },
+      "id": 32
+    },
+    {
+      "type": "stat",
+      "title": "Duración",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 24,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_duration_seconds{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 0,
+          "unit": "dthms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44
+        }
+      },
+      "id": 33
+    },
+    {
+      "type": "stat",
+      "title": "FPS medio",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_avg{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "green",
+                "value": 60
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44
+        }
+      },
+      "id": 34
+    },
+    {
+      "type": "stat",
+      "title": "1 % bajo",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 24,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_low_1{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "green",
+                "value": 60
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44
+        }
+      },
+      "id": 35
+    },
+    {
+      "type": "stat",
+      "title": "0,1 % bajo",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 24,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_low_01{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "green",
+                "value": 60
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44
+        }
+      },
+      "id": 36
+    },
+    {
+      "type": "table",
+      "title": "Resumen por partida",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_duration_seconds{job=\"workstation_fps\"}[$__range]))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_avg{job=\"workstation_fps\"}[$__range]))",
+          "refId": "B",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_low_1{job=\"workstation_fps\"}[$__range]))",
+          "refId": "C",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_low_01{job=\"workstation_fps\"}[$__range]))",
+          "refId": "D",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "60 * max by (game, start) (last_over_time(mangohud_session_stutters{job=\"workstation_fps\"}[$__range])) / max by (game, start) (last_over_time(mangohud_session_duration_seconds{job=\"workstation_fps\"}[$__range]))",
+          "refId": "E",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * max by (game, start) (last_over_time(mangohud_session_gpu_busy_ratio{job=\"workstation_fps\"}[$__range]))",
+          "refId": "F",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_gpu_temp_max_celsius{job=\"workstation_fps\"}[$__range]))",
+          "refId": "G",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_cpu_temp_max_celsius{job=\"workstation_fps\"}[$__range]))",
+          "refId": "H",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_vram_max_bytes{job=\"workstation_fps\"}[$__range]))",
+          "refId": "I",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (game, start) (last_over_time(mangohud_session_gpu_power_max_watts{job=\"workstation_fps\"}[$__range]))",
+          "refId": "J",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          },
+          "noValue": "Sin partidas registradas"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duración"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dthms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FPS medio"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 30
+                    },
+                    {
+                      "color": "green",
+                      "value": 60
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "lcd",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1 % bajo"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 30
+                    },
+                    {
+                      "color": "green",
+                      "value": 60
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "lcd",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "0,1 % bajo"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 30
+                    },
+                    {
+                      "color": "green",
+                      "value": 60
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "lcd",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tirones/min"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GPU a tope"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GPU máx."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU máx."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "VRAM máx."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumo máx."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "watt"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Inicio"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "game"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Juego"
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "start": 0,
+              "game": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7,
+              "Value #G": 8,
+              "Value #H": 9,
+              "Value #I": 10,
+              "Value #J": 11
+            },
+            "renameByName": {
+              "Value #A": "Duración",
+              "Value #B": "FPS medio",
+              "Value #C": "1 % bajo",
+              "Value #D": "0,1 % bajo",
+              "Value #E": "Tirones/min",
+              "Value #F": "GPU a tope",
+              "Value #G": "GPU máx.",
+              "Value #H": "CPU máx.",
+              "Value #I": "VRAM máx.",
+              "Value #J": "Consumo máx."
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Inicio",
+            "desc": true
+          }
+        ]
+      },
+      "description": "Las últimas 20 partidas de 30 días, calculadas con los CSV de MangoHud al cerrarse el registro. Los registros del mismo juego con menos de un minuto entre ellos cuentan como una partida; las de menos de un minuto no salen. MangoHud toma una muestra cada 100 ms: los bajos son aproximados, sobre todo el 0,1 % en partidas cortas, y puede haber más tirones de los que se ven. Tirón: una muestra que tarda más del doble que las de alrededor. GPU a tope: tiempo con la GPU al 95 % o más; si es bajo, frena otra cosa (CPU, límite de FPS o sincronización vertical).",
+      "id": 37
+    },
+    {
+      "type": "row",
+      "title": "Límite de la GPU",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 1
+      },
+      "id": 38
+    },
+    {
+      "type": "gauge",
+      "title": "Consumo sobre el límite",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * nvidia_smi_power_draw_watts{job=\"workstation_gpu\"} / nvidia_smi_enforced_power_limit_watts{job=\"workstation_gpu\"}",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "noValue": "–",
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "justifyMode": "center",
+        "showThresholdMarkers": true
+      },
+      "id": 39
+    },
+    {
+      "type": "bargauge",
+      "title": "Tiempo limitada, por motivo",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 37,
+        "w": 8,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * avg_over_time(nvidia_smi_clocks_event_reasons_sw_power_cap{job=\"workstation_gpu\"}[$__range])",
+          "refId": "A",
+          "legendFormat": "Límite de potencia",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * avg_over_time(nvidia_smi_clocks_event_reasons_sw_thermal_slowdown{job=\"workstation_gpu\"}[$__range])",
+          "refId": "B",
+          "legendFormat": "Temperatura (driver)",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * avg_over_time(nvidia_smi_clocks_event_reasons_hw_thermal_slowdown{job=\"workstation_gpu\"}[$__range])",
+          "refId": "C",
+          "legendFormat": "Temperatura (hardware)",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * avg_over_time(nvidia_smi_clocks_event_reasons_hw_slowdown{job=\"workstation_gpu\"}[$__range])",
+          "refId": "D",
+          "legendFormat": "Frenado por hardware",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * avg_over_time(nvidia_smi_clocks_event_reasons_hw_power_brake_slowdown{job=\"workstation_gpu\"}[$__range])",
+          "refId": "E",
+          "legendFormat": "Freno de la alimentación",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 5
+              },
+              {
+                "color": "red",
+                "value": 20
+              }
+            ]
+          },
+          "max": 100,
+          "unit": "percent",
+          "decimals": 2,
+          "noValue": "–"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "lcd",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "namePlacement": "left",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 16
+        }
+      },
+      "description": "Parte del periodo elegido en que el driver ha bajado los relojes por cada motivo. El tope de voltaje, que es lo normal, no cuenta.",
+      "id": 40
+    },
+    {
+      "type": "timeseries",
+      "title": "Consumo, límite y motivos",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 37,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "nvidia_smi_power_draw_watts{job=\"workstation_gpu\"}",
+          "refId": "A",
+          "legendFormat": "Consumo"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "nvidia_smi_enforced_power_limit_watts{job=\"workstation_gpu\"}",
+          "refId": "B",
+          "legendFormat": "Límite"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max_over_time(nvidia_smi_clocks_event_reasons_sw_power_cap{job=\"workstation_gpu\"}[$__interval])",
+          "refId": "C",
+          "legendFormat": "Límite de potencia"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max_over_time(nvidia_smi_clocks_event_reasons_sw_thermal_slowdown{job=\"workstation_gpu\"}[$__interval])",
+          "refId": "D",
+          "legendFormat": "Temperatura (driver)"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max_over_time(nvidia_smi_clocks_event_reasons_hw_thermal_slowdown{job=\"workstation_gpu\"}[$__interval])",
+          "refId": "E",
+          "legendFormat": "Temperatura (hardware)"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max_over_time(nvidia_smi_clocks_event_reasons_hw_slowdown{job=\"workstation_gpu\"}[$__interval])",
+          "refId": "F",
+          "legendFormat": "Frenado por hardware"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max_over_time(nvidia_smi_clocks_event_reasons_hw_power_brake_slowdown{job=\"workstation_gpu\"}[$__interval])",
+          "refId": "G",
+          "legendFormat": "Freno de la alimentación"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 30,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "min": 0,
+          "unit": "watt"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumo"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Límite"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Límite de potencia"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No"
+                      },
+                      "1": {
+                        "text": "Sí"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 35
+              },
+              {
+                "id": "custom.lineInterpolation",
+                "value": "stepAfter"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Temperatura (driver)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No"
+                      },
+                      "1": {
+                        "text": "Sí"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 35
+              },
+              {
+                "id": "custom.lineInterpolation",
+                "value": "stepAfter"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Temperatura (hardware)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-red"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No"
+                      },
+                      "1": {
+                        "text": "Sí"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 35
+              },
+              {
+                "id": "custom.lineInterpolation",
+                "value": "stepAfter"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Frenado por hardware"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No"
+                      },
+                      "1": {
+                        "text": "Sí"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 35
+              },
+              {
+                "id": "custom.lineInterpolation",
+                "value": "stepAfter"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Freno de la alimentación"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No"
+                      },
+                      "1": {
+                        "text": "Sí"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 35
+              },
+              {
+                "id": "custom.lineInterpolation",
+                "value": "stepAfter"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Una franja de color marca cuándo se limita la GPU y por qué. «Max» en Sí: ha pasado alguna vez en el periodo.",
+      "interval": "10s",
+      "id": 41
+    },
+    {
+      "type": "stat",
+      "title": "Límite de potencia",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "nvidia_smi_enforced_power_limit_watts{job=\"workstation_gpu\"}",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "–",
+          "decimals": 0,
+          "unit": "watt"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 44
+        }
+      },
+      "id": 42
+    },
+    {
       "type": "row",
       "title": "GPU y CPU",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 15,
+        "y": 47,
         "w": 24,
         "h": 1
       },
-      "id": 30
+      "id": 43
     },
     {
       "id": 7,
@@ -598,7 +2200,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 48,
         "w": 8,
         "h": 8
       },
@@ -674,7 +2276,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 16,
+        "y": 48,
         "w": 8,
         "h": 8
       },
@@ -741,7 +2343,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 16,
+        "y": 48,
         "w": 8,
         "h": 8
       },
@@ -816,7 +2418,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 56,
         "w": 8,
         "h": 8
       },
@@ -884,7 +2486,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 24,
+        "y": 56,
         "w": 8,
         "h": 8
       },
@@ -958,7 +2560,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 24,
+        "y": 56,
         "w": 8,
         "h": 8
       },
@@ -1030,11 +2632,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 64,
         "w": 24,
         "h": 1
       },
-      "id": 31
+      "id": 44
     },
     {
       "id": 13,
@@ -1046,7 +2648,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 65,
         "w": 12,
         "h": 8
       },
@@ -1112,7 +2714,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 33,
+        "y": 65,
         "w": 12,
         "h": 8
       },
@@ -1177,7 +2779,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 41,
+        "y": 73,
         "w": 12,
         "h": 9
       },
@@ -1233,7 +2835,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 41,
+        "y": 73,
         "w": 12,
         "h": 9
       },
@@ -1288,7 +2890,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 50,
+        "y": 82,
         "w": 16,
         "h": 9
       },
@@ -1430,7 +3032,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 50,
+        "y": 82,
         "w": 8,
         "h": 9
       },
@@ -1478,11 +3080,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 59,
+        "y": 91,
         "w": 24,
         "h": 1
       },
-      "id": 32
+      "id": 45
     },
     {
       "id": 19,
@@ -1494,7 +3096,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 60,
+        "y": 92,
         "w": 4,
         "h": 4
       },
@@ -1561,7 +3163,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 60,
+        "y": 92,
         "w": 4,
         "h": 4
       },
@@ -1630,7 +3232,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 60,
+        "y": 92,
         "w": 4,
         "h": 4
       },
@@ -1697,7 +3299,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 60,
+        "y": 92,
         "w": 4,
         "h": 4
       },
@@ -1757,7 +3359,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 60,
+        "y": 92,
         "w": 4,
         "h": 4
       },
@@ -1820,7 +3422,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 60,
+        "y": 92,
         "w": 4,
         "h": 4
       },
@@ -1880,7 +3482,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 64,
+        "y": 96,
         "w": 12,
         "h": 8
       },
@@ -1947,7 +3549,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 64,
+        "y": 96,
         "w": 12,
         "h": 8
       },
@@ -1994,5 +3596,6 @@
       },
       "description": "Lectura de SMART cada minuto. Más fina y menos frecuente que el sensor de la gráfica «Temperaturas»; sirve para la tendencia de días en «Homelab · Discos», donde este equipo también aparece."
     }
-  ]
+  ],
+  "graphTooltip": 1
 }
