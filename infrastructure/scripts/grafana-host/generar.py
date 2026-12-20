@@ -875,7 +875,8 @@ def esperas():
 
 def partidas():
     def de(metrica):
-        return f'max by (game, start) (last_over_time(mangohud_session_{metrica}{{job="workstation_fps"}}[$__range]))'
+        return (f'max by (game, start, settings, build) '
+                f'(last_over_time(mangohud_session_{metrica}{{job="workstation_fps"}}[$__range]))')
 
     inicio = de("start_timestamp_seconds")
 
@@ -903,16 +904,19 @@ def partidas():
         ("CPU máx.", de("cpu_temp_max_celsius"), {"unit": "celsius", "decimals": 0}),
         ("VRAM máx.", de("vram_max_bytes"), {"unit": "bytes", "decimals": 1}),
         ("Consumo máx.", de("gpu_power_max_watts"), {"unit": "watt", "decimals": 0}),
-    ], 0, 0, 24, 8, ["start", "game"],
+    ], 0, 0, 24, 8, ["start", "game", "settings", "build"],
         "Las últimas 20 partidas de 30 días, calculadas con los CSV de MangoHud al cerrarse el registro. Los "
         "registros del mismo juego con menos de un minuto entre ellos cuentan como una partida; las de menos de "
         "un minuto no salen. MangoHud toma una muestra cada 100 ms: los bajos son aproximados, sobre todo el "
         "0,1 % en partidas cortas, y puede haber más tirones de los que se ven. Tirón: una muestra que tarda más del "
         "doble que las de alrededor. GPU a tope: tiempo con la GPU al 95 % o más; si es bajo, frena otra cosa (CPU, "
-        "límite de FPS o sincronización vertical).")
+        "límite de FPS o sincronización vertical). Ajustes y versión: los del juego al cerrarse el registro; en "
+        "Kingdom Come los números del escalado son los del fichero del juego.")
     t["options"]["sortBy"] = [{"displayName": "Inicio", "desc": True}]
     t["fieldConfig"]["defaults"]["noValue"] = "Sin partidas registradas"
-    t["fieldConfig"]["overrides"] += [por_nombre("start", displayName="Inicio"), por_nombre("game", displayName="Juego")]
+    t["fieldConfig"]["overrides"] += [por_nombre("start", displayName="Inicio"), por_nombre("game", displayName="Juego"),
+                                     por_nombre("settings", displayName="Ajustes", custom__minWidth=260),
+                                     por_nombre("build", displayName="Versión")]
     return [cajas, [t]]
 
 

@@ -10,3 +10,9 @@ mangohud_exporter_ignore:
   - vkcube
   - pascube  # vista previa de GOverlay
 mangohud_exporter_bin: /usr/local/bin/mangohud_exporter
+# Versión (Steam) y ajustes gráficos de cada partida. Clave: nombre del CSV sin la fecha.
+# settings: lector del exporter (kcd2, poe2); sin él, solo la versión.
+mangohud_exporter_steam_dir: "/home/{{ mangohud_exporter_user }}/.local/share/Steam"
+mangohud_exporter_games:
+  KingdomCome: {appid: 1771300, settings: kcd2}
+  PathOfExileSteam: {appid: 2694490, settings: poe2}

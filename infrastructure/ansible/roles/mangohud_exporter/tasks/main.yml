@@ -8,6 +8,23 @@
     mode: "0755"
   notify: Restart mangohud_exporter
 
+- name: Create config directory
+  ansible.builtin.file:
+    path: /etc/mangohud_exporter
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the game list
+  ansible.builtin.copy:
+    content: "{{ mangohud_exporter_games | to_nice_json }}\n"
+    dest: /etc/mangohud_exporter/games.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart mangohud_exporter
+
 - name: Install systemd unit
   ansible.builtin.template:
     src: mangohud_exporter.service.j2
