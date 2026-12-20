@@ -3,14 +3,17 @@
 
 Sigue los CSV que están creciendo en la carpeta de logs (uno por proceso), también en
 subcarpetas porque GOverlay los mueve a una por juego, y publica FPS e
-histograma de frametime por juego. De los ya cerrados calcula el resumen de cada partida.
+histograma de frametime por juego. De los ya cerrados calcula el resumen de cada partida, con la
+versión de Steam y los ajustes gráficos que tenía el juego al cerrarse el registro.
 Solo biblioteca estándar.
 """
 
 import argparse
 import array
+import configparser
 import datetime
 import glob
+import json
 import os
 import re
 import threading
@@ -33,6 +36,7 @@ SESSION_MAX = 20  # las últimas que se publican
 MAX_FRAMETIME_MS = 10000
 GPU_BUSY = 95  # % de uso desde el que la GPU es la que frena
 PEAKS = ("gpu_temp", "cpu_temp", "gpu_power", "gpu_vram_used")  # columnas con máximo por partida
+SNAPSHOT_AGE = 600  # segundos: un registro cerrado hace más ya no se sabe con qué ajustes se jugó
 SESSION_HELP = {
     "start_timestamp_seconds": "Inicio de la partida.",
     "duration_seconds": "Tiempo registrado de la partida.",
@@ -97,8 +101,111 @@ class Log:
                 continue
 
 
+def labels(**values):
+    return ",".join('%s="%s"' % (k, v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " "))
+                    for k, v in values.items())
+
+
 def game_label(game):
-    return 'game="%s"' % game.replace("\\", "\\\\").replace('"', '\\"')
+    return labels(game=game)
+
+
+# ── Versión y ajustes de cada juego (Steam y Proton) ─────────────────────────────
+def steam_libraries(steam):
+    try:
+        with open(os.path.join(steam, "steamapps", "libraryfolders.vdf")) as f:
+            return re.findall(r'"path"\s+"([^"]+)"', f.read()) or [steam]
+    except OSError:
+        return [steam]
+
+
+def steam_app(steam, appid):
+    """Build de Steam y prefijo de Proton del juego, o vacíos si no está instalado."""
+    for library in steam_libraries(steam):
+        try:
+            with open(os.path.join(library, "steamapps", "appmanifest_%s.acf" % appid)) as f:
+                build = re.search(r'"buildid"\s+"(\d+)"', f.read())
+        except OSError:
+            continue
+        return (build.group(1) if build else ""), os.path.join(library, "steamapps", "compatdata", str(appid), "pfx")
+    return "", ""
+
+
+def settings_kcd2(prefix):
+    """Kingdom Come: Deliverance II. El significado de los números del escalado no está confirmado."""
+    path = os.path.join(prefix, "drive_c/users/steamuser/Saved Games/kingdomcome2/profiles/default/attributes.xml")
+    with open(path, errors="replace") as f:
+        values = dict(re.findall(r'name="([^"]+)" value="([^"]*)"', f.read()))
+    specs = {v for k, v in values.items() if k.startswith("sys_spec_")}
+    detail = specs.pop() if len(specs) == 1 else "mixto"
+    return "Detalle %s · escalado %s/%s · VSync %s" % (
+        detail, values.get("upscalingTechnology", "?"), values.get("upscalingMode", "?"),
+        "sí" if values.get("vsync") == "1" else "no")
+
+
+def settings_poe2(prefix):
+    """Path of Exile 2: solo la sección [DISPLAY] del fichero de configuración."""
+    path = os.path.join(prefix, "drive_c/users/steamuser/Documents/My Games/Path of Exile 2/"
+                                "poe2_production_Config.ini")
+    config = configparser.ConfigParser(strict=False, interpolation=None)
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
+        config.read_file(f)
+    d = config["DISPLAY"]
+    parts = ["%sx%s" % (d.get("resolution_width", "?"), d.get("resolution_height", "?"))]
+    upscale = d.get("upscale", "")
+    parts.append("%s %s" % (upscale, d.get("upscale_quality", "")) if upscale not in ("", "None", "Off")
+                 else "sin escalado")
+    parts.append("VSync %s" % d.get("vsync_mode", "?"))
+    if d.get("use_dynamic_resolution") == "true":
+        parts.append("resolución dinámica a %s FPS" % d.get("dynamic_resolution_fps", "?"))
+    if d.get("framerate_limit_enabled") == "true":
+        parts.append("límite %s FPS" % d.get("framerate_limit", "?"))
+    return " · ".join(parts)
+
+
+READERS = {"kcd2": settings_kcd2, "poe2": settings_poe2}
+
+
+def snapshot(steam, game):
+    """{"build", "settings"} del juego ahora mismo; vacíos si no se pueden leer."""
+    if not game:
+        return {"build": "", "settings": ""}
+    build, prefix = steam_app(steam, game["appid"])
+    try:
+        settings = READERS[game["settings"]](prefix) if prefix and game.get("settings") else ""
+    except (OSError, KeyError, ValueError, configparser.Error):
+        settings = ""
+    return {"build": build, "settings": settings}
+
+
+class Snapshots:
+    """Versión y ajustes de cada registro, tomados al cerrarse y guardados para no perderlos al
+    reiniciar el exporter: leídos después podrían ser los de otra partida."""
+
+    def __init__(self, path, steam, games):
+        self.path, self.steam, self.games = path, steam, games
+        self.saved = {}
+        if path:
+            try:
+                with open(path) as f:
+                    self.saved = json.load(f)
+            except (OSError, ValueError):
+                self.saved = {}
+
+    def get(self, name, game, mtime, now):
+        if name not in self.saved and now - mtime < SNAPSHOT_AGE:
+            self.saved[name] = {**snapshot(self.steam, self.games.get(game)), "mtime": mtime}
+            self.save(now)
+        return self.saved.get(name, {"build": "", "settings": ""})
+
+    def save(self, now):
+        self.saved = {k: v for k, v in self.saved.items() if now - v["mtime"] <= SESSION_DAYS * 86400}
+        if not self.path:
+            return
+        tmp = self.path + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(self.saved, f, ensure_ascii=False)
+        os.replace(tmp, self.path)
 
 
 class Closed:
@@ -159,6 +266,8 @@ class Session:
     def add(self, log):
         self.end = log.start + log.duration
         self.logs.append(log)
+        self.build = log.info.get("build", "")
+        self.settings = log.info.get("settings", "")
 
     @property
     def duration(self):
@@ -190,7 +299,8 @@ def log_start(path):
 
 
 def build_sessions(closed):
-    """closed: pares (juego, Closed). Devuelve (juego, inicio, métricas) de cada partida."""
+    """closed: pares (juego, Closed). Devuelve (etiquetas, métricas) de cada partida, con la versión y
+    los ajustes del último registro."""
     sessions, last = [], {}
     for game, log in sorted(closed, key=lambda c: c[1].start):
         if not log.frametimes:
@@ -201,16 +311,18 @@ def build_sessions(closed):
             sessions.append(session)
         session.add(log)
     sessions = [s for s in sessions if s.duration >= SESSION_MIN][-SESSION_MAX:]
-    return [(s.game, s.start, s.metrics()) for s in sessions]
+    return [(labels(game=s.game, start=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(s.start)),
+                    settings=s.settings, build=s.build), s.metrics()) for s in sessions]
 
 
 class Collector:
-    def __init__(self, directory, ignore):
+    def __init__(self, directory, ignore, snapshots=None):
         self.directory = directory
         self.ignore = {name.lower() for name in ignore}
         self.logs = {}
         self.games = {}
         self.closed = {}
+        self.snapshots = snapshots or Snapshots(None, "", {})
         self.sessions = []
         self.lock = threading.Lock()
 
@@ -257,6 +369,7 @@ class Collector:
                 _, log = self.closed.get(name, (None, None))
                 if log is None or log.mtime != mtime:
                     log, changed = Closed(path, mtime), True
+                    log.info = self.snapshots.get(name, game, mtime, now)
                 found[name] = (game, log)
             except (OSError, ValueError):
                 continue
@@ -286,10 +399,8 @@ class Collector:
         for name, text in SESSION_HELP.items():
             out.append("# HELP mangohud_session_%s %s" % (name, text))
             out.append("# TYPE mangohud_session_%s gauge" % name)
-            for game, start, metrics in sessions:
-                start = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(start))
-                out.append('mangohud_session_%s{%s,start="%s"} %.4f'
-                           % (name, game_label(game), start, metrics[name]))
+            for label, metrics in sessions:
+                out.append("mangohud_session_%s{%s} %.4f" % (name, label, metrics[name]))
         return "\n".join(out) + "\n"
 
 
@@ -298,8 +409,16 @@ def main():
     parser.add_argument("--log-dir", required=True)
     parser.add_argument("--listen", default="127.0.0.1:9445")
     parser.add_argument("--ignore", default="", help="procesos que no son juegos, separados por comas")
+    parser.add_argument("--steam-dir", default=os.path.expanduser("~/.local/share/Steam"))
+    parser.add_argument("--games", help="JSON: nombre del CSV → appid de Steam y lector de ajustes")
+    parser.add_argument("--state-file", help="dónde guardar la versión y los ajustes de cada registro")
     args = parser.parse_args()
-    collector = Collector(args.log_dir, filter(None, args.ignore.split(",")))
+    games = {}
+    if args.games:
+        with open(args.games) as f:
+            games = json.load(f)
+    collector = Collector(args.log_dir, filter(None, args.ignore.split(",")),
+                          Snapshots(args.state_file, args.steam_dir, games))
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):

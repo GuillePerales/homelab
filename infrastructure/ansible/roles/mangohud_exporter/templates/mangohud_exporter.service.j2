@@ -9,13 +9,18 @@ User={{ mangohud_exporter_user }}
 ExecStart={{ mangohud_exporter_bin }} \
   --log-dir={{ mangohud_exporter_log_dir }} \
   --listen={{ mangohud_exporter_listen }} \
-  --ignore={{ mangohud_exporter_ignore | join(',') }}
+  --ignore={{ mangohud_exporter_ignore | join(',') }} \
+  --steam-dir={{ mangohud_exporter_steam_dir }} \
+  --games=/etc/mangohud_exporter/games.json \
+  --state-file=/var/lib/mangohud_exporter/state.json
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=read-only
 PrivateTmp=true
+# Versión y ajustes de cada registro: se toman al cerrarse y no se pueden reconstruir
+StateDirectory=mangohud_exporter
 
 [Install]
 WantedBy=multi-user.target

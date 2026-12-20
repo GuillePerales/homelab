@@ -716,7 +716,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -775,7 +775,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_duration_seconds{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_duration_seconds{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -833,7 +833,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_avg{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_fps_avg{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -898,7 +898,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_low_1{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_fps_low_1{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -963,7 +963,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_low_01{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_fps_low_01{job=\"workstation_fps\"}[$__range])) and on (game, start) (max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])) == scalar(max(max by (game, start, settings, build) (last_over_time(mangohud_session_start_timestamp_seconds{job=\"workstation_fps\"}[$__range])))))",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -1028,7 +1028,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_duration_seconds{job=\"workstation_fps\"}[$__range]))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_duration_seconds{job=\"workstation_fps\"}[$__range]))",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -1040,7 +1040,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_avg{job=\"workstation_fps\"}[$__range]))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_fps_avg{job=\"workstation_fps\"}[$__range]))",
           "refId": "B",
           "legendFormat": "__auto",
           "instant": true,
@@ -1052,7 +1052,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_low_1{job=\"workstation_fps\"}[$__range]))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_fps_low_1{job=\"workstation_fps\"}[$__range]))",
           "refId": "C",
           "legendFormat": "__auto",
           "instant": true,
@@ -1064,7 +1064,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_fps_low_01{job=\"workstation_fps\"}[$__range]))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_fps_low_01{job=\"workstation_fps\"}[$__range]))",
           "refId": "D",
           "legendFormat": "__auto",
           "instant": true,
@@ -1076,7 +1076,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "60 * max by (game, start) (last_over_time(mangohud_session_stutters{job=\"workstation_fps\"}[$__range])) / max by (game, start) (last_over_time(mangohud_session_duration_seconds{job=\"workstation_fps\"}[$__range]))",
+          "expr": "60 * max by (game, start, settings, build) (last_over_time(mangohud_session_stutters{job=\"workstation_fps\"}[$__range])) / max by (game, start, settings, build) (last_over_time(mangohud_session_duration_seconds{job=\"workstation_fps\"}[$__range]))",
           "refId": "E",
           "legendFormat": "__auto",
           "instant": true,
@@ -1088,7 +1088,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * max by (game, start) (last_over_time(mangohud_session_gpu_busy_ratio{job=\"workstation_fps\"}[$__range]))",
+          "expr": "100 * max by (game, start, settings, build) (last_over_time(mangohud_session_gpu_busy_ratio{job=\"workstation_fps\"}[$__range]))",
           "refId": "F",
           "legendFormat": "__auto",
           "instant": true,
@@ -1100,7 +1100,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_gpu_temp_max_celsius{job=\"workstation_fps\"}[$__range]))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_gpu_temp_max_celsius{job=\"workstation_fps\"}[$__range]))",
           "refId": "G",
           "legendFormat": "__auto",
           "instant": true,
@@ -1112,7 +1112,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_cpu_temp_max_celsius{job=\"workstation_fps\"}[$__range]))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_cpu_temp_max_celsius{job=\"workstation_fps\"}[$__range]))",
           "refId": "H",
           "legendFormat": "__auto",
           "instant": true,
@@ -1124,7 +1124,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_vram_max_bytes{job=\"workstation_fps\"}[$__range]))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_vram_max_bytes{job=\"workstation_fps\"}[$__range]))",
           "refId": "I",
           "legendFormat": "__auto",
           "instant": true,
@@ -1136,7 +1136,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (game, start) (last_over_time(mangohud_session_gpu_power_max_watts{job=\"workstation_fps\"}[$__range]))",
+          "expr": "max by (game, start, settings, build) (last_over_time(mangohud_session_gpu_power_max_watts{job=\"workstation_fps\"}[$__range]))",
           "refId": "J",
           "legendFormat": "__auto",
           "instant": true,
@@ -1427,6 +1427,34 @@
                 "value": "Juego"
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "settings"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ajustes"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 260
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "build"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Versión"
+              }
+            ]
           }
         ]
       },
@@ -1444,16 +1472,18 @@
             "indexByName": {
               "start": 0,
               "game": 1,
-              "Value #A": 2,
-              "Value #B": 3,
-              "Value #C": 4,
-              "Value #D": 5,
-              "Value #E": 6,
-              "Value #F": 7,
-              "Value #G": 8,
-              "Value #H": 9,
-              "Value #I": 10,
-              "Value #J": 11
+              "settings": 2,
+              "build": 3,
+              "Value #A": 4,
+              "Value #B": 5,
+              "Value #C": 6,
+              "Value #D": 7,
+              "Value #E": 8,
+              "Value #F": 9,
+              "Value #G": 10,
+              "Value #H": 11,
+              "Value #I": 12,
+              "Value #J": 13
             },
             "renameByName": {
               "Value #A": "Duración",
@@ -1480,7 +1510,7 @@
           }
         ]
       },
-      "description": "Las últimas 20 partidas de 30 días, calculadas con los CSV de MangoHud al cerrarse el registro. Los registros del mismo juego con menos de un minuto entre ellos cuentan como una partida; las de menos de un minuto no salen. MangoHud toma una muestra cada 100 ms: los bajos son aproximados, sobre todo el 0,1 % en partidas cortas, y puede haber más tirones de los que se ven. Tirón: una muestra que tarda más del doble que las de alrededor. GPU a tope: tiempo con la GPU al 95 % o más; si es bajo, frena otra cosa (CPU, límite de FPS o sincronización vertical).",
+      "description": "Las últimas 20 partidas de 30 días, calculadas con los CSV de MangoHud al cerrarse el registro. Los registros del mismo juego con menos de un minuto entre ellos cuentan como una partida; las de menos de un minuto no salen. MangoHud toma una muestra cada 100 ms: los bajos son aproximados, sobre todo el 0,1 % en partidas cortas, y puede haber más tirones de los que se ven. Tirón: una muestra que tarda más del doble que las de alrededor. GPU a tope: tiempo con la GPU al 95 % o más; si es bajo, frena otra cosa (CPU, límite de FPS o sincronización vertical). Ajustes y versión: los del juego al cerrarse el registro; en Kingdom Come los números del escalado son los del fichero del juego.",
       "id": 37
     },
     {
