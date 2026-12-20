@@ -37,6 +37,9 @@ def _stat(p, pasos_, **opciones):
     p["options"] = {"reduceOptions": antes.get("reduceOptions") or {"calcs": ["lastNotNull"]},
                     **({"textMode": antes["textMode"]} if "textMode" in antes else {}),
                     "justifyMode": "center", **opciones}
+    # Un tamaño de texto puesto a mano en el JSON (las cifras de los dos PBS, #224) se respeta
+    if "text" in antes:
+        p["options"]["text"] = antes["text"]
 
 
 def _rango(p, si):

@@ -11,8 +11,33 @@
 #   ansible-playbook playbooks/monitoring.yml --tags node_exporter --limit docker-aux
 ---
 - name: Install exporters on every node
-  hosts: proxmox:docker_hosts:k3s_nodes
+  hosts: proxmox:docker_hosts
   become: true
+  roles:
+    - role: node_exporter
+      tags: [node_exporter]
+
+# k3s-01 vive en pve-lab, el nodo a demanda: casi siempre está apagado. Si no responde, se salta
+# en vez de dar por fallido todo el playbook.
+- name: Install node_exporter on the K3s nodes when they are on
+  hosts: k3s_nodes
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Check whether the node is on
+      ansible.builtin.ping:
+      ignore_unreachable: true
+      register: k3s_node_ping
+      tags: [always]
+
+    - name: Skip the node when it is off
+      ansible.builtin.meta: end_host
+      when: k3s_node_ping.unreachable | default(false)
+      tags: [always]
+
+    - name: Gather facts
+      ansible.builtin.setup:
+      tags: [always]
   roles:
     - role: node_exporter
       tags: [node_exporter]
