@@ -42,7 +42,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (juego) (playlog_en_curso)",
+          "expr": "max by (juego) (playlog_en_curso) or on() label_replace(vector(0), \"juego\", \"Nada\", \"\", \"\")",
           "refId": "A",
           "legendFormat": "{{juego}}",
           "instant": true,
@@ -113,7 +113,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "h",
+          "unit": "suffix: h",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -329,7 +329,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "h",
+          "unit": "suffix: h",
           "decimals": 1,
           "min": 0,
           "color": {
@@ -462,7 +462,7 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "h"
+                "value": "suffix: h"
               },
               {
                 "id": "decimals",
