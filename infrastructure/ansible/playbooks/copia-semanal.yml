@@ -90,8 +90,10 @@
           content: |
             [Unit]
             Description=Weekly copy of the backups from pve-main
-            Wants=network-online.target
-            After=network-online.target proxmox-backup.service
+            # Waits for the disk: after a boot, fsck can delay the mount past the catch-up run.
+            # Wants, not Requires: if the mount fails the script still runs and reports it.
+            Wants=network-online.target mnt-backup.mount
+            After=network-online.target proxmox-backup.service mnt-backup.mount
 
             [Service]
             Type=oneshot
