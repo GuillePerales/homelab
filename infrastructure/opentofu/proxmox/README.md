@@ -44,4 +44,21 @@ tofu init
 ./tofu.sh apply apply   # token de escritura
 ```
 
+## Flujo de un cambio
+
+El estado vive en el repo, así que el `apply` se hace en la rama **antes** del merge y el estado nuevo viaja en la misma PR:
+
+1. Rama, cambio en los `.tf`, push y PR. Woodpecker pasa `fmt`, `validate` y un `plan` de comprobación con el token de solo lectura.
+2. `git rebase origin/main` y push, para planificar sobre el estado más reciente.
+3. `./tofu.sh pr`: plan con el token de escritura (el mismo del apply) y comentario en la PR con el resumen. Se niega si la rama no incluye `origin/main`, si no está subida o si hay cambios sin commitear. En la PR solo van las direcciones de los recursos y la acción; el plan completo se queda en la terminal porque el repo es público.
+4. Revisar el impacto en el comentario, no solo el diff del código.
+5. `./tofu.sh apply apply`: vuelve a planificar y pide confirmación. Si el plan no coincide con el del comentario, se contesta `no` y se vuelve al paso 2.
+6. Commit del estado en la rama, push y merge en cuanto se pueda.
+
+El plan del CI puede diferir en algún atributo del de `./tofu.sh pr`: el token de solo lectura no ve todo lo que ve el de escritura. El que manda es el del paso 3.
+
+**Si `main` avanza después del apply** (otro cambio con estado): el estado cifrado no se puede fusionar. Se toma el de `main` (`git checkout origin/main -- terraform.tfstate`), se repite el `apply` (es idempotente: lo ya aplicado no cambia) y se commitea el estado resultante.
+
+**Si la PR se cierra sin merge después del apply**, la infraestructura real tiene cambios que `main` no describe. Se deshace con otra rama desde `main`: `./tofu.sh apply apply` sobre el código de `main` devuelve los recursos a lo declarado, y su estado va en esa PR.
+
 `tofu.sh` descifra el token y la frase del estado con SOPS al vuelo y lo pasa como `TF_VAR_*`; el endpoint llega por entorno para no publicar direcciones internas.
