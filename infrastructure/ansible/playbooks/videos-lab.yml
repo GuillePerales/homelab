@@ -23,9 +23,11 @@
       - { id: mp0, dir: familiares, ro: true }
       - { id: mp1, dir: mejorados, ro: false }
       - { id: mp2, dir: pruebas, ro: false }
-    script: "{{ playbook_dir }}/../../scripts/videos-lab/restaurar.sh"
+    scripts_dir: "{{ playbook_dir }}/../../scripts/videos-lab"
+    scripts: [restaurar.sh, restaurar-a.sh, cola-a.sh]
     marca: >-
-      realesrgan={{ realesrgan_sha256[:12] }} script={{ lookup('ansible.builtin.file', script) | hash('sha256') | truncate(12, true, '') }}
+      realesrgan={{ realesrgan_sha256[:12] }} scripts={{ lookup('ansible.builtin.file', *(scripts | map('regex_replace', '^', scripts_dir ~ '/')))
+      | hash('sha256') | truncate(12, true, '') }}
 
   tasks:
     - name: Mount points on the node
@@ -120,14 +122,16 @@
             chmod 755 /opt/realesrgan/realesrgan-ncnn-vulkan; rm -rf $t"
           changed_when: true
 
-        - name: Restoration script on the node
+        - name: Restoration scripts on the node
           ansible.builtin.copy:
-            src: "{{ script }}"
-            dest: /root/restaurar.sh
+            src: "{{ scripts_dir }}/{{ item }}"
+            dest: "/root/{{ item }}"
             mode: "0755"
+          loop: "{{ scripts }}"
 
-        - name: Restoration script in the container
-          ansible.builtin.command: "pct push {{ videos_ct_id }} /root/restaurar.sh /usr/local/bin/restaurar.sh --perms 0755"
+        - name: Restoration scripts in the container
+          ansible.builtin.command: "pct push {{ videos_ct_id }} /root/{{ item }} /usr/local/bin/{{ item }} --perms 0755"
+          loop: "{{ scripts }}"
           changed_when: true
 
         - name: The GPU is visible to Vulkan
