@@ -6,8 +6,12 @@
 # por eso el evento es push (el plan corre al sincronizar cada rama). El espejo no
 # informa de los ficheros cambiados, así que el filtro de rutas puede no aplicarse y el
 # pipeline correr en todas las ramas: es inocuo, el token del CI solo lee.
-# Secretos: proxmox_token_id y proxmox_token_secret (token plan, PVEAuditor) y
+# Secretos: proxmox_endpoint (https://<nodo>:8006, fuera del repo público),
+# proxmox_token_id y proxmox_token_secret (token plan, PVEAuditor) y
 # tofu_state_passphrase (descifra el estado del repo, encryption.tf).
+# Este plan es una comprobación: el que se revisa en la PR antes del apply lo publica
+# ./tofu.sh pr desde el equipo de administración, con el token de escritura
+# (README de infrastructure/opentofu/proxmox, «Flujo de un cambio»).
 when:
   event: push
   path: infrastructure/opentofu/**
@@ -33,7 +37,8 @@ steps:
   - name: tofu-plan
     image: ghcr.io/opentofu/opentofu:1.13.2
     environment:
-      PROXMOX_VE_ENDPOINT: https://10.0.5.12:8006
+      PROXMOX_VE_ENDPOINT:
+        from_secret: proxmox_endpoint
       PROXMOX_VE_INSECURE: "true"
       # OpenTofu solo lee variables del entorno con el prefijo TF_VAR_ (variables del README)
       TF_VAR_proxmox_api_token_id:
