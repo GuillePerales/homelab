@@ -26,8 +26,10 @@
     scripts_dir: "{{ playbook_dir }}/../../scripts/videos-lab"
     scripts: [restaurar.sh, restaurar-a.sh, cola-a.sh]
     marca: >-
-      realesrgan={{ realesrgan_sha256[:12] }} scripts={{ lookup('ansible.builtin.file', *(scripts | map('regex_replace', '^', scripts_dir ~ '/')))
-      | hash('sha256') | truncate(12, true, '') }}
+      realesrgan={{ realesrgan_sha256[:12] }}
+      scripts={{ (lookup('ansible.builtin.file', scripts_dir ~ '/restaurar.sh')
+      ~ lookup('ansible.builtin.file', scripts_dir ~ '/restaurar-a.sh')
+      ~ lookup('ansible.builtin.file', scripts_dir ~ '/cola-a.sh')) | hash('sha256') | truncate(12, true, '') }}
 
   tasks:
     - name: Mount points on the node
