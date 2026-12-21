@@ -24,6 +24,8 @@ DIR_SYS="${DIR_SYS:-/sys}"
 ESTADO="${ESTADO:-/run/apagado-inactividad}"
 BLOQUEO="${BLOQUEO:-/run/no-apagar}"
 LOG_WEB="${LOG_WEB:-/var/log/pveproxy/access.log}"
+# Usuario de la API cuyas consultas no cuentan como uso: la monitorización no para nunca
+WEB_IGNORAR="${WEB_IGNORAR:-prometheus@pve!exporter}"
 
 registrar() { echo "$*"; }
 
@@ -65,9 +67,20 @@ en_uso() {
   pgrep -x 'apt|apt-get|dpkg' >/dev/null && { echo "apt o dpkg en marcha"; return 0; }
 
   # Una pestaña de la web abierta consulta sin parar: cuenta como uso a propósito
-  if [[ -n "$(find "$LOG_WEB" -size +0 -mmin "-$WEB_MIN" 2>/dev/null)" ]]; then
-    echo "actividad en la web en los últimos $WEB_MIN min"
-    return 0
+  if [[ -e $LOG_WEB ]]; then
+    local corte
+    corte="$(date -d "-$WEB_MIN min" +%Y%m%d%H%M%S)" || { echo "date falla"; return 2; }
+    # Cada línea lleva el usuario en $3 y la fecha en $4: [dd/mm/aaaa:HH:MM:SS
+    salida="$(awk -v corte="$corte" -v ignorar="$WEB_IGNORAR" '
+      $3 != ignorar {
+        split(substr($4, 2), f, "[/:]")
+        if (f[3] f[2] f[1] f[4] f[5] f[6] >= corte) n++
+      }
+      END { print n + 0 }' "$LOG_WEB")" || { echo "no se puede leer $LOG_WEB"; return 2; }
+    if ((salida > 0)); then
+      echo "actividad en la web en los últimos $WEB_MIN min"
+      return 0
+    fi
   fi
   return 1
 }
