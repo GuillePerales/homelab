@@ -86,13 +86,20 @@ def montajes(pools, volumenes):
     """Raíz y discos de datos locales de los nodos (en TrueNAS ya salen como ZFS)."""
     if not os.path.isdir("/etc/pve"):
         return
+    # Si hay varios montajes en un mismo punto, solo se ve el último
+    visibles = {}
     with open("/proc/mounts", encoding="utf-8") as tabla:
-        for origen, punto, tipo, *_ in (linea.split() for linea in tabla):
-            if tipo not in ("ext4", "xfs", "btrfs"):
-                continue
-            tam, usado = sistema_de_ficheros(punto)
-            pools.append((punto, tipo, discos([origen]), tam, usado))
-            volumenes.append((punto, "sistema" if punto == "/" else punto, usado))
+        for origen, punto, tipo, opciones, *_ in (linea.split() for linea in tabla):
+            visibles[punto] = (origen, tipo, opciones.split(","))
+    for punto, (origen, tipo, opciones) in visibles.items():
+        if tipo not in ("ext4", "xfs", "btrfs"):
+            continue
+        # Un disco desenchufado sin desmontar deja el montaje colgado, sin dispositivo detrás
+        if "shutdown" in opciones or not os.path.exists(origen):
+            continue
+        tam, usado = sistema_de_ficheros(punto)
+        pools.append((punto, tipo, discos([origen]), tam, usado))
+        volumenes.append((punto, "sistema" if punto == "/" else punto, usado))
 
 
 def etiquetas(**valores):
