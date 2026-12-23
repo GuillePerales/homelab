@@ -115,10 +115,10 @@ La topología completa, de internet a cada contenedor, está en el [mapa del pri
 | 5 | INFRA | XX.XX | ISP directo | Hardware físico: Proxmox, TrueNAS, IPMI |
 | 10 | MGMT | XX.XX | ISP directo | Gestión: OPNsense |
 | 15 | AI | XX.XX | ISP directo | Agentes AI (OpenClaw) — firewall estricto |
-| 20 | DEVICES | XX.XX | ProtonVPN | Dispositivos personales |
-| 30 | SRV | XX.XX | ProtonVPN + kill switch | Stacks Docker, workloads K3s |
-| 50 | IOT | XX.XX | ProtonVPN | IoT no confiable — solo internet |
-| 99 | GUEST | XX.XX | ProtonVPN | Invitados — solo internet |
+| 20 | DEVICES | XX.XX | ISP directo | Dispositivos personales |
+| 30 | SRV | XX.XX | Lista de puertos permitidos (hosts concretos por ProtonVPN + kill switch) | Stacks Docker, workloads K3s |
+| 50 | IOT | XX.XX | ISP directo | IoT no confiable — solo internet |
+| 99 | GUEST | XX.XX | Ninguna (sin reglas aún) | Invitados — previsto solo internet |
 
 **Separación crítica: INFRA vs MGMT**
 
@@ -171,8 +171,8 @@ La topología completa, de internet a cada contenedor, está en el [mapa del pri
 ```
 INFRA → puede alcanzar: INFRA, MGMT, SRV, internet
 MGMT  → puede alcanzar: INFRA, SRV, internet
-SRV   → puede alcanzar: SRV (intra), internet vía ProtonVPN (kill switch activo)
-IOT   → puede alcanzar: solo internet (ProtonVPN)
+SRV   → puede alcanzar: SRV (intra), internet solo por los puertos permitidos (hosts concretos por ProtonVPN con kill switch)
+IOT   → puede alcanzar: solo internet
 AI    → puede alcanzar: internet (restringido), sin acceso a otras VLANs
 ```
 
