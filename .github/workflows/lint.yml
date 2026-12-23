@@ -63,6 +63,21 @@ jobs:
       - name: srv-net-check
         if: ${{ !cancelled() }}
         run: python3 infrastructure/scripts/srv-net-check/srv-net-check.py
+      # Política de los compose (security/policy). De momento solo avisa: falla si fallan sus tests
+      - name: conftest
+        if: ${{ !cancelled() }}
+        env:
+          VERSION: 0.71.1
+          SHA256: c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLo conftest.tar.gz "https://github.com/open-policy-agent/conftest/releases/download/v$VERSION/conftest_${VERSION}_Linux_x86_64.tar.gz"
+          echo "$SHA256  conftest.tar.gz" | sha256sum -c -
+          tar xzf conftest.tar.gz conftest
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/conftest" verify -p security/policy
+          git ls-files -z 'services/docker-compose/*docker-compose.yml' |
+            xargs -0 "$RUNNER_TEMP/conftest" test -p security/policy -d security/exceptions.yaml
       # El README es público: sin IPs, rutas del NAS ni dominios internos
       - name: readme-check
         if: ${{ !cancelled() }}
