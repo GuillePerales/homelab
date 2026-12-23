@@ -49,7 +49,7 @@ services:
       - FIREWALL_OUTBOUND_SUBNETS=${LAN_SUBNETS}
 
   mularr:
-    image: ghcr.io/joecarl/mularr:v1.0.0
+    image: ghcr.io/joecarl/mularr:v1.1.0
     container_name: mularr
     mem_limit: 4096m
     security_opt:
@@ -69,6 +69,9 @@ services:
       # Lee el puerto reenviado de Gluetun y lo pone en aMule (HighID)
       - GLUETUN_ENABLED=true
       - GLUETUN_API=http://localhost:8000/v1
+      # Sin límite de compartición, como hasta la 1.0.0 (la 1.1.0 activa ratio 1 o 3 días por defecto)
+      - SEED_RATIO_LIMIT=0
+      - SEED_TIME_LIMIT_MINUTES=0
       - AUTH_USERNAME=${AUTH_USERNAME}
       - AUTH_PASSWORD=${AUTH_PASSWORD}
       - API_KEY=${API_KEY}
