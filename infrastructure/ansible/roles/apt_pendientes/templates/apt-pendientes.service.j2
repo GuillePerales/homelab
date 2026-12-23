@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Paquetes del sistema pendientes (métricas para Prometheus)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 {{ apt_pendientes_dir }}/apt-pendientes.py --textfile {{ apt_pendientes_textfile_dir }}
+Nice=10
