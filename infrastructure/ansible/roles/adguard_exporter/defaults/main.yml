@@ -1,0 +1,8 @@
+---
+# IP fija en srv-net
+adguard_exporter_container_ip: ""
+# URL de la web de AdGuard Home
+adguard_exporter_server: ""
+adguard_exporter_username: metricas
+adguard_exporter_password: "{{ lookup('ansible.builtin.env', 'ADGUARD_EXPORTER_PASSWORD') }}"
+adguard_exporter_stack_dir: /opt/adguard-exporter

@@ -105,6 +105,13 @@
     - role: opnsense_exporter
       tags: [opnsense_exporter]
 
+- name: Deploy the AdGuard exporter
+  hosts: monitoring
+  become: true
+  roles:
+    - role: adguard_exporter
+      tags: [adguard_exporter]
+
 - name: Deploy the PBS exporter
   hosts: monitoring
   become: true

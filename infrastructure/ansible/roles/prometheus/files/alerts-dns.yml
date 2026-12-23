@@ -1,0 +1,21 @@
+# AdGuard Home es el DNS de la red (plugin de OPNsense): si cae, nadie resuelve.
+groups:
+  - name: dns
+    rules:
+      - alert: AdguardNoResponde
+        expr: increase(adguard_scrape_errors_total{job="adguard"}[5m]) > 2 or adguard_running{job="adguard"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AdGuard Home no responde"
+          description: "El exporter no consigue hablar con AdGuard Home: comprobar el DNS de la red."
+
+      - alert: AdguardProteccionApagada
+        expr: adguard_protection_enabled{job="adguard"} == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AdGuard Home tiene la protección apagada"
+          description: "Lleva 15 minutos sin filtrar."
