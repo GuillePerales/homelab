@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Recuento diario de paquetes del sistema pendientes
+
+[Timer]
+OnCalendar={{ apt_pendientes_on_calendar }}
+# Si el host estaba apagado a esa hora, corre al arrancar
+Persistent=true
+RandomizedDelaySec=30m
+
+[Install]
+WantedBy=timers.target

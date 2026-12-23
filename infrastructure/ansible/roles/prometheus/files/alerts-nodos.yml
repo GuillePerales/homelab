@@ -52,3 +52,35 @@ groups:
         annotations:
           summary: "Disco casi lleno ({{ $value | printf \"%.0f\" }} %) en {{ $labels.host }}"
           description: "{{ $labels.mountpoint }} supera el 95 %."
+
+      # Rol apt_pendientes. Los plazos salen de la marca que guarda el script, no de `for`
+      - alert: ParchesSeguridadPendientes
+        expr: |
+          apt_pendientes_seguridad > 0
+          and time() - apt_pendientes_seguridad_desde_timestamp_seconds > 7 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Parches de seguridad sin aplicar en {{ $labels.host }}"
+          description: "{{ $value }} paquetes de seguridad pendientes desde hace más de 7 días."
+
+      - alert: ReinicioPendiente
+        expr: |
+          apt_pendientes_reinicio == 1
+          and time() - apt_pendientes_reinicio_desde_timestamp_seconds > 14 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} lleva más de 14 días pendiente de reinicio"
+          description: "Hay un kernel más nuevo instalado o /var/run/reboot-required."
+
+      - alert: AptPendientesParado
+        expr: time() - apt_pendientes_ultima_ejecucion_timestamp_seconds > 3 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "apt-pendientes no corre en {{ $labels.host }}"
+          description: "Sin una pasada correcta en 3 días: mirar journalctl -u apt-pendientes."

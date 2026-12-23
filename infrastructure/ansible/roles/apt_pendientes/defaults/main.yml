@@ -1,0 +1,10 @@
+---
+# apt-pendientes: métricas de paquetes del SO pendientes y de reinicio pendiente. No instala nada.
+
+apt_pendientes_dir: /usr/local/lib/apt-pendientes
+
+# Cuándo corre (OnCalendar de systemd)
+apt_pendientes_on_calendar: "*-*-* 06:30:00"
+
+# Collector textfile del node_exporter (rol node_exporter)
+apt_pendientes_textfile_dir: "{{ node_exporter_textfile_dir | default('/var/lib/node_exporter/textfile') }}"

@@ -4,6 +4,7 @@
 # en los Proxmox), cAdvisor en los hosts Docker, Blackbox, el exporter de qBittorrent y Dozzle
 # (hub en docker-aux y agentes en los demás hosts Docker), los exporters de Proxmox y de OPNsense
 # (por API), Prometheus, Alertmanager y Grafana, y el escaneo semanal de imágenes con Trivy, todo en docker-aux.
+# Con node_exporter va apt_pendientes: paquetes del sistema pendientes en cada host (no instala nada).
 # nas-01 queda fuera: TrueNAS es un appliance, sin apt ni systemd propio.
 #
 # Uso:
@@ -16,6 +17,8 @@
   roles:
     - role: node_exporter
       tags: [node_exporter]
+    - role: apt_pendientes
+      tags: [apt_pendientes]
 
 # k3s-01 vive en pve-lab, el nodo a demanda: casi siempre está apagado. Si no responde, se salta
 # en vez de dar por fallido todo el playbook.
@@ -41,6 +44,8 @@
   roles:
     - role: node_exporter
       tags: [node_exporter]
+    - role: apt_pendientes
+      tags: [apt_pendientes]
 
 - name: Install smartctl_exporter on the Proxmox nodes
   hosts: proxmox
