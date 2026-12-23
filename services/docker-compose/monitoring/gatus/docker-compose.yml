@@ -8,6 +8,8 @@ services:
   gatus:
     container_name: gatus
     mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
     image: twinproduction/gatus:v5.38.0
     restart: unless-stopped
     networks:

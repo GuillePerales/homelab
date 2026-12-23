@@ -7,6 +7,8 @@ services:
     image: ghcr.io/cross-seed/cross-seed:6.13.9
     container_name: cross-seed
     mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     user: "${PUID}:${PGID}"
     command: daemon

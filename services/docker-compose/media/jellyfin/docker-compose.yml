@@ -12,6 +12,8 @@ services:
     image: lscr.io/linuxserver/jellyfin:version-12.3ubu2604
     container_name: jellyfin
     mem_limit: 2048m
+    security_opt:
+      - no-new-privileges:true
     labels:
       # linuxserver no publica un tag semver corto para Jellyfin
       - "diun.include_tags=^version-\\d+\\.\\d+(\\.\\d+)?ubu\\d+$$"

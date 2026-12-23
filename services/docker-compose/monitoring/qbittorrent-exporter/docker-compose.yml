@@ -7,6 +7,8 @@ services:
     image: ghcr.io/martabal/qbittorrent-exporter:v2.0.4
     container_name: qbittorrent-exporter
     mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     environment:
       - TZ=${TZ}

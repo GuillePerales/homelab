@@ -4,6 +4,8 @@ services:
     image: grafana/grafana:13.2.4
     container_name: grafana
     mem_limit: 1536m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     environment:
       - TZ=${TZ}

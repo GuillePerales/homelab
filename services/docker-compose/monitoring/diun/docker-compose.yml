@@ -11,6 +11,8 @@ services:
   diun:
     container_name: diun
     mem_limit: 384m
+    security_opt:
+      - no-new-privileges:true
     image: crazymax/diun:4.34.0
     command: serve
     restart: unless-stopped

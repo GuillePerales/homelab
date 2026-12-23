@@ -8,6 +8,8 @@ services:
     image: ghcr.io/natrontech/pbs-exporter:v0.10.0
     container_name: ${CONTAINER_NAME:-pbs-exporter}
     mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     environment:
       - TZ=${TZ}

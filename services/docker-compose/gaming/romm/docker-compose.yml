@@ -18,6 +18,8 @@ services:
     # La imagen corre como uid 1000; las ROMs son de media (3000) y los demás no pueden entrar
     user: "${PUID}:${PGID}"
     mem_limit: 2048m
+    security_opt:
+      - no-new-privileges:true
     environment:
       - TZ=${TZ}
       - DB_HOST=romm-db
@@ -55,6 +57,8 @@ services:
     container_name: romm-db
     restart: unless-stopped
     mem_limit: 768m
+    security_opt:
+      - no-new-privileges:true
     environment:
       - TZ=${TZ}
       - MARIADB_ROOT_PASSWORD=${DB_ROOT_PASS}

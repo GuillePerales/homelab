@@ -7,6 +7,8 @@ services:
     image: ghcr.io/google/cadvisor:v0.61.1
     container_name: cadvisor
     mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     command:
       - --docker_only=true

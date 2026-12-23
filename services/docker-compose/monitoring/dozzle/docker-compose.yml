@@ -8,6 +8,8 @@ services:
     image: amir20/dozzle:v11.5.0
     container_name: dozzle
     mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     environment:
       - TZ=${TZ}
