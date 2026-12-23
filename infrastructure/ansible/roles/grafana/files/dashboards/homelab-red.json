@@ -2398,6 +2398,599 @@
         "type": "prometheus",
         "uid": "prometheus"
       }
+    },
+    {
+      "type": "row",
+      "title": "Cortafuegos: bloqueos",
+      "gridPos": {
+        "x": 0,
+        "y": 139,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": [],
+      "id": 48
+    },
+    {
+      "type": "stat",
+      "title": "Bloqueos",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 140,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "refId": "A",
+          "expr": "app_name:=filterlog \",block,\" | stats count() as n",
+          "queryType": "statsRange",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "description": "Todo lo bloqueado en el intervalo elegido.",
+      "id": 49
+    },
+    {
+      "type": "stat",
+      "title": "Ruido de difusión",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 140,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "refId": "A",
+          "expr": "app_name:=filterlog \",block,\" _msg:~\",(22[4-9]|23[0-9])\\\\.[0-9]+\\\\.[0-9]+\\\\.[0-9]+,|,255\\\\.255\\\\.255\\\\.255,|\\\\.255,|,ff0[0-9a-f]:\" | stats count() as n",
+          "queryType": "statsRange",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "description": "Difusión y multidifusión, casi toda de la red del router de Digi.",
+      "id": 50
+    },
+    {
+      "type": "stat",
+      "title": "Sin difusión",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 140,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "refId": "A",
+          "expr": "app_name:=filterlog \",block,\" !_msg:~\",(22[4-9]|23[0-9])\\\\.[0-9]+\\\\.[0-9]+\\\\.[0-9]+,|,255\\\\.255\\\\.255\\\\.255,|\\\\.255,|,ff0[0-9a-f]:\" | stats count() as n",
+          "queryType": "statsRange",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "description": "Lo que merece mirarse.",
+      "id": 51
+    },
+    {
+      "type": "stat",
+      "title": "Desde una VLAN",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 140,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "refId": "A",
+          "expr": "app_name:=filterlog \",block,\" | extract_regexp \",(?P<iface>[a-z0-9_.]+),match,block,\" | filter iface:!=\"vtnet0\" | stats count() as n",
+          "queryType": "statsRange",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "description": "Bloqueos que no llegan por la WAN.",
+      "id": 52
+    },
+    {
+      "type": "timeseries",
+      "title": "Bloqueos sin difusión",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 145,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "refId": "A",
+          "expr": "app_name:=filterlog \",block,\" !_msg:~\",(22[4-9]|23[0-9])\\\\.[0-9]+\\\\.[0-9]+\\\\.[0-9]+,|,255\\\\.255\\\\.255\\\\.255,|\\\\.255,|,ff0[0-9a-f]:\" | stats count() as n",
+          "queryType": "statsRange",
+          "legendFormat": "Sin difusión"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "gradientMode": "opacity",
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "id": 53
+    },
+    {
+      "type": "timeseries",
+      "title": "Ruido de difusión",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 145,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "refId": "A",
+          "expr": "app_name:=filterlog \",block,\" _msg:~\",(22[4-9]|23[0-9])\\\\.[0-9]+\\\\.[0-9]+\\\\.[0-9]+,|,255\\\\.255\\\\.255\\\\.255,|\\\\.255,|,ff0[0-9a-f]:\" | stats count() as n",
+          "queryType": "statsRange",
+          "legendFormat": "Difusión"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "gradientMode": "opacity",
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "id": 54
+    },
+    {
+      "type": "table",
+      "title": "Orígenes más bloqueados (sin difusión)",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 153,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "refId": "A",
+          "expr": "app_name:=filterlog \",block,\" !_msg:~\",(22[4-9]|23[0-9])\\\\.[0-9]+\\\\.[0-9]+\\\\.[0-9]+,|,255\\\\.255\\\\.255\\\\.255,|\\\\.255,|,ff0[0-9a-f]:\" | extract_regexp \",(?P<src>(?:[0-9]{1,3}\\\\.){3}[0-9]{1,3}|[0-9a-f]*:[0-9a-f]*:[0-9a-f:]*),(?P<dst>[0-9a-f.:]+),\" | extract_regexp \",(?P<iface>[a-z0-9_.]+),match,block,\" | stats by (src, iface) count() as n | sort by (n desc) | limit 10",
+          "queryType": "stats",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "–"
+        },
+        "overrides": []
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "Bloqueos",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "renameByName": {
+              "src": "Origen",
+              "iface": "Interfaz",
+              "Value": "Bloqueos"
+            }
+          }
+        }
+      ],
+      "id": 55
+    },
+    {
+      "type": "piechart",
+      "title": "Puertos de destino (sin difusión)",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 153,
+        "w": 7,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "refId": "A",
+          "expr": "app_name:=filterlog \",block,\" !_msg:~\",(22[4-9]|23[0-9])\\\\.[0-9]+\\\\.[0-9]+\\\\.[0-9]+,|,255\\\\.255\\\\.255\\\\.255,|\\\\.255,|,ff0[0-9a-f]:\" | extract_regexp \",[0-9a-f.:]+,[0-9a-f.:]+,(?P<sport>[0-9]+),(?P<dport>[0-9]+),\" | extract_regexp \"(?i),(?P<proto>tcp|udp|icmp|igmp|icmpv6|ipv6-icmp|esp|gre),\" | filter dport:!=\"\" | stats by (dport, proto) count() as n | sort by (n desc) | limit 8",
+          "queryType": "stats",
+          "legendFormat": "{{dport}}/{{proto}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 56
+    },
+    {
+      "type": "piechart",
+      "title": "Protocolos (sin difusión)",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "gridPos": {
+        "x": 17,
+        "y": 153,
+        "w": 7,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "refId": "A",
+          "expr": "app_name:=filterlog \",block,\" !_msg:~\",(22[4-9]|23[0-9])\\\\.[0-9]+\\\\.[0-9]+\\\\.[0-9]+,|,255\\\\.255\\\\.255\\\\.255,|\\\\.255,|,ff0[0-9a-f]:\" | extract_regexp \"(?i),(?P<proto>tcp|udp|icmp|igmp|icmpv6|ipv6-icmp|esp|gre),\" | stats by (proto) count() as n | sort by (n desc) | limit 6",
+          "queryType": "stats",
+          "legendFormat": "{{proto}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 57
+    },
+    {
+      "type": "table",
+      "title": "Bloqueos desde las VLAN",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 162,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victorialogs"
+          },
+          "refId": "A",
+          "expr": "app_name:=filterlog \",block,\" | extract_regexp \",(?P<iface>[a-z0-9_.]+),match,block,\" | extract_regexp \",(?P<src>(?:[0-9]{1,3}\\\\.){3}[0-9]{1,3}|[0-9a-f]*:[0-9a-f]*:[0-9a-f:]*),(?P<dst>[0-9a-f.:]+),\" | extract_regexp \",[0-9a-f.:]+,[0-9a-f.:]+,(?P<sport>[0-9]+),(?P<dport>[0-9]+),\" | filter iface:!=\"vtnet0\" | stats by (iface, src, dst, dport) count() as n | sort by (n desc) | limit 15",
+          "queryType": "stats",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "–"
+        },
+        "overrides": []
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "Bloqueos",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "renameByName": {
+              "iface": "Interfaz",
+              "src": "Origen",
+              "dst": "Destino",
+              "dport": "Puerto",
+              "Value": "Bloqueos"
+            }
+          }
+        }
+      ],
+      "id": 58
     }
   ]
 }
