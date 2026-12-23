@@ -28,7 +28,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: pip install yamllint==1.38.0 shellcheck-py==0.11.0.1 pyyaml==6.0.2
+      - run: pip install yamllint==1.38.0 shellcheck-py==0.11.0.1 pyyaml==6.0.2 zizmor==1.33.1
       - name: yamllint
         run: yamllint -d relaxed services/docker-compose infrastructure/ansible .woodpecker .github
       # Los .env reales no están en el repo: se usa el .env.example del servicio
@@ -67,6 +67,12 @@ jobs:
       - name: readme-check
         if: ${{ !cancelled() }}
         run: bash infrastructure/scripts/readme-check/readme-check.sh
+      # Fallos de seguridad en los workflows: permisos, inyección, acciones sin fijar o con CVE
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        run: zizmor .github/workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: gitleaks
         if: ${{ !cancelled() }}
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
