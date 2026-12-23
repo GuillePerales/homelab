@@ -59,6 +59,11 @@ prometheus_pve_target: "{{ hostvars['pve-main'].monitoring_address }}"
 # pve-lab no está en el clúster: se le pregunta aparte, con su propio token
 prometheus_pve_lab_target: "{{ hostvars['pve-lab'].monitoring_address }}"
 
+# Exporter de AdGuard Home (rol adguard_exporter). Fuera del bloque .50-.63, que está lleno
+adguard_exporter_container_ip: 10.0.30.64
+adguard_exporter_server: "http://{{ hostvars['fw-01'].monitoring_address }}:3000"
+prometheus_adguard_exporter_address: "{{ adguard_exporter_container_ip }}:9618"
+
 # Exporter de OPNsense (rol opnsense_exporter): IP fija en srv-net y dirección del firewall
 opnsense_exporter_container_ip: 10.0.30.59
 opnsense_exporter_address: "{{ hostvars['fw-01'].monitoring_address }}"

@@ -139,6 +139,7 @@
     - alerts-torrents.yml
     - alerts-plataforma.yml
     - alerts-k3s.yml
+    - alerts-dns.yml
   register: prometheus_rules
 
 - name: Start the stack

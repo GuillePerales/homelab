@@ -1,0 +1,62 @@
+---
+- name: Check required variables
+  ansible.builtin.assert:
+    that:
+      - adguard_exporter_container_ip | length > 0
+      - adguard_exporter_server | length > 0
+    fail_msg: "Faltan adguard_exporter_container_ip o adguard_exporter_server en el host_vars de {{ inventory_hostname }}"
+    quiet: true
+
+- name: Read the existing stack environment
+  ansible.builtin.slurp:
+    src: "{{ adguard_exporter_stack_dir }}/.env"
+  register: adguard_exporter_env_existing
+  failed_when: false
+  no_log: true
+
+- name: Decide the password
+  ansible.builtin.set_fact:
+    adguard_exporter_effective_password: >-
+      {{ adguard_exporter_password
+         if adguard_exporter_password | length > 0
+         else (adguard_exporter_env_existing.content | default('') | b64decode
+               | regex_search('(?m)^ADGUARD_PASSWORD=(.*)$', '\1') | default([''], true) | first) }}
+  no_log: true
+
+- name: Check that there is a password
+  ansible.builtin.assert:
+    that: adguard_exporter_effective_password | length > 0
+    fail_msg: "Falta la contraseña: exporta ADGUARD_EXPORTER_PASSWORD al lanzar el playbook"
+    quiet: true
+
+- name: Create the stack directory
+  ansible.builtin.file:
+    path: "{{ adguard_exporter_stack_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy the repo compose file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../services/docker-compose/monitoring/adguard-exporter/docker-compose.yml"
+    dest: "{{ adguard_exporter_stack_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the stack environment
+  ansible.builtin.template:
+    src: adguard-exporter.env.j2
+    dest: "{{ adguard_exporter_stack_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Start the stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ adguard_exporter_stack_dir }}"
+    project_name: adguard-exporter
+    state: present
+    recreate: auto

@@ -238,6 +238,18 @@ scrape_configs:
       - targets: ["{{ prometheus_opnsense_exporter_address }}"]
 {% endif %}
 
+{% if prometheus_adguard_exporter_address %}
+  - job_name: adguard
+    scrape_interval: 1m
+    static_configs:
+      - targets: ["{{ prometheus_adguard_exporter_address }}"]
+    # Una serie por consulta, con dominio y equipo: no se guarda
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: "adguard_(queries_details.*|dhcp_leases)"
+        action: drop
+{% endif %}
+
 {% if prometheus_pbs_exporter_address %}
   - job_name: pbs
     scrape_interval: 1m
