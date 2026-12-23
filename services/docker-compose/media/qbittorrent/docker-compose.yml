@@ -11,6 +11,8 @@ services:
     image: qmcgaw/gluetun:v3.41.3
     container_name: gluetun-qbittorrent
     mem_limit: 384m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     cap_add:
       - NET_ADMIN
@@ -42,6 +44,8 @@ services:
     image: lscr.io/linuxserver/qbittorrent:5.3.1
     container_name: qbittorrent
     mem_limit: 1024m
+    security_opt:
+      - no-new-privileges:true
     labels:
       # 14.x son tags antiguos del esquema de versiones anterior
       - "diun.exclude_tags=^14\\."

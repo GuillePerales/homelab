@@ -10,6 +10,14 @@ services:
     image: codeberg.org/forgejo/forgejo:15
     container_name: forgejo
     mem_limit: 768m
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/healthz"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     labels:
       # Rama LTS: solo avisar de versiones 15.x
       - "diun.include_tags=^15\\.\\d+\\.\\d+$$"

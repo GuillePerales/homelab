@@ -21,6 +21,8 @@ services:
     image: qmcgaw/gluetun:v3.41.3
     container_name: gluetun-mularr
     mem_limit: 384m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     cap_add:
       - NET_ADMIN
@@ -50,6 +52,8 @@ services:
     image: ghcr.io/joecarl/mularr:v1.0.0
     container_name: mularr
     mem_limit: 4096m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     user: "${PUID}:${PGID}"
     network_mode: service:gluetun

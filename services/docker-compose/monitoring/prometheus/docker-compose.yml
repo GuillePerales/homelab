@@ -4,6 +4,8 @@ services:
     image: prom/prometheus:v3.15.1
     container_name: prometheus
     mem_limit: 2048m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml

@@ -1,0 +1,28 @@
+# Excepciones justificadas de security/policy. Clave "carpeta:servicio" (carpeta relativa a
+# services/docker-compose) y, por cada regla exceptuada, el motivo.
+excepciones:
+  devops/pbs:pbs:
+    privilegiado: Proxmox Backup Server en contenedor lo necesita para operar sobre el datastore
+    capacidades: SYS_ADMIN y SYS_PTRACE, por lo mismo que privileged
+  devops/portainer/docker-main:portainer:
+    socket-docker: Portainer gestiona los contenedores del host
+  devops/portainer/docker-aux:portainer-agent:
+    socket-docker: agente de Portainer, gestiona los contenedores del host
+  devops/portainer/docker-nas:portainer-agent:
+    socket-docker: agente de Portainer, gestiona los contenedores del host
+  devops/woodpecker:woodpecker-agent:
+    socket-docker: el agente de CI lanza cada paso como un contenedor
+  media/qbittorrent:gluetun:
+    capacidades: NET_ADMIN para crear el túnel VPN
+  media/mularr:gluetun:
+    capacidades: NET_ADMIN para crear el túnel VPN
+  monitoring/beszel-agent/docker-hosts:beszel-agent:
+    red-host: necesita ver las interfaces reales del host
+  monitoring/beszel-agent/nas-01:beszel-agent:
+    red-host: necesita ver las interfaces reales del host
+    capacidades: SYS_RAWIO para leer S.M.A.R.T.
+  monitoring/node-exporter-nas:node-exporter:
+    red-host: mide la red del NAS, no la del contenedor
+    pid-host: mide los procesos del NAS, no los del contenedor
+  monitoring/smartctl-exporter/nas-01:smartctl-exporter:
+    capacidades: SYS_RAWIO para leer S.M.A.R.T. sin privileged

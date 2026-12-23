@@ -28,7 +28,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: pip install yamllint==1.38.0 shellcheck-py==0.11.0.1 pyyaml==6.0.2
+      - run: pip install yamllint==1.38.0 shellcheck-py==0.11.0.1 pyyaml==6.0.2 zizmor==1.33.1
       - name: yamllint
         run: yamllint -d relaxed services/docker-compose infrastructure/ansible .woodpecker .github
       # Los .env reales no están en el repo: se usa el .env.example del servicio
@@ -63,10 +63,31 @@ jobs:
       - name: srv-net-check
         if: ${{ !cancelled() }}
         run: python3 infrastructure/scripts/srv-net-check/srv-net-check.py
+      # Política de los compose (security/policy). De momento solo avisa: falla si fallan sus tests
+      - name: conftest
+        if: ${{ !cancelled() }}
+        env:
+          VERSION: 0.71.1
+          SHA256: c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLo conftest.tar.gz "https://github.com/open-policy-agent/conftest/releases/download/v$VERSION/conftest_${VERSION}_Linux_x86_64.tar.gz"
+          echo "$SHA256  conftest.tar.gz" | sha256sum -c -
+          tar xzf conftest.tar.gz conftest
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/conftest" verify -p security/policy
+          git ls-files -z 'services/docker-compose/*docker-compose.yml' |
+            xargs -0 "$RUNNER_TEMP/conftest" test -p security/policy -d security/exceptions.yaml
       # El README es público: sin IPs, rutas del NAS ni dominios internos
       - name: readme-check
         if: ${{ !cancelled() }}
         run: bash infrastructure/scripts/readme-check/readme-check.sh
+      # Fallos de seguridad en los workflows: permisos, inyección, acciones sin fijar o con CVE
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        run: zizmor .github/workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: gitleaks
         if: ${{ !cancelled() }}
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
