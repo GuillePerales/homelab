@@ -115,10 +115,10 @@ The full topology, from the internet to every container, is in the [map at the t
 | 5 | INFRA | XX.XX | Direct ISP | Physical hardware: Proxmox, TrueNAS, IPMI |
 | 10 | MGMT | XX.XX | Direct ISP | Management: OPNsense |
 | 15 | AI | XX.XX | Direct ISP | AI agents (OpenClaw) — strict firewall |
-| 20 | DEVICES | XX.XX | ProtonVPN | Personal devices |
-| 30 | SRV | XX.XX | ProtonVPN + kill switch | Docker stacks, K3s workloads |
-| 50 | IOT | XX.XX | ProtonVPN | Untrusted IoT — internet only |
-| 99 | GUEST | XX.XX | ProtonVPN | Guests — internet only |
+| 20 | DEVICES | XX.XX | Direct ISP | Personal devices |
+| 30 | SRV | XX.XX | Port allowlist (selected hosts via ProtonVPN + kill switch) | Docker stacks, K3s workloads |
+| 50 | IOT | XX.XX | Direct ISP | Untrusted IoT — internet only |
+| 99 | GUEST | XX.XX | None (no rules yet) | Guests — planned as internet only |
 
 **Critical separation: INFRA vs MGMT**
 
@@ -171,8 +171,8 @@ The full topology, from the internet to every container, is in the [map at the t
 ```
 INFRA → can reach: INFRA, MGMT, SRV, internet
 MGMT  → can reach: INFRA, SRV, internet
-SRV   → can reach: SRV (intra), internet via ProtonVPN (kill switch active)
-IOT   → can reach: internet only (ProtonVPN)
+SRV   → can reach: SRV (intra), internet on a port allowlist (selected hosts via ProtonVPN with kill switch)
+IOT   → can reach: internet only
 AI    → can reach: internet (restricted), no access to other VLANs
 ```
 
