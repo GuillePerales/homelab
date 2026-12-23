@@ -3,7 +3,8 @@
 Personal homelab managed entirely as Infrastructure as Code. Two parallel objectives: a private self-hosted stack that replaces cloud services, and a production-grade DevOps pipeline built with the same tools used in enterprise environments.
 
 **Version:** 3.3 — November 2026
-**Status:** Phases 0–4, 4b, 7 and 8 completed
+**Status:** Phases 0–4, 4b, 7 and 8 completed  
+**Known limitations:** [what this platform does not solve](LIMITATIONS.md)
 
 ![Homelab infrastructure map: network, hosts, virtual machines, containers and services](docs/diagrama/homelab-en.png)
 
