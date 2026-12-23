@@ -213,9 +213,10 @@ Categorías:
 
 | ID | Servicio | Host | Función |
 |---|---|---|---|
+| dns-adguard-01 | AdGuard Home (plugin de OPNsense) | fw-01 | Bloqueo de anuncios y dominios en toda la red, registro de consultas por cliente |
 | dns-unbound-01 | Unbound (integrado en OPNsense) | fw-01 | Resolver recursivo + DNSSEC + split-horizon |
 
-> **Decisión de diseño:** Unbound integrado en OPNsense en lugar de AdGuard Home. Justificación: sin servicios adicionales que mantener, soporte nativo de DNSSEC y split-horizon para el dominio `home.arpa`.
+> **Decisión de diseño:** AdGuard Home corre como plugin de OPNsense delante de Unbound. Justificación: listas de bloqueo y visibilidad por cliente sin otro host, mientras Unbound mantiene la resolución, DNSSEC y el split-horizon del dominio `home.arpa`.
 
 ### 4.4 Monitorización (VLAN 30 — SRV)
 
