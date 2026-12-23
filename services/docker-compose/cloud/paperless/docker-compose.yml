@@ -63,7 +63,7 @@ services:
       - paperless-internal
 
   paperless-ngx:
-    image: ghcr.io/paperless-ngx/paperless-ngx:3.5.1
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
     container_name: paperless-ngx
     restart: unless-stopped
     mem_limit: 2048m

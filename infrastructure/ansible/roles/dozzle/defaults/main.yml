@@ -12,7 +12,7 @@ dozzle_appdata: /srv/dozzle
 dozzle_remote_agents: []
 
 # Imagen: la misma que fija el compose, para generar el users.yml con ella
-dozzle_image: amir20/dozzle:v11.5.0
+dozzle_image: amir20/dozzle:v11.6.6
 
 # Usuario único del login. La contraseña se pasa por entorno al lanzar el playbook
 # (DOZZLE_ADMIN_PASS, leída de un fichero local fuera del repo) y solo hace falta la primera vez:

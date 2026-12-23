@@ -5,7 +5,7 @@ networks:
 
 services:
   calibre-web-automated:
-    image: ghcr.io/new-usemame/calibre-web-nextgen:v4.1.84
+    image: ghcr.io/new-usemame/calibre-web-nextgen:v4.1.93
     container_name: calibre-web-automated
     mem_limit: 768m
     security_opt:

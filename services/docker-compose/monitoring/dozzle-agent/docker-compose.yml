@@ -8,7 +8,7 @@
 # vive en srv-net; si algún día se abre a otra red, hay que darle un certificado propio.
 services:
   dozzle-agent:
-    image: amir20/dozzle:v11.5.0
+    image: amir20/dozzle:v11.6.6
     container_name: dozzle-agent
     mem_limit: 128m
     security_opt:
