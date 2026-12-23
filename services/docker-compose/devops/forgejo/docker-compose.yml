@@ -7,7 +7,7 @@ networks:
 
 services:
   forgejo:
-    image: codeberg.org/forgejo/forgejo:15
+    image: codeberg.org/forgejo/forgejo:15.0.15
     container_name: forgejo
     mem_limit: 768m
     security_opt:
