@@ -8,6 +8,8 @@ services:
   ntfy:
     container_name: ntfy
     mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
     image: binwiederhier/ntfy:v2.38.3
     command: serve
     restart: unless-stopped

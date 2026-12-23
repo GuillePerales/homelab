@@ -18,6 +18,8 @@ services:
         ipv4_address: ${CONTAINER_IP}
     # Chromium resuelve los retos de Cloudflare en las descargas directas: necesita ~2 GiB
     mem_limit: 2048m
+    security_opt:
+      - no-new-privileges:true
     environment:
       - PUID=${PUID}
       - PGID=${PGID}

@@ -5,6 +5,8 @@ services:
     image: victoriametrics/vmalert:v1.158.0
     container_name: vmalert
     mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     environment:
       - TZ=${TZ}

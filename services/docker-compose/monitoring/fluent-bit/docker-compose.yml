@@ -6,6 +6,8 @@ services:
     image: fluent/fluent-bit:5.2.1
     container_name: fluent-bit
     mem_limit: 384m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     command: ["/fluent-bit/bin/fluent-bit", "-c", "/config/fluent-bit.yaml"]
     # Solo hace conexiones salientes: red bridge, sin IP en srv-net

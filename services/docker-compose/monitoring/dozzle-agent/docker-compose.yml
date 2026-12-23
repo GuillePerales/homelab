@@ -11,6 +11,8 @@ services:
     image: amir20/dozzle:v11.5.0
     container_name: dozzle-agent
     mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     command: agent
     environment:
