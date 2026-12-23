@@ -33,7 +33,7 @@ groups:
 
       - alert: DiskAlmostFull
         expr: |
-          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs", host!="wks-01"}
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs", host!="wks-01", mountpoint!~".*/[.]zfs/snapshot/.*"}
                / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs"}) * 100 > 80
         for: 10m
         labels:
@@ -44,7 +44,7 @@ groups:
 
       - alert: DiskFull
         expr: |
-          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs", host!="wks-01"}
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs", host!="wks-01", mountpoint!~".*/[.]zfs/snapshot/.*"}
                / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|devtmpfs|ramfs"}) * 100 > 95
         for: 5m
         labels:
