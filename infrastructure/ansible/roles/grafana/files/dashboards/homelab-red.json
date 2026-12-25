@@ -70,7 +70,7 @@
         "textMode": "value",
         "justifyMode": "center"
       },
-      "description": "Speedtest Tracker, un test cada hora.",
+      "description": "Speedtest Tracker, un test cada 6 h.",
       "timeFrom": "24h",
       "hideTimeOverride": true,
       "interval": "30m",
@@ -127,7 +127,7 @@
         "textMode": "value",
         "justifyMode": "center"
       },
-      "description": "Speedtest Tracker, un test cada hora.",
+      "description": "Speedtest Tracker, un test cada 6 h.",
       "timeFrom": "24h",
       "hideTimeOverride": true,
       "interval": "30m",
@@ -184,7 +184,7 @@
         "textMode": "value",
         "justifyMode": "center"
       },
-      "description": "Speedtest Tracker, un test cada hora.",
+      "description": "Speedtest Tracker, un test cada 6 h.",
       "timeFrom": "24h",
       "hideTimeOverride": true,
       "interval": "30m",
