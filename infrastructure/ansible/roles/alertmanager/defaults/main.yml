@@ -16,3 +16,7 @@ alertmanager_ntfy_url: ""
 alertmanager_priority_critical: "4"
 alertmanager_priority_warning: "3"
 alertmanager_priority_default: "2"
+
+# Alertas por mensaje. ntfy rechaza los de más de 4096 bytes y el grupo entero no llega;
+# cada alerta ocupa unos 550 bytes.
+alertmanager_max_alerts: 5
