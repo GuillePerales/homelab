@@ -346,7 +346,7 @@ def aviso(titulo, expr, x, y, pasos_, desc=None):
 
 
 def velocidad(titulo, expr, x, y, w, h, unit, color):
-    p = panel("stat", titulo, [consulta(expr)], x, y, w, h, unit, "Speedtest Tracker, un test cada hora.",
+    p = panel("stat", titulo, [consulta(expr)], x, y, w, h, unit, "Speedtest Tracker, un test cada 6 h.",
               {"thresholds": pasos((None, color)), "decimals": 1},
               options={"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background",
                        "graphMode": "area", "textMode": "value", "justifyMode": "center"})
@@ -450,7 +450,7 @@ def red_dashboard():
     nuevos = velocidades(0) + [speedtest(0, 0, 24, 9)]
     viejos = [("Último test: bajada", "Speed Test: bajada"), ("Último test: subida", "Speed Test: subida"),
               ("Último test: latencia", "Latencia"),
-              ("Speedtest: velocidad de la línea (un test cada hora)", "Speed test (últimas 24 h)")]
+              ("Speedtest: velocidad de la línea (un test cada 6 h)", "Speed test (últimas 24 h)")]
     hechos = []
     for (viejo, titulo), nuevo in zip(viejos, nuevos):
         p = por_titulo.get(viejo) or por_titulo[titulo]
