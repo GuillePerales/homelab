@@ -13,6 +13,16 @@
   "automerge": false,
   "packageRules": [
     {
+      "description": "Fuera de Docker Hub no hay fecha de publicación: sin esto la espera de 3 días retiene la actualización para siempre",
+      "matchPackageNames": [
+        "/^ghcr\\.io//",
+        "/^lscr\\.io//",
+        "/^quay\\.io//",
+        "/^codeberg\\.org//"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
       "description": "Imágenes propias, construidas en el host: no hay registro que consultar",
       "matchPackageNames": [
         "finextract",
