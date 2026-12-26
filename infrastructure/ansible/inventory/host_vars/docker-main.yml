@@ -60,3 +60,4 @@ despliegue_local_etiquetas:
   - cadvisor
   - dozzle_agent
   - diun
+  - gatus
