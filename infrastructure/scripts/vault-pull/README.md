@@ -7,7 +7,7 @@ Mantiene al día la copia de respaldo del vault en el NAS: `git pull --ff-only` 
 1. Clave y huella de GitHub, propiedad del dueño de la copia:
 
    ```sh
-   d=/mnt/vault/apps/vault-pull
+   d=/mnt/vault/secrets/vault-pull   # apps no vale: el dueño de la copia no puede atravesarla
    mkdir -p "$d" && ssh-keygen -q -t ed25519 -N '' -C vault-pull@nas -f "$d/clave"
    ssh-keyscan -t ed25519 github.com > "$d/known_hosts"
    ssh-keygen -lf "$d/known_hosts"   # comparar con la huella que publica GitHub
