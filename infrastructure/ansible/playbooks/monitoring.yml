@@ -121,6 +121,45 @@
         compose_copia_puerto: 8080
       tags: [gatus]
 
+- name: Deploy homarr
+  hosts: docker-main
+  become: true
+  roles:
+    - role: compose_copia
+      vars:
+        compose_copia_proyecto: homarr
+        compose_copia_ruta: monitoring/homarr
+        compose_copia_puerto: 7575
+        compose_copia_salud: /api/health/ready
+        compose_copia_datos: [data]
+      tags: [homarr]
+
+- name: Deploy seerr
+  hosts: docker-main
+  become: true
+  roles:
+    - role: compose_copia
+      vars:
+        compose_copia_proyecto: seerr
+        compose_copia_ruta: media/seerr
+        compose_copia_puerto: 5055
+        compose_copia_salud: /api/v1/settings/public
+        compose_copia_datos: [config]
+      tags: [seerr]
+
+- name: Deploy speedtest-tracker
+  hosts: docker-main
+  become: true
+  roles:
+    - role: compose_copia
+      vars:
+        compose_copia_proyecto: speedtest-tracker
+        compose_copia_ruta: monitoring/speedtest-tracker
+        compose_copia_puerto: 80
+        compose_copia_salud: /api/healthcheck
+        compose_copia_datos: [config]
+      tags: [speedtest-tracker]
+
 - name: Deploy Dozzle
   hosts: monitoring
   become: true
