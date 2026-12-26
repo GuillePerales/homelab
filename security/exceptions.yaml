@@ -1,6 +1,8 @@
 # Excepciones justificadas de security/policy. Clave "carpeta:servicio" (carpeta relativa a
 # services/docker-compose) y, por cada regla exceptuada, el motivo.
 excepciones:
+  monitoring/homarr:socket-proxy-homarr:
+    socket-docker: proxy propio de Homarr para su widget de contenedores (arrancar, parar, reiniciar)
   monitoring/socket-proxy:socket-proxy:
     socket-docker: es quien da la API en solo lectura a los demás, para que no monten el socket
   devops/pbs:pbs:
