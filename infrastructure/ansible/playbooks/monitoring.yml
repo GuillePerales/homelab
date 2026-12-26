@@ -195,3 +195,11 @@
   roles:
     - role: trivy_scan
       tags: [trivy_scan]
+
+# docker-aux se actualiza solo desde main (modelo pull). Al final: aplica etiquetas de este playbook
+- name: Deploy the local auto-deploy
+  hosts: monitoring
+  become: true
+  roles:
+    - role: despliegue_local
+      tags: [despliegue_local]

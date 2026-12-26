@@ -1,0 +1,9 @@
+[Unit]
+Description=Aplica en este host los cambios de main del repo del homelab
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/despliegue-local {{ despliegue_local_dir }}
+TimeoutStartSec=30min

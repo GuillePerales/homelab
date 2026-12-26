@@ -1,0 +1,24 @@
+---
+# despliegue_local: el host se actualiza solo desde la rama main del repo público (modelo pull).
+# Sin claves: los roles conservan las contraseñas que ya hay en el host.
+
+despliegue_local_repo: https://github.com/GuillePerales/homelab.git
+despliegue_local_dir: /opt/despliegue
+despliegue_local_on_calendar: "*-*-* *:00/10:00"
+
+# Se activa a mano cuando el simulacro (--check --diff) no muestre diferencias sin explicar
+despliegue_local_activo: false
+
+# Etiquetas de monitoring.yml que se aplican solas. Solo medidores y Dozzle: sin datos que perder.
+# El resto del stack se sigue aplicando desde el equipo de administración.
+despliegue_local_etiquetas:
+  - cadvisor
+  - qbittorrent_exporter
+  - pve_exporter
+  - opnsense_exporter
+  - adguard_exporter
+  - pbs_exporter
+  - dozzle
+
+despliegue_local_ntfy_url: http://10.0.30.31/homelab-actualizaciones
+despliegue_local_textfile_dir: "{{ node_exporter_textfile_dir | default('/var/lib/node_exporter/textfile') }}"
