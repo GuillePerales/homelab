@@ -2,9 +2,10 @@
 # (configuración en renovate.json). Corre solo por cron, no por push.
 # Woodpecker lee el espejo de Forgejo, pero Renovate trabaja contra GitHub, que es el origen.
 # Secreto renovate_token: token fine-grained de GitHub limitado a este repo (Contents, Pull
-# requests, Issues y Commit statuses, lectura y escritura). En Woodpecker se limita al evento
-# cron y a la imagen de abajo. Por eso el paso no lleva commands: un secreto limitado a una
-# imagen solo se entrega a pasos que la ejecutan tal cual (plugins).
+# requests, Issues y Commit statuses, lectura y escritura). En Woodpecker se limita solo al
+# evento cron: así el push de una rama con este fichero cambiado no lo recibe.
+# Sin filtro de imagen: un secreto filtrado solo llega a plugins (pasos sin commands, entrypoint
+# ni environment), y Renovate se configura con variables de entorno.
 when:
   - event: cron
     cron: renovate
