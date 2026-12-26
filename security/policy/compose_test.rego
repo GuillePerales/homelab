@@ -56,3 +56,18 @@ test_excepcion_con_ruta_absoluta if {
 		with data.excepciones as {"grupo/app:app": {"privilegiado": "motivo"}}
 	count(avisos_absolutos) == 0
 }
+
+test_carpeta_no_desplegada_no_avisa if {
+	resultado := warn with input as {"services": {"app": {"privileged": true}}}
+		with data.conftest.file.dir as "services/docker-compose/grupo/app"
+		with data.no_desplegados as {"grupo/app": "motivo"}
+	count(resultado) == 0
+}
+
+test_carpeta_fuera_de_la_lista_si_avisa if {
+	resultado := warn with input as {"services": {"app": seguro}}
+		with data.conftest.file.dir as "services/docker-compose/grupo/otra"
+		with data.no_desplegados as {"grupo/app": "motivo"}
+		with input.services.app.privileged as true
+	count(resultado) == 1
+}

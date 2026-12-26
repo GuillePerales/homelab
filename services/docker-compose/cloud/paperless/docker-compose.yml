@@ -69,6 +69,8 @@ services:
     mem_limit: 2048m
     memswap_limit: 2g
     cpus: 2
+    security_opt:
+      - no-new-privileges:true
     labels:
       - 'diun.include_tags=^\d+\.\d+\.\d+$$'
     environment:

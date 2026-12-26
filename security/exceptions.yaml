@@ -1,5 +1,16 @@
 # Excepciones justificadas de security/policy. Clave "carpeta:servicio" (carpeta relativa a
 # services/docker-compose) y, por cada regla exceptuada, el motivo.
+# Carpetas que no corren en ningún host y la política se salta enteras. Al desplegar una, se quita de
+# aquí y tiene que cumplir.
+no_desplegados:
+  ai/openclaw: descartado
+  cloud/nextcloud: sin desplegar
+  core/authentik: descartado por ahora
+  core/nginx-proxy-manager: sin desplegar
+  core/vaultwarden: sin desplegar
+  gaming/pterodactyl: sin desplegar
+  monitoring/uptime-kuma: sin desplegar
+
 excepciones:
   monitoring/homarr:socket-proxy-homarr:
     socket-docker: proxy propio de Homarr para su widget de contenedores (arrancar, parar, reiniciar)
@@ -8,6 +19,7 @@ excepciones:
   devops/pbs:pbs:
     privilegiado: Proxmox Backup Server en contenedor lo necesita para operar sobre el datastore
     capacidades: SYS_ADMIN y SYS_PTRACE, por lo mismo que privileged
+    sin-no-new-privileges: con privileged no aporta aislamiento
   devops/portainer/docker-main:portainer:
     socket-docker: Portainer gestiona los contenedores del host
   devops/portainer/docker-aux:portainer-agent:
