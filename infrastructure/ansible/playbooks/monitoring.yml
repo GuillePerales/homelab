@@ -97,6 +97,17 @@
     - role: dozzle_agent
       tags: [dozzle_agent]
 
+# Antes un `up` a mano sobre el enlace al clon del NAS. La copia de nas-01 sigue aparte
+- name: Deploy Diun on docker-main
+  hosts: docker-main
+  become: true
+  roles:
+    - role: compose_copia
+      vars:
+        compose_copia_proyecto: diun
+        compose_copia_ruta: monitoring/diun
+      tags: [diun]
+
 - name: Deploy Dozzle
   hosts: monitoring
   become: true
@@ -196,9 +207,9 @@
     - role: trivy_scan
       tags: [trivy_scan]
 
-# docker-aux se actualiza solo desde main (modelo pull). Al final: aplica etiquetas de este playbook
+# Los hosts Docker se actualizan solos desde main (modelo pull). Al final: aplica etiquetas de este playbook
 - name: Deploy the local auto-deploy
-  hosts: monitoring
+  hosts: docker_hosts
   become: true
   roles:
     - role: despliegue_local

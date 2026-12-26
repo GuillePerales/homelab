@@ -26,14 +26,15 @@ Hay dos formas de desplegar un servicio Docker en docker-main y conviven a prop�
 
 | Quién lo despliega | Carpeta en el host | De dónde sale el compose |
 |---|---|---|
-| A mano (ntfy, Gatus, Homarr, diun…) | `/opt/appdata/<servicio>/compose/` | Enlace simbólico al clon del repo en el NAS (`docker-main-setup-symlinks.sh`); el clon se actualiza a mano |
+| A mano (ntfy, Gatus, Homarr…) | `/opt/appdata/<servicio>/compose/` | Enlace simbólico al clon del repo en el NAS (`docker-main-setup-symlinks.sh`); el clon se actualiza a mano |
 | Un rol de Ansible (cAdvisor, socket-proxy, agente de Dozzle) | `/opt/<servicio>/` | El rol copia el compose desde `HEAD` en cada ejecución |
+| El rol `compose_copia` (diun) | `/opt/appdata/<servicio>/compose/` | El rol copia el compose en su carpeta de siempre; el `.env` no lo toca |
 
 Los roles no usan el enlace porque entonces el compose dependería de un `git pull` manual en el NAS y
 `--check` ya no diría la verdad: la copia del rol es lo que garantiza que el host tiene lo que hay en el repo.
 Si algún día se quiere unificar, el camino es migrar los servicios manuales a roles, no al revés.
 
-diun y Homarr (a mano) y Dozzle y su agente (por rol) leen Docker a través de `socket_proxy`, que crea
+Homarr (a mano), diun (`compose_copia`) y Dozzle y su agente (por rol) leen Docker a través de `socket_proxy`, que crea
 la red `socket-net`: al reconstruir un host, ese rol va primero.
 
 ## Qué recoge cada grupo

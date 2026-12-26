@@ -53,3 +53,10 @@ cadvisor_container_ip: 10.0.30.39
 
 # Agente de Dozzle (rol dozzle_agent): IP fija en srv-net, en el bloque de docker-main
 dozzle_agent_container_ip: 10.0.30.40
+
+# Despliegue automático (rol despliegue_local). Apagado hasta activar enforce_admins en main y simular
+despliegue_local_activo: false
+despliegue_local_etiquetas:
+  - cadvisor
+  - dozzle_agent
+  - diun

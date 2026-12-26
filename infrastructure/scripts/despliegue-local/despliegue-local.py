@@ -19,6 +19,7 @@ from pathlib import Path
 base = Path(sys.argv[1])
 conf = json.loads((base / "config.json").read_text())
 repo = base / "homelab"
+LIMITE = 600  # segundos por etiqueta; el servicio entero se corta a los 30 min sin llegar a avisar
 
 
 def git(*args):
@@ -49,7 +50,11 @@ def aplicar(etiqueta):
         "ansible-playbook", "-i", "inventory/hosts.yml", "playbooks/monitoring.yml",
         "--limit", conf["host"], "--tags", etiqueta, "-e", "ansible_connection=local",
     ]
-    r = subprocess.run(orden, cwd=repo / "infrastructure/ansible", capture_output=True, text=True)
+    try:
+        r = subprocess.run(orden, cwd=repo / "infrastructure/ansible", capture_output=True, text=True, timeout=LIMITE)
+    except subprocess.TimeoutExpired:
+        print(f"{etiqueta}: sin terminar en {LIMITE} s", file=sys.stderr)
+        return False, False
     print(r.stdout, r.stderr, sep="\n")
     cambios = re.search(rf"^{re.escape(conf['host'])}\s*:.*?changed=(\d+)", r.stdout, re.M)
     return r.returncode == 0 and cambios is not None, bool(cambios and int(cambios.group(1)))
