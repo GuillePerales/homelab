@@ -1,5 +1,4 @@
-# Política de los docker-compose.yml (Conftest). En modo aviso: solo hay reglas `warn`, así que el
-# CI no falla. Cuando no queden avisos sin justificar, pasan a `deny`.
+# Política de los docker-compose.yml (Conftest). En modo bloqueo: un incumplimiento hace fallar el CI.
 # Las excepciones, con su motivo, van en ../exceptions.yaml.
 package main
 
@@ -19,7 +18,7 @@ no_desplegada if {
 	data.no_desplegados[partes[count(partes) - 1]]
 }
 
-warn contains msg if {
+deny contains msg if {
 	not no_desplegada
 	some nombre, svc in input.services
 	some regla, motivo in hallazgos(svc)
@@ -61,8 +60,13 @@ default socket_docker(_) := ""
 
 socket_docker(svc) := "monta el socket de Docker" if {
 	some volumen in svc.volumes
-	contains(origen(volumen), "docker.sock")
+	expone_socket(origen(volumen))
 }
+
+expone_socket(ruta) if contains(ruta, "docker.sock")
+
+# Montar una carpeta que contiene el socket lo expone igual
+expone_socket(ruta) if ruta in {"/", "/run", "/run/", "/var/run", "/var/run/"}
 
 # Sintaxis corta ("origen:destino:modo") y larga ({source, target})
 origen(volumen) := split(volumen, ":")[0] if is_string(volumen)
