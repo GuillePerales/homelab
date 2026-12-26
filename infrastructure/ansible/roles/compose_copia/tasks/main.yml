@@ -110,8 +110,8 @@
 - name: Check that the service answers
   ansible.builtin.uri:
     url: "http://{{ compose_copia_ip.stdout }}:{{ compose_copia_puerto }}{{ compose_copia_salud }}"
-  register: compose_copia_salud
-  until: compose_copia_salud.status == 200
+  register: compose_copia_respuesta          # no puede llamarse como la variable de la ruta
+  until: compose_copia_respuesta.status == 200
   retries: 10
   delay: 3
   when: compose_copia_puerto > 0 and not ansible_check_mode
