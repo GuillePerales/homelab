@@ -5,8 +5,9 @@
 networks:
   srv-net:
     external: true
-  socket-net:
-    external: true
+  # Solo entre Homarr y su proxy, que puede arrancar y parar contenedores
+  homarr-docker:
+    internal: true
 services:
   homarr:
     container_name: homarr
@@ -18,14 +19,55 @@ services:
     networks:
       srv-net:
         ipv4_address: ${CONTAINER_IP}
-      socket-net:
+      homarr-docker:
     environment:
       - SECRET_ENCRYPTION_KEY=${SECRET_ENCRYPTION_KEY}
       - DB_DRIVER=better-sqlite3
       - DB_URL=/appdata/db.sqlite
       - TZ=${TZ}
-      # Widget de contenedores, en solo lectura por socket-proxy: no puede arrancarlos ni pararlos
-      - DOCKER_HOSTNAMES=socket-proxy
+      # Widget de contenedores, por su propio proxy: ver, arrancar, parar y reiniciar
+      - DOCKER_HOSTNAMES=socket-proxy-homarr
       - DOCKER_PORTS=2375
     volumes:
       - ${APPDATA}:/appdata
+
+  # Proxy propio y no el compartido (../socket-proxy): así diun y Dozzle siguen sin poder parar nada.
+  # Permite arrancar, parar, reiniciar y matar contenedores; no crearlos, borrarlos ni ejecutar en ellos.
+  socket-proxy-homarr:
+    image: lscr.io/linuxserver/socket-proxy:3.4.10
+    container_name: socket-proxy-homarr
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run
+    environment:
+      - TZ=${TZ}
+      - LOG_LEVEL=warning
+      - CONTAINERS=1
+      - ALLOW_LOGS=1
+      - IMAGES=1
+      - INFO=1
+      - EVENTS=1
+      - PING=1
+      - VERSION=1
+      - POST=0
+      - ALLOW_START=1
+      - ALLOW_STOP=1
+      - ALLOW_RESTARTS=1
+      - ALLOW_ARCHIVE=0
+      - ALLOW_EXPORT=0
+      - EXEC=0
+      - TIMEOUT_CLIENT=1440
+      - TIMEOUT_SERVER=1440
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - homarr-docker
