@@ -9,7 +9,7 @@ x-homelab:
 
 services:
   dozzle:
-    image: amir20/dozzle:v11.6.6
+    image: amir20/dozzle:v11.6.7
     container_name: dozzle
     mem_limit: 256m
     security_opt:

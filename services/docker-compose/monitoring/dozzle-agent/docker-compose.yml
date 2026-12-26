@@ -11,7 +11,7 @@ x-homelab:
 
 services:
   dozzle-agent:
-    image: amir20/dozzle:v11.6.6
+    image: amir20/dozzle:v11.6.7
     container_name: dozzle-agent
     mem_limit: 128m
     security_opt:
