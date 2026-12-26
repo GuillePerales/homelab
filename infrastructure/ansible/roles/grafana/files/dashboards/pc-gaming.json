@@ -723,7 +723,7 @@
     },
     {
       "type": "stat",
-      "title": "Última partida cerrada",
+      "title": "Última partida",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

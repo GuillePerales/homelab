@@ -354,10 +354,32 @@ def velocidad(titulo, expr, x, y, w, h, unit, color):
     return p
 
 
-def velocidades(y):
-    return [velocidad("Speed Test: bajada", "max(speedtest_tracker_download_bits)", 0, y, 8, 5, "bps", "green"),
-            velocidad("Speed Test: subida", "max(speedtest_tracker_upload_bits)", 8, y, 8, 5, "bps", "green"),
-            velocidad("Latencia", "max(speedtest_tracker_ping_ms)", 16, y, 8, 5, "ms", "blue")]
+def velocidades(y, huecos=((0, 8), (8, 8), (16, 8))):
+    (xb, wb), (xs, ws), (xl, wl) = huecos
+    return [velocidad("Speed Test: bajada", "max(speedtest_tracker_download_bits)", xb, y, wb, 5, "bps", "green"),
+            velocidad("Speed Test: subida", "max(speedtest_tracker_upload_bits)", xs, y, ws, 5, "bps", "green"),
+            velocidad("Latencia", "max(speedtest_tracker_ping_ms)", xl, y, wl, 5, "ms", "blue")]
+
+
+def dns(y):
+    estado_ = panel("stat", "DNS", [consulta(
+        "(max(adguard_running) * max(adguard_protection_enabled)) and on() "
+        "(sum(increase(adguard_scrape_errors_total[5m])) == 0) or vector(0)", instant=True)], 16, y, 4, 5,
+        defaults={"thresholds": pasos((None, "red"), (1, "green")), "noValue": "–",
+                  "mappings": [{"type": "value", "options": {"0": {"text": "Fallo", "color": "red"},
+                                                             "1": {"text": "Activo", "color": "green"}}}]},
+        options={"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none",
+                 "textMode": "value", "justifyMode": "center"})
+    estado_["description"] = "AdGuard Home en marcha y con la protección activada."
+    bloqueado = panel("stat", "DNS bloqueado",
+                      [consulta("100 * sum(adguard_queries_blocked) / sum(adguard_queries)")], 20, y, 4, 5,
+                      defaults={"thresholds": pasos((None, "orange")), "noValue": "–", "unit": "percent",
+                                "decimals": 1},
+                      options={"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background",
+                               "graphMode": "area", "textMode": "value", "justifyMode": "center"})
+    bloqueado["description"] = "Porcentaje de consultas bloqueadas, últimas 24 h."
+    estado_["id"], bloqueado["id"] = 39, 40
+    return [estado_, bloqueado]
 
 
 def speedtest(x, y, w, h):
@@ -439,7 +461,7 @@ def cabecera(equipos):
         libre_nas("tank", 6, 11),
         libre_nas("vault", 9, 11),
         disco_nas,
-        *velocidades(18),
+        *velocidades(18, ((0, 6), (6, 6), (12, 4))),
     ]
 
 
@@ -566,7 +588,11 @@ def vision_global(mapa):
     for p in paneles:
         if p["type"] == "timeseries":
             p["options"]["legend"] = leyenda_tabla("lastNotNull")
-    return dashboard("homelab-vision-global", "Homelab · Visión global", ["homelab", "nodos"], [], paneles, "now-6h")
+    d = dashboard("homelab-vision-global", "Homelab · Visión global", ["homelab", "nodos"], [], paneles, "now-6h")
+    # DNS va junto a la latencia con ids propios, para no renumerar el resto
+    i = next(n for n, p in enumerate(d["panels"]) if p["title"] == "Latencia") + 1
+    d["panels"][i:i] = dns(18)
+    return d
 
 
 # ── Host ────────────────────────────────────────────────────────────────────────
@@ -883,7 +909,7 @@ def partidas():
     def ultima(metrica):
         return f'{de(metrica)} and on (game, start) ({inicio} == scalar(max({inicio})))'
 
-    titulo = caja("Última partida cerrada", ultima("start_timestamp_seconds"), 0, 9, fondo_="orange")
+    titulo = caja("Última partida", ultima("start_timestamp_seconds"), 0, 9, fondo_="orange")
     titulo["description"] = ("Fechada por su inicio, aunque acabe pasada la medianoche. La partida en curso no sale "
                              "hasta que se cierra su registro de MangoHud.")
     titulo["fieldConfig"]["defaults"]["displayName"] = "${__field.labels.game} · ${__field.labels.start}"
