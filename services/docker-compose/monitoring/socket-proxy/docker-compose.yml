@@ -40,9 +40,10 @@ services:
       - ALLOW_ARCHIVE=0
       - ALLOW_EXPORT=0
       - EXEC=0
-      # Los flujos de eventos y de logs pasan mucho rato callados (el valor por defecto es 10m)
-      - TIMEOUT_CLIENT=24h
-      - TIMEOUT_SERVER=24h
+      # Los flujos de eventos y de logs pasan mucho rato callados. En minutos: la imagen añade la m
+      # (por defecto 10)
+      - TIMEOUT_CLIENT=1440
+      - TIMEOUT_SERVER=1440
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     healthcheck:
