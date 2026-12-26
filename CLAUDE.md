@@ -13,6 +13,8 @@ Lo mismo que corre el CI (`.github/workflows/lint.yml`, `.woodpecker/tofu-plan.y
 - README: `bash infrastructure/scripts/readme-check/readme-check.sh`
 - Todo junto (yamllint, shellcheck, gitleaks, sops, README, ansible-lint): `pre-commit run --all-files`
 
+Tras desplegar, lo anterior no basta: la skill `verify` comprueba el servicio en marcha.
+
 ## Gotchas
 
 - Repo **público**. El README y README-es son el escaparate de portfolio: tienen que reflejar el estado real del repo (servicios, fases, arquitectura) y nunca llevan IPs, rutas del NAS, puertos expuestos, usuarios ni dominios internos. `readme-check.sh` lo comprueba en pre-commit y en el CI.
