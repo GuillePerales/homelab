@@ -33,3 +33,13 @@ groups:
         annotations:
           summary: "El inventario de medios lleva más de 8 días sin generarse"
           description: "El cron semanal del NAS no ha terminado bien: el listado de películas, series, libros y juegos está atrasado."
+
+      # despliegue-local (cada 10 min en docker-aux): si el timer muere, nadie más lo diría
+      - alert: DespliegueLocalParado
+        expr: time() - despliegue_local_ultima_pasada_timestamp_seconds > 3600
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "El despliegue automático de {{ $labels.host }} está parado"
+          description: "despliegue-local no termina una pasada desde hace más de una hora."

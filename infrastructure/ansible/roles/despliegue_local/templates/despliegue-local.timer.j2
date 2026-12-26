@@ -1,0 +1,9 @@
+[Unit]
+Description=Busca cambios en el repo del homelab
+
+[Timer]
+OnCalendar={{ despliegue_local_on_calendar }}
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target
