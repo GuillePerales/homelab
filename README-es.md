@@ -53,7 +53,7 @@ Homelab personal gestionado íntegramente como Infraestructura como Código. Dos
 |---|---|---|
 | Proxmox | Nodo único | **Clúster de 3 nodos: pve-router + pve-main + pve-aux** |
 | docker-main | No existía | LXC Debian 13, VLAN 30, 6GB RAM |
-| docker-aux | No existía | LXC Debian 13, VLAN 30, 9GB RAM |
+| docker-aux | No existía | LXC Debian 13, VLAN 30, 4GB RAM |
 | Red macvlan | Solo NAS | Los 3 hosts Docker con rangos no solapados |
 | Portainer | No existía | Server en docker-main + Agents en aux y nas |
 | Almacenamiento NFS clúster | Solo NAS | `tank/vms/images` montado en pve-main y pve-aux |
@@ -86,7 +86,6 @@ Proxmox VE ya está instalado. No estará encendido 24/7: se despierta por Wake-
 | ID | Dispositivo | Especificaciones | Rol |
 |---|---|---|---|
 | HW-WKS-01 | PC de sobremesa | 32GB DDR5, Ryzen 7 9700X | Estación de trabajo principal |
-| HW-WKS-02 | PC de sobremesa | 32GB DDR4, i7-7700K | Secundaria / estación de desarrollo |
 
 ---
 
@@ -114,9 +113,10 @@ La topología completa, de internet a cada contenedor, está en el [mapa del pri
 |---|---|---|---|---|
 | 5 | INFRA | XX.XX | ISP directo | Hardware físico: Proxmox, TrueNAS, IPMI |
 | 10 | MGMT | XX.XX | ISP directo | Gestión: OPNsense |
-| 15 | AI | XX.XX | ISP directo | Agentes AI (OpenClaw) — firewall estricto |
+| 15 | AI | XX.XX | ISP directo | Reservada para agentes AI, sin uso — firewall estricto |
 | 20 | DEVICES | XX.XX | ISP directo | Dispositivos personales |
 | 30 | SRV | XX.XX | Lista de puertos permitidos (hosts concretos por ProtonVPN + kill switch) | Stacks Docker, workloads K3s |
+| 40 | GAME | XX.XX | ISP directo | Gaming |
 | 50 | IOT | XX.XX | ISP directo | IoT no confiable — solo internet |
 | 99 | GUEST | XX.XX | Ninguna (sin reglas aún) | Invitados — previsto solo internet |
 
@@ -132,8 +132,8 @@ La topología completa, de internet a cada contenedor, está en el [mapa del pri
 | 5 (INFRA) | T | U | U | U | U | Hardware físico |
 | 10 (MGMT) | T | - | - | - | - | Servicios virtualizados |
 | 15 (AI) | T | - | - | - | - | VLAN AI aislada |
-| 30 (SRV) | T | - | - | - | **T** | Servicios — **P6 Tagged requerido para contenedores NAS** |
-| 50 (IOT) | T | - | - | - | - | IoT aislado |
+| 20 (DEVICES) | T | - | - | - | - | Dispositivos personales |
+| 30 (SRV) | T | **T** | **T** | **T** | **T** | Servicios — etiquetada en cada puerto que lleva contenedores o VM |
 
 > **P6 VLAN 30 Tagged:** Necesario para que los contenedores Docker en el NAS con direcciones macvlan `srv-net` sean accesibles desde fuera del NAS. Sin esto, el tráfico VLAN 30 queda confinado dentro del NAS.
 
@@ -142,9 +142,10 @@ La topología completa, de internet a cada contenedor, está en el [mapa del pri
 | Puerto | Dispositivo | VLAN | Rol |
 |---|---|---|---|
 | P1 | pve-router igb3 | Trunk (todas las VLANs tagged) | Trunk router OPNsense |
-| P2 | pve-aux | INFRA (5), untagged | Nodo Proxmox |
-| P3 | wks-02 | INFRA (5), untagged | Estación de desarrollo |
-| P4 | pve-main | INFRA (5), untagged | Nodo Proxmox |
+| P2 | pve-aux | INFRA (5) untagged + SRV (30) tagged | Nodo Proxmox |
+| P3 | pve-lab | INFRA (5) untagged + SRV (30) tagged | Nodo de laboratorio a demanda |
+| P4 | pve-main | INFRA (5) untagged + SRV (30) tagged | Nodo Proxmox |
+| P5 | Puente Philips Hue | INFRA (5), untagged | Luces |
 | P6 | nas-01 | INFRA (5) untagged + SRV (30) tagged | NAS |
 | P8 | wks-01 | INFRA (5), untagged | Estación de trabajo principal |
 
@@ -152,9 +153,9 @@ La topología completa, de internet a cada contenedor, está en el [mapa del pri
 
 | VLAN | Rango dinámico | Reservas estáticas |
 |---|---|---|
-| 5 (INFRA) | .100–.200 | nas-01, pve-main, pve-aux, wks-01, wks-02 |
+| 5 (INFRA) | .100–.200 | nas-01, pve-main, pve-aux, wks-01 |
 | 10 (MGMT) | .100–.200 | OPNsense |
-| 30 (SRV) | .100–.254 | `.10–.63` reservado para contenedores macvlan |
+| 30 (SRV) | .100–.254 | `.10–.64` reservado para contenedores macvlan |
 | 50 (IOT) | .100–.200 | — |
 
 ### 3.5 Rangos de direcciones macvlan (VLAN 30 — sin solapamiento)

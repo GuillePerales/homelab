@@ -86,7 +86,6 @@ Proxmox VE is installed. It will not run 24/7: it is woken via Wake-on-LAN (with
 | ID | Device | Specs | Role |
 |---|---|---|---|
 | HW-WKS-01 | Desktop PC | 32GB DDR5, Ryzen 7 9700X | Primary workstation |
-| HW-WKS-02 | Desktop PC | 32GB DDR4, i7-7700K | Secondary / dev workstation |
 
 ---
 
@@ -114,9 +113,10 @@ The full topology, from the internet to every container, is in the [map at the t
 |---|---|---|---|---|
 | 5 | INFRA | XX.XX | Direct ISP | Physical hardware: Proxmox, TrueNAS, IPMI |
 | 10 | MGMT | XX.XX | Direct ISP | Management: OPNsense |
-| 15 | AI | XX.XX | Direct ISP | AI agents (OpenClaw) — strict firewall |
+| 15 | AI | XX.XX | Direct ISP | Reserved for AI agents, not in use — strict firewall |
 | 20 | DEVICES | XX.XX | Direct ISP | Personal devices |
 | 30 | SRV | XX.XX | Port allowlist (selected hosts via ProtonVPN + kill switch) | Docker stacks, K3s workloads |
+| 40 | GAME | XX.XX | Direct ISP | Gaming |
 | 50 | IOT | XX.XX | Direct ISP | Untrusted IoT — internet only |
 | 99 | GUEST | XX.XX | None (no rules yet) | Guests — planned as internet only |
 
@@ -132,8 +132,8 @@ The full topology, from the internet to every container, is in the [map at the t
 | 5 (INFRA) | T | U | U | U | U | Physical hardware |
 | 10 (MGMT) | T | - | - | - | - | Virtualized services |
 | 15 (AI) | T | - | - | - | - | AI VLAN isolated |
-| 30 (SRV) | T | - | - | - | **T** | Services — **P6 Tagged required for NAS containers** |
-| 50 (IOT) | T | - | - | - | - | IoT isolated |
+| 20 (DEVICES) | T | - | - | - | - | Personal devices |
+| 30 (SRV) | T | **T** | **T** | **T** | **T** | Services — tagged on every port that carries containers or VMs |
 
 > **P6 VLAN 30 Tagged:** Required so Docker containers on the NAS with macvlan `srv-net` addresses are reachable from outside the NAS. Without this, VLAN 30 traffic stays confined to the NAS.
 
@@ -142,9 +142,10 @@ The full topology, from the internet to every container, is in the [map at the t
 | Port | Device | VLAN | Role |
 |---|---|---|---|
 | P1 | pve-router igb3 | Trunk (all VLANs tagged) | OPNsense router trunk |
-| P2 | pve-aux | INFRA (5), untagged | Proxmox node |
-| P3 | wks-02 | INFRA (5), untagged | Dev workstation |
-| P4 | pve-main | INFRA (5), untagged | Proxmox node |
+| P2 | pve-aux | INFRA (5) untagged + SRV (30) tagged | Proxmox node |
+| P3 | pve-lab | INFRA (5) untagged + SRV (30) tagged | On-demand lab node |
+| P4 | pve-main | INFRA (5) untagged + SRV (30) tagged | Proxmox node |
+| P5 | Philips Hue bridge | INFRA (5), untagged | Lights |
 | P6 | nas-01 | INFRA (5) untagged + SRV (30) tagged | NAS |
 | P8 | wks-01 | INFRA (5), untagged | Primary workstation |
 
@@ -152,9 +153,9 @@ The full topology, from the internet to every container, is in the [map at the t
 
 | VLAN | Dynamic range | Static reservations |
 |---|---|---|
-| 5 (INFRA) | .100–.200 | nas-01, pve-main, pve-aux, wks-01, wks-02 |
+| 5 (INFRA) | .100–.200 | nas-01, pve-main, pve-aux, wks-01 |
 | 10 (MGMT) | .100–.200 | OPNsense |
-| 30 (SRV) | .100–.254 | `.10–.63` reserved for macvlan containers |
+| 30 (SRV) | .100–.254 | `.10–.64` reserved for macvlan containers |
 | 50 (IOT) | .100–.200 | — |
 
 ### 3.5 Macvlan address ranges (VLAN 30 — no overlap)
