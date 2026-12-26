@@ -54,6 +54,7 @@ services:
   # proyecto, desde donde se llega a ntfy por la ruta del shim del host.
   vigilar:
     image: finextract:local
+    mem_limit: 256m
     profiles: ["tareas"]
     command:
       - vigilar
@@ -81,6 +82,7 @@ services:
 
   recordar:
     image: finextract:local
+    mem_limit: 256m
     profiles: ["tareas"]
     command: ["recordar"]
     user: "3000:3000"
@@ -95,6 +97,7 @@ services:
   # Solo lee la base; monta los datos con escritura porque SQLite puede necesitarla para abrirla.
   aviso-balance:
     image: finextract:local
+    mem_limit: 256m
     profiles: ["tareas"]
     command:
       - aviso-balance
@@ -116,6 +119,7 @@ services:
   # operaciones y avisa por ntfy solo con cifras si alguno falla. Solo escribe en la base: sin montaje de extractos.
   precios:
     image: finextract:local
+    mem_limit: 256m
     profiles: ["tareas"]
     command:
       - actualizar-precios

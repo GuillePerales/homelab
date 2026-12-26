@@ -13,7 +13,14 @@ clave(nombre) := sprintf("%s:%s", [partes[count(partes) - 1], nombre]) if {
 
 exceptuado(nombre, regla) if data.excepciones[clave(nombre)][regla]
 
+# Carpetas que no corren en ningún host: no se revisan hasta que salgan de la lista
+no_desplegada if {
+	partes := split(data.conftest.file.dir, "services/docker-compose/")
+	data.no_desplegados[partes[count(partes) - 1]]
+}
+
 warn contains msg if {
+	not no_desplegada
 	some nombre, svc in input.services
 	some regla, motivo in hallazgos(svc)
 	not exceptuado(nombre, regla)

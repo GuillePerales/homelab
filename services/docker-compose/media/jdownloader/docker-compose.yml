@@ -8,6 +8,9 @@ services:
     image: jlesage/jdownloader-2:v26.03.1
     container_name: jdownloader
     restart: unless-stopped
+    mem_limit: 1024m
+    security_opt:
+      - no-new-privileges:true
     networks:
       srv-net:
         ipv4_address: ${CONTAINER_IP}
