@@ -5,6 +5,8 @@
 networks:
   srv-net:
     external: true
+  socket-net:
+    external: true
 services:
   homarr:
     container_name: homarr
@@ -16,12 +18,14 @@ services:
     networks:
       srv-net:
         ipv4_address: ${CONTAINER_IP}
+      socket-net:
     environment:
       - SECRET_ENCRYPTION_KEY=${SECRET_ENCRYPTION_KEY}
       - DB_DRIVER=better-sqlite3
       - DB_URL=/appdata/db.sqlite
       - TZ=${TZ}
+      # Widget de contenedores, en solo lectura por socket-proxy: no puede arrancarlos ni pararlos
+      - DOCKER_HOSTNAMES=socket-proxy
+      - DOCKER_PORTS=2375
     volumes:
-      # Solo para el widget de contenedores
-      - /var/run/docker.sock:/var/run/docker.sock:ro
       - ${APPDATA}:/appdata

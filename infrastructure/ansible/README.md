@@ -12,7 +12,7 @@ privadas y este repo ya publica otras. Los secretos nunca: van por entorno desde
 | `inventory/hosts.yml` | Los nodos y sus grupos: `proxmox`, `proxmox_a_demanda`, `docker_hosts`, `k3s_nodes`, `nas`, `monitoring` |
 | `inventory/host_vars/<nodo>.yml` | Lo propio de cada nodo (IP desde la que Prometheus lo lee, IP de sus contenedores…) |
 | `playbooks/monitoring.yml` | El stack de monitorización: un play por rol, con una etiqueta (`tags`) por rol |
-| `roles/` | `node_exporter`, `smartctl_exporter`, `cadvisor`, `blackbox`, `qbittorrent_exporter`, `dozzle`, `dozzle_agent`, `pve_exporter`, `opnsense_exporter`, `pbs_exporter`, `prometheus`, `alertmanager`, `grafana` |
+| `roles/` | `node_exporter`, `smartctl_exporter`, `cadvisor`, `socket_proxy`, `blackbox`, `qbittorrent_exporter`, `dozzle`, `dozzle_agent`, `pve_exporter`, `opnsense_exporter`, `pbs_exporter`, `prometheus`, `alertmanager`, `grafana` |
 
 Ansible no corre en Windows: se lanza desde Linux o desde WSL. Desde WSL, `run-from-wsl.sh` hace el trabajo pesado: exporta `HEAD` (en Windows el árbol de trabajo está en CRLF), resuelve la IP y el usuario de cada nodo con `ssh -G` sobre el `~/.ssh/config` y copia la clave con permisos válidos. Los secretos entran por el entorno del que llama.
 
@@ -27,11 +27,14 @@ Hay dos formas de desplegar un servicio Docker en docker-main y conviven a prop�
 | Quién lo despliega | Carpeta en el host | De dónde sale el compose |
 |---|---|---|
 | A mano (ntfy, Gatus, Homarr, diun…) | `/opt/appdata/<servicio>/compose/` | Enlace simbólico al clon del repo en el NAS (`docker-main-setup-symlinks.sh`); el clon se actualiza a mano |
-| Un rol de Ansible (cAdvisor, agente de Dozzle) | `/opt/<servicio>/` | El rol copia el compose desde `HEAD` en cada ejecución |
+| Un rol de Ansible (cAdvisor, socket-proxy, agente de Dozzle) | `/opt/<servicio>/` | El rol copia el compose desde `HEAD` en cada ejecución |
 
 Los roles no usan el enlace porque entonces el compose dependería de un `git pull` manual en el NAS y
 `--check` ya no diría la verdad: la copia del rol es lo que garantiza que el host tiene lo que hay en el repo.
 Si algún día se quiere unificar, el camino es migrar los servicios manuales a roles, no al revés.
+
+diun y Homarr (a mano) y Dozzle y su agente (por rol) leen Docker a través de `socket_proxy`, que crea
+la red `socket-net`: al reconstruir un host, ese rol va primero.
 
 ## Qué recoge cada grupo
 
@@ -39,7 +42,7 @@ Si algún día se quiere unificar, el camino es migrar los servicios manuales a 
 |---|---|---|
 | `proxmox` | `node_exporter`, `smartctl_exporter` | métricas del nodo (`:9100`) y SMART de sus discos (`:9633`) |
 | `proxmox_a_demanda` | ninguno de monitorización (solo `proxmox-node-setup`, `beszel-agent`, `apagado-inactividad`, `drivers-a-demanda`, `plantillas-lab` y `videos-lab`) | nada: pasa casi todo el tiempo apagado |
-| `docker_hosts` | `node_exporter`, `cadvisor` | métricas del host y de sus contenedores |
+| `docker_hosts` | `node_exporter`, `cadvisor`, `socket_proxy` | métricas del host y de sus contenedores |
 | `dozzle_agents` | `dozzle_agent` | nada en Prometheus: deja al Dozzle de docker-aux leer los logs de sus contenedores |
 | `k3s_nodes` | `node_exporter` | métricas del nodo |
 | `nas` | ninguno (es un appliance) | node_exporter (modo host), cAdvisor y SMART, los tres en contenedores desplegados a mano; sus IPs van en `monitoring_address`, `cadvisor_container_ip` y `smartctl_address` |

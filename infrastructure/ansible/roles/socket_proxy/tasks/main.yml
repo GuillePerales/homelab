@@ -1,0 +1,31 @@
+---
+- name: Create the stack directory
+  ansible.builtin.file:
+    path: "{{ socket_proxy_stack_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy the repo compose file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../services/docker-compose/monitoring/socket-proxy/docker-compose.yml"
+    dest: "{{ socket_proxy_stack_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Start the stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ socket_proxy_stack_dir }}"
+    project_name: socket-proxy
+    state: present
+
+- name: Wait until the proxy is healthy
+  ansible.builtin.command: docker inspect -f "{% raw %}{{.State.Health.Status}}{% endraw %}" socket-proxy
+  register: socket_proxy_health
+  until: socket_proxy_health.stdout == 'healthy'
+  retries: 12
+  delay: 5
+  changed_when: false
+  when: not ansible_check_mode

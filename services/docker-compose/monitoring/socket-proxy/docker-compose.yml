@@ -1,0 +1,59 @@
+---
+# socket-proxy — da la API de Docker en solo lectura a quien solo necesita leerla (diun, Dozzle y
+# sus agentes, Homarr), para que ninguno monte docker.sock. Uno por host Docker. Lo despliega el rol
+# socket_proxy de Ansible (en el NAS, a mano) y tiene que arrancar antes que sus consumidores: es
+# quien crea la red socket-net.
+#
+# Solo vive en socket-net, una red bridge interna: sin IP en srv-net y sin puertos publicados. La
+# API va sin autenticación, así que no se abre a ninguna otra red.
+#
+# Ojo: POST=0 impide crear o modificar contenedores, pero el inspect (variables de entorno, con sus
+# secretos) y los logs de todos los contenedores del host se siguen pudiendo leer.
+services:
+  socket-proxy:
+    image: lscr.io/linuxserver/socket-proxy:3.4.10
+    container_name: socket-proxy
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run
+    environment:
+      - TZ=Europe/Madrid
+      # Con info registra cada petición: sirve para ver los 403
+      - LOG_LEVEL=${SOCKET_PROXY_LOG_LEVEL:-warning}
+      # Lectura: lo que piden diun, Dozzle y Homarr
+      - CONTAINERS=1
+      - ALLOW_LOGS=1
+      - IMAGES=1
+      - INFO=1
+      - EVENTS=1
+      - PING=1
+      - VERSION=1
+      # Nada de escritura, ejecución ni descarga de ficheros
+      - POST=0
+      - ALLOW_START=0
+      - ALLOW_STOP=0
+      - ALLOW_RESTARTS=0
+      - ALLOW_ARCHIVE=0
+      - ALLOW_EXPORT=0
+      - EXEC=0
+      # Los flujos de eventos y de logs pasan mucho rato callados (el valor por defecto es 10m)
+      - TIMEOUT_CLIENT=24h
+      - TIMEOUT_SERVER=24h
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - socket-net
+
+networks:
+  socket-net:
+    name: socket-net
+    internal: true

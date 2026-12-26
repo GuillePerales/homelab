@@ -1,6 +1,8 @@
 # Excepciones justificadas de security/policy. Clave "carpeta:servicio" (carpeta relativa a
 # services/docker-compose) y, por cada regla exceptuada, el motivo.
 excepciones:
+  monitoring/socket-proxy:socket-proxy:
+    socket-docker: es quien da la API en solo lectura a los demás, para que no monten el socket
   devops/pbs:pbs:
     privilegiado: Proxmox Backup Server en contenedor lo necesita para operar sobre el datastore
     capacidades: SYS_ADMIN y SYS_PTRACE, por lo mismo que privileged
