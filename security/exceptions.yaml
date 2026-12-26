@@ -33,11 +33,16 @@ excepciones:
   media/mularr:gluetun:
     capacidades: NET_ADMIN para crear el túnel VPN
   monitoring/beszel-agent/docker-hosts:beszel-agent:
+    socket-docker: lee las métricas por contenedor; se acepta el acceso directo a la API
     red-host: necesita ver las interfaces reales del host
   monitoring/beszel-agent/nas-01:beszel-agent:
+    socket-docker: lee las métricas por contenedor; se acepta el acceso directo a la API
     red-host: necesita ver las interfaces reales del host
     capacidades: SYS_RAWIO para leer S.M.A.R.T.
+  monitoring/cadvisor:cadvisor:
+    socket-docker: monta / y /var/run para medir cada contenedor; se acepta el acceso directo a la API
   monitoring/node-exporter-nas:node-exporter:
+    socket-docker: monta / en solo lectura para medir los discos del NAS, y eso incluye el socket
     red-host: mide la red del NAS, no la del contenedor
     pid-host: mide los procesos del NAS, no los del contenedor
   monitoring/smartctl-exporter/nas-01:smartctl-exporter:

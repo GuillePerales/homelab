@@ -5,7 +5,7 @@ import rego.v1
 seguro := {"mem_limit": "128m", "security_opt": ["no-new-privileges:true"]}
 
 avisos(svc, excepciones) := resultado if {
-	resultado := warn with input as {"services": {"app": svc}}
+	resultado := deny with input as {"services": {"app": svc}}
 		with data.conftest.file.dir as "services/docker-compose/grupo/app"
 		with data.excepciones as excepciones
 }
@@ -32,6 +32,12 @@ test_socket_en_solo_lectura_tambien_avisa if {
 	count(avisos(object.union(seguro, {"volumes": ["/var/run/docker.sock:/var/run/docker.sock:ro"]}), {})) == 1
 }
 
+test_carpeta_que_contiene_el_socket if {
+	every origen in ["/", "/run", "/var/run"] {
+		count(avisos(object.union(seguro, {"volumes": [sprintf("%s:/host:ro", [origen])]}), {})) == 1
+	}
+}
+
 test_socket_en_sintaxis_larga if {
 	volumen := {"type": "bind", "source": "/var/run/docker.sock", "target": "/var/run/docker.sock"}
 	count(avisos(object.union(seguro, {"volumes": [volumen]}), {})) == 1
@@ -51,21 +57,21 @@ test_excepcion_solo_de_su_regla if {
 }
 
 test_excepcion_con_ruta_absoluta if {
-	avisos_absolutos := warn with input as {"services": {"app": object.union(seguro, {"privileged": true})}}
+	avisos_absolutos := deny with input as {"services": {"app": object.union(seguro, {"privileged": true})}}
 		with data.conftest.file.dir as "/srv/repo/services/docker-compose/grupo/app"
 		with data.excepciones as {"grupo/app:app": {"privilegiado": "motivo"}}
 	count(avisos_absolutos) == 0
 }
 
 test_carpeta_no_desplegada_no_avisa if {
-	resultado := warn with input as {"services": {"app": {"privileged": true}}}
+	resultado := deny with input as {"services": {"app": {"privileged": true}}}
 		with data.conftest.file.dir as "services/docker-compose/grupo/app"
 		with data.no_desplegados as {"grupo/app": "motivo"}
 	count(resultado) == 0
 }
 
 test_carpeta_fuera_de_la_lista_si_avisa if {
-	resultado := warn with input as {"services": {"app": seguro}}
+	resultado := deny with input as {"services": {"app": seguro}}
 		with data.conftest.file.dir as "services/docker-compose/grupo/otra"
 		with data.no_desplegados as {"grupo/app": "motivo"}
 		with input.services.app.privileged as true

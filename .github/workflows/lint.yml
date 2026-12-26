@@ -63,7 +63,7 @@ jobs:
       - name: srv-net-check
         if: ${{ !cancelled() }}
         run: python3 infrastructure/scripts/srv-net-check/srv-net-check.py
-      # Política de los compose (security/policy). De momento solo avisa: falla si fallan sus tests
+      # Política de los compose (security/policy). Falla si un compose la incumple o si fallan sus tests
       - name: conftest
         if: ${{ !cancelled() }}
         env:

@@ -15,7 +15,7 @@ What this platform does not solve today. It is split into limits that come from 
 
 - **Most `.env` files are not in the repository.** Only some services have an encrypted `sops.env`; the rest are recovered from backups.
 - **Deployment is manual.** Merging a change does not apply it: each host is updated by hand.
-- **Security policy only warns.** CI checks the Compose files for privileged containers, Docker socket mounts or missing memory limits, but it does not reject them yet.
+- **Security policy has exceptions.** CI rejects privileged containers, Docker socket mounts and missing memory limits, except for the documented cases; folders that are not deployed are not checked.
 - **Read-only Docker access is still sensitive.** Services that only need to read go through a socket proxy that blocks writes (the dashboard has its own, which also allows starting and stopping containers), but they can still read every container's environment variables and logs. The Beszel agent and cAdvisor still reach the socket directly.
 - **Hardening is partial.** Few services set memory limits, `no-new-privileges` or a healthcheck.
 - **Recovery is only partly rehearsed.** A container restore has been timed and a partial cloud restore has worked; a full rebuild from nothing has not been run end to end.

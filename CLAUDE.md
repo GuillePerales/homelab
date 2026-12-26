@@ -8,7 +8,7 @@ Lo mismo que corre el CI (`.github/workflows/lint.yml`, `.woodpecker/tofu-plan.y
 - Ansible: `ANSIBLE_CONFIG=$PWD/infrastructure/ansible/ansible.cfg ansible-lint infrastructure/ansible/` (sin el `ANSIBLE_CONFIG`, desde la raíz no encuentra los roles)
 - OpenTofu: `cd infrastructure/opentofu/proxmox && tofu fmt -check -recursive && tofu init -backend=false && tofu validate`
 - Compose: `docker compose config -q` en la carpeta del servicio tocado (con `--env-file .env.example` si lo tiene; el job `compose-validate` del CI rellena las variables que falten)
-- Política de compose: `conftest verify -p security/policy && git ls-files 'services/docker-compose/*docker-compose.yml' | xargs conftest test -p security/policy -d security/exceptions.yaml` (solo avisa; las excepciones van con su motivo)
+- Política de compose: `conftest verify -p security/policy && git ls-files 'services/docker-compose/*docker-compose.yml' | xargs conftest test -p security/policy -d security/exceptions.yaml` (bloquea; las excepciones van con su motivo)
 - Secretos: `bash infrastructure/scripts/sops-env/sops-env.sh check` (todo `sops.env` cifrado)
 - README: `bash infrastructure/scripts/readme-check/readme-check.sh`
 - Todo junto (yamllint, shellcheck, gitleaks, sops, README, ansible-lint): `pre-commit run --all-files`
