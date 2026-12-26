@@ -2,6 +2,9 @@
 # prometheus-pve-exporter — métricas del clúster de Proxmox (nodos, VM, CT, almacenamiento, quórum)
 # leídas por la API con un token de solo lectura. Lo despliega el rol pve_exporter de Ansible en
 # docker-aux; Prometheus lo consulta por su IP en srv-net y le dice a qué nodo preguntar (`target`).
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   pve-exporter:
     image: prompve/prometheus-pve-exporter:3.12.0

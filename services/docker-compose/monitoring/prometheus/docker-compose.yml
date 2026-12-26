@@ -1,4 +1,7 @@
 ---
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   prometheus:
     image: prom/prometheus:v3.15.1

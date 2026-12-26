@@ -4,6 +4,9 @@
 # Los documentos (medios, entrada y exportación) viven en el NAS, por el bind NFS de docker-main; la base de datos
 # y la configuración, en el disco del CT. Todos los contenedores llevan límite de memoria (y de CPU el servidor):
 # docker-main comparte recursos con otros servicios.
+x-homelab:
+  hosts: [docker-main]
+
 services:
   paperless-broker:
     image: redis:7.4.12-alpine

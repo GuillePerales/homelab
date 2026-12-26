@@ -6,6 +6,9 @@
 # Ojo: el certificado TLS del agente es el mismo en todas las copias de la imagen. Cifra, pero no
 # identifica a nadie: cualquiera que llegue al 7007 puede leer los logs de este host. Por eso solo
 # vive en srv-net; si algún día se abre a otra red, hay que darle un certificado propio.
+x-homelab:
+  hosts: [docker-main, nas-01]
+
 services:
   dozzle-agent:
     image: amir20/dozzle:v11.6.6

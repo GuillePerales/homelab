@@ -3,6 +3,9 @@
 # los logs de docker-aux por socket-proxy (ver ../socket-proxy) y los de los demás hosts Docker
 # por los agentes (ver ../dozzle-agent). Lo despliega el rol dozzle de Ansible. Login propio con usuarios en
 # /data/users.yml: los logs pueden llevar tokens y URLs con passkey.
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   dozzle:
     image: amir20/dozzle:v11.6.6

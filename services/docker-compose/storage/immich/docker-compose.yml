@@ -3,6 +3,9 @@
 # Host: nas-01 (docker-nas) | IP: XX.XX | Port: 2283
 # Docs: https://immich.app/docs/install/docker-compose
 
+x-homelab:
+  hosts: [nas-01]
+
 networks:
   srv-net:
     external: true

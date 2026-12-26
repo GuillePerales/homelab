@@ -1,4 +1,7 @@
 # services/docker-compose/devops/forgejo/docker-compose.yml
+x-homelab:
+  hosts: [docker-main]
+
 networks:
   srv-net:
     external: true

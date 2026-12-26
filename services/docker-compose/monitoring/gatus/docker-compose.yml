@@ -1,6 +1,9 @@
 ---
 # Gatus — disponibilidad de los servicios del homelab, alertas a ntfy
 # Config en config/: config.yaml (versionado) + endpoints.yaml (ignorado, IPs internas). Sin UI de administración
+x-homelab:
+  hosts: [docker-main]
+
 networks:
   srv-net:
     external: true

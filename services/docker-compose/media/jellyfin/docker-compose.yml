@@ -3,6 +3,9 @@
 # Host: docker-nas (nas-01) | IP: XX.XX | Port: 8096
 # Ventaja sobre docker-main: acceso LOCAL a /mnt/tank sin salto NFS
 
+x-homelab:
+  hosts: [nas-01]
+
 networks:
   srv-net:
     external: true

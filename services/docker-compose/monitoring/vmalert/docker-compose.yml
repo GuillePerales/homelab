@@ -1,5 +1,8 @@
 # vmalert — evalúa las alertas de logs contra VictoriaLogs y las manda al Alertmanager. Lo despliega el
 # rol vmalert de Ansible, que genera las reglas. La contraseña de VictoriaLogs va en un fichero del host.
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   vmalert:
     image: victoriametrics/vmalert:v1.158.0

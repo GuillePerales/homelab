@@ -5,6 +5,9 @@
 # Homarr lo lee con la integración de Beszel (tabla de sistemas y tablero de hardware).
 # .env: CONTAINER_IP (macvlan de srv-net), TZ, APPDATA (/opt/appdata/beszel). Sin secretos: el usuario
 # administrador se crea en la web en el primer arranque.
+x-homelab:
+  hosts: [docker-main]
+
 networks:
   srv-net:
     external: true

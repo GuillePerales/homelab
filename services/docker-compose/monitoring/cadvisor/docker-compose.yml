@@ -2,6 +2,9 @@
 # cAdvisor — métricas por contenedor (CPU, RAM, red, disco) de los hosts Docker.
 # Un contenedor por host Docker; lo despliega el rol cadvisor de Ansible y lo lee
 # Prometheus por la IP fija en srv-net.
+x-homelab:
+  hosts: [docker-main, docker-aux, nas-01]
+
 services:
   cadvisor:
     image: ghcr.io/google/cadvisor:v0.61.1

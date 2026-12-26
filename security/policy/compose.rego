@@ -26,6 +26,22 @@ deny contains msg if {
 	msg := sprintf("%s [%s] %s", [clave(nombre), regla, motivo])
 }
 
+# Cada compose declara en qué hosts corre (x-homelab.hosts): lo usa el despliegue
+hosts_validos := {"docker-main", "docker-aux", "nas-01"}
+
+deny contains msg if {
+	not no_desplegada
+	not host_declarado
+	msg := sprintf("%s [sin-host] falta x-homelab.hosts o tiene un host desconocido", [data.conftest.file.dir])
+}
+
+host_declarado if {
+	count(input["x-homelab"].hosts) > 0
+	every host in input["x-homelab"].hosts {
+		host in hosts_validos
+	}
+}
+
 hallazgos(svc) := {regla: motivo |
 	some par in [
 		["privilegiado", privilegiado(svc)],

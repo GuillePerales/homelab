@@ -1,6 +1,9 @@
 # VictoriaLogs — almacén de logs con historial (30 días) y búsqueda. Lo despliega el rol victorialogs
 # de Ansible. Autenticación básica con la contraseña en un fichero del host, fuera del repo. El puerto
 # de syslog (514/TCP) no tiene autenticación: es para los equipos que no llevan agente.
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   victorialogs:
     image: victoriametrics/victoria-logs:v1.56.0

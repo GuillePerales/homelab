@@ -1,4 +1,7 @@
 ---
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   alertmanager:
     image: prom/alertmanager:v0.34.1

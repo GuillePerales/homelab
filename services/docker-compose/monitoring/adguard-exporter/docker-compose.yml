@@ -1,6 +1,9 @@
 ---
 # adguard-exporter — métricas de AdGuard Home (el plugin de OPNsense) leídas por su API.
 # Lo despliega el rol adguard_exporter de Ansible en docker-aux.
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   adguard-exporter:
     image: ghcr.io/henrywhitaker3/adguard-exporter:v1.2.3

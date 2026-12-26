@@ -4,6 +4,9 @@
 # Imagen :alpine porque trae smartctl; SYS_RAWIO basta para SATA (no hay NVMe).
 # Los pools se montan en solo lectura en /extra-filesystems para que el agente mida su uso.
 # .env (secretos en sops.env): HUB_URL, TOKEN, KEY, SYSTEM_NAME, APPDATA (/mnt/vault/apps/beszel-agent)
+x-homelab:
+  hosts: [nas-01]
+
 services:
   beszel-agent:
     container_name: beszel-agent

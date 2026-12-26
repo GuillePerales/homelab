@@ -17,6 +17,7 @@ Tras desplegar, lo anterior no basta: la skill `verify` comprueba el servicio en
 
 ## Gotchas
 
+- Cada compose desplegado declara sus hosts en `x-homelab.hosts` (lo exige la política). Al mover o añadir un servicio, actualizarlo.
 - Repo **público**. El README y README-es son el escaparate de portfolio: tienen que reflejar el estado real del repo (servicios, fases, arquitectura) y nunca llevan IPs, rutas del NAS, puertos expuestos, usuarios ni dominios internos. `readme-check.sh` lo comprueba en pre-commit y en el CI.
 - Los `.env` reales no están en el repo: los secretos van cifrados con SOPS + age en `sops.env` junto a cada compose.
 - `tofu plan` necesita el token de Proxmox; en local basta con `validate`.

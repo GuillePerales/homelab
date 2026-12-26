@@ -3,6 +3,9 @@
 # disponibilidad, latencia y caducidad del certificado. Lo despliega el rol blackbox de Ansible;
 # lo lee Prometheus por la IP fija en srv-net. Las URL no están aquí: el rol las saca de la
 # configuración de Gatus del host y las deja en un fichero que Prometheus recarga solo.
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   blackbox:
     image: prom/blackbox-exporter:v0.27.0

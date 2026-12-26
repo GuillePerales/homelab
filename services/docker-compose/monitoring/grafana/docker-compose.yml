@@ -1,4 +1,7 @@
 ---
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   grafana:
     image: grafana/grafana:13.2.4

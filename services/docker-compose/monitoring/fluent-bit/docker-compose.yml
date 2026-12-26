@@ -1,6 +1,9 @@
 # Fluent Bit — agente que envía a VictoriaLogs el journal del host y los logs de sus contenedores.
 # Lo despliega el rol fluent_bit de Ansible. No monta docker.sock: lee los ficheros de log en solo
 # lectura. filtro.lua decide qué sale del host y enmascara las claves antes de enviar.
+x-homelab:
+  hosts: [docker-main, docker-aux]
+
 services:
   fluent-bit:
     image: fluent/fluent-bit:5.2.1

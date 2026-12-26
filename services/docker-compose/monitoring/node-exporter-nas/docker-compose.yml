@@ -7,6 +7,9 @@
 # (última pasada correcta) en
 # /mnt/vault/cache/qbit-vigia/metrics, que el exporter ve a través del montaje de la raíz en /host.
 # Se despliega a mano en el NAS, como smartctl-exporter: copia o enlace de este compose y un .env.
+x-homelab:
+  hosts: [nas-01]
+
 services:
   node-exporter:
     image: quay.io/prometheus/node-exporter:v1.13.1
