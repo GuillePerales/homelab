@@ -30,21 +30,15 @@
 # Compose deja vacía una variable sin definir y sale con 0: el aviso cuenta como fallo
 - name: Validate the new compose file
   ansible.builtin.command:
-    argv:
-      - docker
-      - compose
-      - -p
-      - "{{ compose_copia_proyecto }}"
-      - --project-directory
-      - "{{ compose_copia_dir }}"
-      - -f
-      - "{{ compose_copia_dir }}/docker-compose.nuevo.yml"
-      - config
-      - --quiet
+    argv: "{{ compose_copia_orden + ['config', '--quiet'] }}"
   register: compose_copia_config
   changed_when: false
   failed_when: compose_copia_config.rc != 0 or 'variable is not set' in compose_copia_config.stderr
   when: not ansible_check_mode
+
+- name: Back up the data before an image change
+  ansible.builtin.include_tasks: copia_datos.yml
+  when: compose_copia_datos | length > 0 and not ansible_check_mode
 
 # Sustituye el enlace al clon del NAS por un fichero normal
 - name: Put the compose file in place
@@ -103,14 +97,14 @@
 
 - name: Read the container address
   ansible.builtin.command: >-
-    docker inspect -f "{% raw %}{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}{% endraw %}" {{ compose_copia_contenedor }}
+    docker inspect -f "{% raw %}{{(index .NetworkSettings.Networks "srv-net").IPAddress}}{% endraw %}" {{ compose_copia_contenedor }}
   register: compose_copia_ip
   changed_when: false
   when: compose_copia_puerto > 0 and not ansible_check_mode
 
 - name: Check that the service answers
   ansible.builtin.uri:
-    url: "http://{{ compose_copia_ip.stdout.split()[0] }}:{{ compose_copia_puerto }}/health"
+    url: "http://{{ compose_copia_ip.stdout }}:{{ compose_copia_puerto }}{{ compose_copia_salud }}"
   register: compose_copia_salud
   until: compose_copia_salud.status == 200
   retries: 10

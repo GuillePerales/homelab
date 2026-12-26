@@ -1,0 +1,71 @@
+---
+# git revert no deshace una migración de base de datos: copia de los datos antes de que arranque otra imagen
+- name: Read the running images
+  ansible.builtin.command: >-
+    docker ps -a --filter label=com.docker.compose.project={{ compose_copia_proyecto }}
+    --format "{% raw %}{{.Image}}{% endraw %}"
+  register: compose_copia_imagenes
+  changed_when: false
+
+- name: Read the images of the new compose file
+  ansible.builtin.command:
+    argv: "{{ compose_copia_orden + ['config', '--images'] }}"
+  register: compose_copia_imagenes_nuevas
+  changed_when: false
+
+- name: Back up and keep the service stopped until the new one starts
+  when:
+    - compose_copia_imagenes.stdout_lines | length > 0
+    - compose_copia_imagenes.stdout_lines | sort != compose_copia_imagenes_nuevas.stdout_lines | sort
+  block:
+    # Antes de parar: si la imagen no se puede bajar, el servicio sigue en marcha
+    - name: Pull the new images
+      ansible.builtin.command:
+        argv: "{{ compose_copia_orden + ['pull', '--quiet'] }}"
+      changed_when: true
+
+    - name: Create the backup directory
+      ansible.builtin.file:
+        path: "/opt/appdata/{{ compose_copia_proyecto }}/copias"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Stop the stack
+      ansible.builtin.command: docker compose -p {{ compose_copia_proyecto }} stop
+      args:
+        chdir: "{{ compose_copia_dir }}"
+      changed_when: true
+
+    - name: Archive the data
+      ansible.builtin.command:
+        argv: >-
+          {{ ['tar', '-czf',
+              '/opt/appdata/' ~ compose_copia_proyecto ~ '/copias/' ~ now(fmt='%Y%m%d-%H%M%S') ~ '.tar.gz',
+              '-C', '/opt/appdata/' ~ compose_copia_proyecto] + compose_copia_datos }}
+      changed_when: true
+
+    - name: Find the backups
+      ansible.builtin.find:
+        paths: "/opt/appdata/{{ compose_copia_proyecto }}/copias"
+        patterns: "*.tar.gz"
+      register: compose_copia_guardadas
+
+    - name: Delete the old backups
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ (compose_copia_guardadas.files | sort(attribute='path', reverse=true))[compose_copia_copias:] }}"
+      loop_control:
+        label: "{{ item.path }}"
+  rescue:
+    - name: Start the previous containers again
+      ansible.builtin.command: docker compose -p {{ compose_copia_proyecto }} start
+      args:
+        chdir: "{{ compose_copia_dir }}"
+      changed_when: true
+
+    - name: Report the failure
+      ansible.builtin.fail:
+        msg: "No se pudo copiar los datos de {{ compose_copia_proyecto }}: no se actualiza"
