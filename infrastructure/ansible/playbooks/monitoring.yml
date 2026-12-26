@@ -1,7 +1,7 @@
 # infrastructure/ansible/playbooks/monitoring.yml
 #
 # Stack de monitorización (fase 8): exporters en los nodos (node_exporter y smartctl_exporter
-# en los Proxmox), cAdvisor en los hosts Docker, Blackbox, el exporter de qBittorrent y Dozzle
+# en los Proxmox), cAdvisor y socket-proxy en los hosts Docker, Blackbox, el exporter de qBittorrent y Dozzle
 # (hub en docker-aux y agentes en los demás hosts Docker), los exporters de Proxmox y de OPNsense
 # (por API), Prometheus, Alertmanager y Grafana, y el escaneo semanal de imágenes con Trivy, todo en docker-aux.
 # Con node_exporter va apt_pendientes: paquetes del sistema pendientes en cada host (no instala nada).
@@ -81,6 +81,14 @@
   roles:
     - role: qbittorrent_exporter
       tags: [qbittorrent_exporter]
+
+# Antes que sus consumidores: crea la red socket-net
+- name: Deploy the Docker socket proxy
+  hosts: docker_hosts
+  become: true
+  roles:
+    - role: socket_proxy
+      tags: [socket_proxy]
 
 - name: Deploy the Dozzle agents
   hosts: dozzle_agents

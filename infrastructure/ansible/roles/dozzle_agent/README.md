@@ -10,11 +10,13 @@ lea los logs de los contenedores de ese host.
   imagen, así que cifra pero no identifica a nadie. Cualquiera que llegue al 7007 puede leer los logs
   de ese host. Por eso solo vive en srv-net; si algún día se abre a otra red, hay que darle un
   certificado propio.
-- docker-aux no lleva agente: ahí está el hub y lee su propio socket.
+- docker-aux no lleva agente: ahí está el hub y lee su propio host.
+- Lee Docker por [socket-proxy](../socket_proxy/README.md), sin montar el socket. Dozzle no da soporte
+  a un proxy delante del agente: tras actualizarlo, comprobar que el hub sigue viendo los logs.
 - El agente del NAS (TrueNAS es un appliance, sin Ansible) se despliega a mano con el mismo compose,
   como el de smartctl_exporter.
 - Al final comprueba que el agente sigue `running` y sin reinicios.
 
 Uso:
 
-    ansible-playbook playbooks/monitoring.yml --tags dozzle_agent --limit docker-main
+    ansible-playbook playbooks/monitoring.yml --tags socket_proxy,dozzle_agent --limit docker-main

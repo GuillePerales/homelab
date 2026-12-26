@@ -17,15 +17,17 @@ services:
     command: agent
     environment:
       - TZ=${TZ}
+      # Lee la API por socket-proxy (ver ../socket-proxy), sin montar el socket
+      - DOCKER_HOST=tcp://socket-proxy:2375
       - DOZZLE_NO_ANALYTICS=true
-    volumes:
-      # Socket de este host: ver el aviso del hub sobre lo que permite
-      - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       srv-net:
         ipv4_address: ${CONTAINER_IP}
+      socket-net:
 
 networks:
   srv-net:
     external: true
     name: srv-net
+  socket-net:
+    external: true

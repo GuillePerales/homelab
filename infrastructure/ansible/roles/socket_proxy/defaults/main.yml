@@ -1,0 +1,3 @@
+---
+# socket-proxy en los hosts Docker, con el compose del repo (`docker compose -p socket-proxy up -d`)
+socket_proxy_stack_dir: /opt/socket-proxy

@@ -6,6 +6,8 @@
 networks:
   srv-net:
     external: true
+  socket-net:
+    external: true
 
 services:
   diun:
@@ -19,6 +21,7 @@ services:
     networks:
       srv-net:
         ipv4_address: ${CONTAINER_IP}
+      socket-net:
     hostname: ${DIUN_HOST}
     environment:
       - TZ=${TZ}
@@ -28,6 +31,8 @@ services:
       - DIUN_WATCH_JITTER=30s
       - DIUN_WATCH_FIRSTCHECKNOTIF=false
       - DIUN_PROVIDERS_DOCKER=true
+      # Sin socket: lee la API por socket-proxy (ver ../socket-proxy)
+      - DIUN_PROVIDERS_DOCKER_ENDPOINT=tcp://socket-proxy:2375
       - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
       # Las imágenes van fijadas a una versión: vigilar los tags nuevos del repo, no solo el digest.
       # Un servicio con otro formato de tag lo indica con la etiqueta diun.include_tags.
@@ -45,4 +50,3 @@ services:
       - "DIUN_NOTIF_NTFY_CLICK={{ .Entry.Image.HubLink }}"
     volumes:
       - ${APPDATA}:/data
-      - /var/run/docker.sock:/var/run/docker.sock:ro
