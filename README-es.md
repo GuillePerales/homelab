@@ -228,7 +228,7 @@ En marcha en `docker-main` (y diun también en `docker-nas`):
 |---|---|---|---|---|---|
 | mon-ntfy-01 | ntfy | docker-main | 80 | ✅ Operativo | Canal único de alertas (Proxmox, PBS, TrueNAS, scripts y servicios) |
 | mon-gatus-01 | Gatus | docker-main | 8080 | ✅ Operativo | Disponibilidad de los servicios con avisos a ntfy |
-| mon-diun-01 | diun | docker-main, docker-nas | — | ✅ Operativo | Avisa a ntfy de versiones nuevas de las imágenes en uso (no actualiza) |
+| mon-diun-01 | diun | docker-main, docker-nas | — | ✅ Operativo | Avisa a ntfy de versiones nuevas de las imágenes en uso (no actualiza). Renovate, lanzado por un cron de Woodpecker, abre las PR que actualizan los compose |
 | mon-homarr-01 | Homarr | docker-main | 7575 | ✅ Operativo | Dashboard del homelab |
 | mon-check-01 | homelab-check | K3s (k3s-01) | — | ✅ Operativo | Imagen propia (build → Trivy → registro de Forgejo) que comprueba URLs y avisa a ntfy |
 | mon-beszel-01 | Beszel (hub + agentes) | docker-main; agentes en cada nodo, el NAS y los LXC con Docker | 8090 | ✅ Operativo | Monitorización de hardware: CPU, RAM, carga, red, temperaturas, S.M.A.R.T. y uso por contenedor, con historial |

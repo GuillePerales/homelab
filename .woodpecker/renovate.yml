@@ -1,0 +1,21 @@
+# Renovate self-hosted: abre en GitHub una PR por cada imagen de los compose con versión nueva
+# (configuración en renovate.json). Corre solo por cron, no por push.
+# Woodpecker lee el espejo de Forgejo, pero Renovate trabaja contra GitHub, que es el origen.
+# Secreto renovate_token: token fine-grained de GitHub limitado a este repo (Contents, Pull
+# requests, Issues y Commit statuses, lectura y escritura). En Woodpecker se limita al evento
+# cron y a la imagen de abajo. Por eso el paso no lleva commands: un secreto limitado a una
+# imagen solo se entrega a pasos que la ejecutan tal cual (plugins).
+when:
+  - event: cron
+    cron: renovate
+
+steps:
+  - name: renovate
+    image: ghcr.io/renovatebot/renovate:45.55.0
+    environment:
+      RENOVATE_TOKEN:
+        from_secret: renovate_token
+      RENOVATE_PLATFORM: github
+      RENOVATE_REPOSITORIES: GuillePerales/homelab
+      RENOVATE_ONBOARDING: "false"
+      RENOVATE_REQUIRE_CONFIG: required
