@@ -5,7 +5,7 @@
 set -uo pipefail
 
 REPO="${REPO:-/mnt/vault/documents/personal/vault}"
-KEY_DIR="${KEY_DIR:-/mnt/vault/apps/vault-pull}"   # clave (solo lectura) y known_hosts
+KEY_DIR="${KEY_DIR:-/mnt/vault/secrets/vault-pull}"   # clave (solo lectura) y known_hosts
 ENV_FILE="${ENV_FILE:-/mnt/vault/secrets/infra-config-backup.env}"   # solo NTFY_URL y NTFY_TOPIC
 LOG="${LOG:-/var/log/vault-pull.log}"
 
