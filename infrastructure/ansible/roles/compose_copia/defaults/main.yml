@@ -1,0 +1,9 @@
+---
+# compose_copia: un servicio de docker-main que antes se levantaba a mano, con la copia del compose del repo
+# en su carpeta de siempre. El .env y los datos no se tocan.
+compose_copia_proyecto: ""                                  # nombre de `docker compose -p`
+compose_copia_ruta: ""                                      # carpeta bajo services/docker-compose/
+compose_copia_dir: "/opt/appdata/{{ compose_copia_proyecto }}/compose"
+compose_copia_contenedor: "{{ compose_copia_proyecto }}"    # el que se comprueba tras el up
+compose_copia_espera: 120                                   # segundos para que arranque
+compose_copia_estable: 20                                   # segundos sin reinicios para darlo por bueno

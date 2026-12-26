@@ -1,0 +1,85 @@
+---
+- name: Check required variables
+  ansible.builtin.assert:
+    that:
+      - compose_copia_proyecto | length > 0
+      - compose_copia_ruta | length > 0
+    fail_msg: "Faltan compose_copia_proyecto o compose_copia_ruta"
+    quiet: true
+
+- name: Check the host environment file
+  ansible.builtin.stat:
+    path: "{{ compose_copia_dir }}/.env"
+  register: compose_copia_env
+
+- name: Require the environment file
+  ansible.builtin.assert:
+    that: compose_copia_env.stat.exists
+    fail_msg: "Falta {{ compose_copia_dir }}/.env: se sube con sops-env.sh push"
+    quiet: true
+
+# Primero a un fichero aparte: si no valida, el compose en uso no se toca
+- name: Copy the repo compose file aside
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../services/docker-compose/{{ compose_copia_ruta }}/docker-compose.yml"
+    dest: "{{ compose_copia_dir }}/docker-compose.nuevo.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# Compose deja vacía una variable sin definir y sale con 0: el aviso cuenta como fallo
+- name: Validate the new compose file
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -p
+      - "{{ compose_copia_proyecto }}"
+      - --project-directory
+      - "{{ compose_copia_dir }}"
+      - -f
+      - "{{ compose_copia_dir }}/docker-compose.nuevo.yml"
+      - config
+      - --quiet
+  register: compose_copia_config
+  changed_when: false
+  failed_when: compose_copia_config.rc != 0 or 'variable is not set' in compose_copia_config.stderr
+  when: not ansible_check_mode
+
+# Sustituye el enlace al clon del NAS por un fichero normal
+- name: Put the compose file in place
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../services/docker-compose/{{ compose_copia_ruta }}/docker-compose.yml"
+    dest: "{{ compose_copia_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+    follow: false
+
+- name: Start the stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_copia_dir }}"
+    project_name: "{{ compose_copia_proyecto }}"
+    state: present
+    wait: true
+    wait_timeout: "{{ compose_copia_espera }}"
+
+# Sin healthcheck, --wait se conforma con «running»: se mira que no esté en bucle de reinicios
+- name: Give the container time to fail
+  ansible.builtin.pause:
+    seconds: "{{ compose_copia_estable }}"
+  when: not ansible_check_mode
+
+- name: Read the container state
+  ansible.builtin.command: >-
+    docker inspect -f "{% raw %}{{.State.Status}} {{.RestartCount}}{% endraw %}" {{ compose_copia_contenedor }}
+  register: compose_copia_estado
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Check that the container keeps running
+  ansible.builtin.assert:
+    that: compose_copia_estado.stdout == 'running 0'
+    fail_msg: "{{ compose_copia_contenedor }} se reinicia o está parado: mira docker logs"
+    quiet: true
+  when: not ansible_check_mode

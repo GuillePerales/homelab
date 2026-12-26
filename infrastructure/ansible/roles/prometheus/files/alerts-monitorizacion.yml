@@ -34,7 +34,16 @@ groups:
           summary: "El inventario de medios lleva más de 8 días sin generarse"
           description: "El cron semanal del NAS no ha terminado bien: el listado de películas, series, libros y juegos está atrasado."
 
-      # despliegue-local (cada 10 min en docker-aux): si el timer muere, nadie más lo diría
+      # despliegue-local (cada 10 min en los hosts con el timer activo): si el timer muere, nadie más lo diría
+      - alert: DespliegueLocalFallido
+        expr: despliegue_local_etiquetas_fallidas > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "El despliegue automático de {{ $labels.host }} dejó etiquetas sin aplicar"
+          description: "{{ $value }} etiquetas fallidas en la última pasada: journalctl -u despliegue-local."
+
       - alert: DespliegueLocalParado
         expr: time() - despliegue_local_ultima_pasada_timestamp_seconds > 3600
         for: 15m
