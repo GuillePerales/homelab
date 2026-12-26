@@ -723,7 +723,7 @@
     },
     {
       "type": "stat",
-      "title": "Última partida",
+      "title": "Última partida cerrada",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -778,6 +778,7 @@
         },
         "textMode": "name"
       },
+      "description": "Fechada por su inicio, aunque acabe pasada la medianoche. La partida en curso no sale hasta que se cierra su registro de MangoHud.",
       "id": 32
     },
     {

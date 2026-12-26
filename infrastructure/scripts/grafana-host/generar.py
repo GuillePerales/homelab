@@ -883,7 +883,9 @@ def partidas():
     def ultima(metrica):
         return f'{de(metrica)} and on (game, start) ({inicio} == scalar(max({inicio})))'
 
-    titulo = caja("Última partida", ultima("start_timestamp_seconds"), 0, 9, fondo_="orange")
+    titulo = caja("Última partida cerrada", ultima("start_timestamp_seconds"), 0, 9, fondo_="orange")
+    titulo["description"] = ("Fechada por su inicio, aunque acabe pasada la medianoche. La partida en curso no sale "
+                             "hasta que se cierra su registro de MangoHud.")
     titulo["fieldConfig"]["defaults"]["displayName"] = "${__field.labels.game} · ${__field.labels.start}"
     titulo["options"].update(textMode="name", text={"titleSize": 28})
     cajas = [titulo, caja("Duración", ultima("duration_seconds"), 9, 3, "dthms")]
