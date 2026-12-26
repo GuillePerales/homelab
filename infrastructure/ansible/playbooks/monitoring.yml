@@ -108,6 +108,19 @@
         compose_copia_ruta: monitoring/diun
       tags: [diun]
 
+# endpoints.yaml no está en git: se queda como está en el host
+- name: Deploy Gatus
+  hosts: docker-main
+  become: true
+  roles:
+    - role: compose_copia
+      vars:
+        compose_copia_proyecto: gatus
+        compose_copia_ruta: monitoring/gatus
+        compose_copia_ficheros: [config/config.yaml]
+        compose_copia_puerto: 8080
+      tags: [gatus]
+
 - name: Deploy Dozzle
   hosts: monitoring
   become: true

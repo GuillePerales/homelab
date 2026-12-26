@@ -56,6 +56,17 @@
     mode: "0644"
     follow: false
 
+# Solo los ficheros de la lista: el resto de la carpeta (p. ej. endpoints.yaml de Gatus) es del host
+- name: Copy the mounted files
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../services/docker-compose/{{ compose_copia_ruta }}/{{ item }}"
+    dest: "{{ compose_copia_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ compose_copia_ficheros }}"
+  register: compose_copia_montados
+
 - name: Start the stack
   community.docker.docker_compose_v2:
     project_src: "{{ compose_copia_dir }}"
@@ -63,6 +74,12 @@
     state: present
     wait: true
     wait_timeout: "{{ compose_copia_espera }}"
+
+# Un cambio en un fichero montado no recrea el contenedor
+- name: Restart after a mounted file change
+  ansible.builtin.command: docker restart {{ compose_copia_contenedor }}
+  changed_when: true
+  when: compose_copia_montados is changed and not ansible_check_mode
 
 # Sin healthcheck, --wait se conforma con «running»: se mira que no esté en bucle de reinicios
 - name: Give the container time to fail
@@ -83,3 +100,19 @@
     fail_msg: "{{ compose_copia_contenedor }} se reinicia o está parado: mira docker logs"
     quiet: true
   when: not ansible_check_mode
+
+- name: Read the container address
+  ansible.builtin.command: >-
+    docker inspect -f "{% raw %}{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}{% endraw %}" {{ compose_copia_contenedor }}
+  register: compose_copia_ip
+  changed_when: false
+  when: compose_copia_puerto > 0 and not ansible_check_mode
+
+- name: Check that the service answers
+  ansible.builtin.uri:
+    url: "http://{{ compose_copia_ip.stdout.split()[0] }}:{{ compose_copia_puerto }}/health"
+  register: compose_copia_salud
+  until: compose_copia_salud.status == 200
+  retries: 10
+  delay: 3
+  when: compose_copia_puerto > 0 and not ansible_check_mode
