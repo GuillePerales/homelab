@@ -1,4 +1,7 @@
 # homelab/services/docker-compose/sync/syncthing/docker-compose.yml
+x-homelab:
+  hosts: [nas-01]
+
 networks:
   srv-net:
     external: true

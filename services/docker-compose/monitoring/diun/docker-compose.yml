@@ -3,6 +3,9 @@
 # Se despliega una instancia por host Docker (docker-main y docker-nas), cada una con su IP en srv-net.
 # En srv-net con IP propia: en macvlan el host no llega a sus propios contenedores, así que
 # desde la red bridge el diun de docker-main no alcanzaba a ntfy (también en docker-main).
+x-homelab:
+  hosts: [docker-main, nas-01]
+
 networks:
   srv-net:
     external: true

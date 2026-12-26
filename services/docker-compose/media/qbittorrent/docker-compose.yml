@@ -2,6 +2,9 @@
 # qBittorrent detrás de Gluetun (ProtonVPN por WireGuard con reenvío de puerto NAT-PMP).
 # Gluetun se queda la IP del servicio; qBittorrent usa su red, así que solo sale por el túnel
 # (kill switch de Gluetun) y es conectable por el puerto que Proton reenvía.
+x-homelab:
+  hosts: [nas-01]
+
 networks:
   srv-net:
     external: true

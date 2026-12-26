@@ -3,6 +3,9 @@
 # paquetes de pf, WireGuard, DHCP de Kea, servicios) leídas por su API con un usuario de solo lectura.
 # Lo despliega el rol opnsense_exporter de Ansible en docker-aux. CPU y memoria del firewall no las
 # da: vienen del plugin os-node_exporter (job `node`, host fw-01).
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   opnsense-exporter:
     image: ghcr.io/athennamind/opnsense-exporter:0.0.19

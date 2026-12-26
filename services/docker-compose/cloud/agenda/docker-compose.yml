@@ -1,5 +1,8 @@
 # agenda — crea citas en el calendario de iCloud (CalDAV) desde Obsidian y la terminal
 # Solo escribe en iCloud: no toca el vault. Credenciales en el .env real (contraseña de app).
+x-homelab:
+  hosts: [docker-main]
+
 networks:
   srv-net:
     external: true

@@ -7,6 +7,9 @@
 # SYSTEM_NAME (nombre del sistema en el hub), APPDATA (/opt/appdata/beszel-agent)
 # sops.env es el de docker-main. docker-aux no monta el clon del NAS: lleva una copia de este compose
 # en /opt/beszel-agent con el mismo .env salvo SYSTEM_NAME=docker-aux y APPDATA=/opt/beszel-agent.
+x-homelab:
+  hosts: [docker-main, docker-aux]
+
 services:
   beszel-agent:
     container_name: beszel-agent

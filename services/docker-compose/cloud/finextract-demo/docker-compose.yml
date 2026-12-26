@@ -1,6 +1,9 @@
 # Demo de Finextract con datos inventados: misma IP que la real (comparte su red), puerto 8766.
 # No monta nada de la real. Si se recrea el contenedor `finextract`, repetir:
 #   docker compose -p finextract-demo up -d --force-recreate
+x-homelab:
+  hosts: [docker-main]
+
 services:
   demo:
     container_name: finextract-demo

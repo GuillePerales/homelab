@@ -6,6 +6,9 @@
 # ${APPDATA}/data. Los extractos que deja el usuario en el NAS entran por ${EXTRACTOS}, que solo montan las
 # tareas `vigilar` y `recordar` (perfil `tareas`, las lanzan los timers del rol finextract con `compose run --rm`):
 # así, si el NAS se cuelga, la web sigue en pie. La tarea `precios` no monta extractos: solo la base de datos.
+x-homelab:
+  hosts: [docker-main]
+
 networks:
   srv-net:
     external: true

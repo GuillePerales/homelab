@@ -2,6 +2,9 @@
 # qBittorrent Exporter — métricas de qBittorrent (torrents, velocidades, ratio, conexión) para
 # Prometheus. Lo despliega el rol qbittorrent_exporter de Ansible en docker-aux; llega a la web
 # de qBittorrent por srv-net con una clave de API y lo lee Prometheus por su IP fija.
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   qbittorrent-exporter:
     image: ghcr.io/martabal/qbittorrent-exporter:v2.0.4

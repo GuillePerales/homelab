@@ -3,6 +3,9 @@
 # (cuántas, cuándo fue la última y si se verificó) y salud del host, leídas por la API con un token de solo
 # lectura (rol Audit). No da el estado de la limpieza (GC), el prune ni la sincronización.
 # Lo despliega el rol pbs_exporter de Ansible en docker-aux; Prometheus lo consulta por su IP en srv-net.
+x-homelab:
+  hosts: [docker-aux]
+
 services:
   pbs-exporter:
     image: ghcr.io/natrontech/pbs-exporter:v0.10.0

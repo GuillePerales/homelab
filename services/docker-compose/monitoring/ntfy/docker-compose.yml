@@ -1,6 +1,9 @@
 ---
 # ntfy — canal único de alertas del homelab (Proxmox, PBS y TrueNAS)
 # Proxmox y PBS publican por webhook HTTP; TrueNAS por correo al SMTP de ntfy (puerto 25).
+x-homelab:
+  hosts: [docker-main]
+
 networks:
   srv-net:
     external: true

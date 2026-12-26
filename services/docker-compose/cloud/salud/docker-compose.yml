@@ -2,6 +2,9 @@
 # estrés, SpO2, actividad) a SQLite y las sirve por HTTP al panel de Salud de Obsidian. Calcula señales por reglas
 # y genera cada mes un informe en PDF (informe.py) en ${APPDATA}/data/informes.
 # No toca el vault. Tokens de Garmin y base de datos en ${APPDATA}/data.
+x-homelab:
+  hosts: [docker-main]
+
 networks:
   srv-net:
     external: true

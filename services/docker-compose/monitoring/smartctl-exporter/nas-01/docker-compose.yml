@@ -4,6 +4,9 @@
 # despierta un disco dormido. Mismo acceso que el agente de Beszel (devices y SYS_RAWIO), sin
 # privileged. IP fija en srv-net: Prometheus (docker-aux, misma VLAN) lo alcanza sin firewall.
 # .env: CONTAINER_IP (10.0.30.43, segundo bloque del NAS) y TZ.
+x-homelab:
+  hosts: [nas-01]
+
 services:
   smartctl-exporter:
     container_name: smartctl-exporter

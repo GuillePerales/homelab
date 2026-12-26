@@ -1,6 +1,9 @@
 ---
 # Seerr — watchlist y peticiones a Radarr/Sonarr, con login de Jellyfin
 # Sucesor de Overseerr y Jellyseerr. Corre como el usuario node (UID 1000): la appdata debe ser 1000:1000.
+x-homelab:
+  hosts: [docker-main]
+
 networks:
   srv-net:
     external: true

@@ -7,6 +7,9 @@
 # Homarr lo lee con la integración de Speedtest Tracker (API token creado en su web).
 # .env (secretos en sops.env): CONTAINER_IP, TZ, APPDATA (/opt/appdata/speedtest-tracker),
 # APP_KEY (clave de Laravel: base64 de 32 bytes aleatorios)
+x-homelab:
+  hosts: [docker-main]
+
 networks:
   srv-net:
     external: true

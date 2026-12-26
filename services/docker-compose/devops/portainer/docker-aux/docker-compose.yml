@@ -1,3 +1,6 @@
+x-homelab:
+  hosts: [docker-aux]
+
 networks:
   srv-net:
     external: true

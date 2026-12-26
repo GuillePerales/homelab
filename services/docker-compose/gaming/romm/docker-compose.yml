@@ -4,6 +4,9 @@
 # guarda carátulas y saves subidos en su appdata. Redis va dentro de la imagen.
 # Sale a internet por Digi (sin VPN): solo consulta APIs de metadatos.
 # .env: ver .env.example (los secretos, en sops.env).
+x-homelab:
+  hosts: [nas-01]
+
 networks:
   srv-net:
     external: true

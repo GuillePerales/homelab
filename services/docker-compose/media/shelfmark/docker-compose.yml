@@ -4,6 +4,9 @@
 # Sin puerto entrante: sale a internet por el túnel de OPNsense (alias VPN_HOSTS), no por Gluetun.
 # .env (sin secretos; la cuenta se crea en la web): PUID, PGID, TZ, CONTAINER_IP, APPDATA,
 # INGEST_DIR y CALIBRE_LIBRARY (las mismas que CWA), BOOK_LANGUAGE (p. ej. es) y CALIBRE_WEB_URL.
+x-homelab:
+  hosts: [nas-01]
+
 networks:
   srv-net:
     external: true

@@ -2,6 +2,9 @@
 # Mularr — aMule (red eD2k/Kad) con interfaz web y API compatible con qBittorrent y Torznab para Sonarr/Radarr.
 # Detrás de su propio Gluetun (ProtonVPN reenvía un solo puerto por conexión): Mularr lee el puerto
 # de la API de Gluetun y se lo pone a aMule, que así tiene HighID.
+x-homelab:
+  hosts: [nas-01]
+
 networks:
   srv-net:
     external: true

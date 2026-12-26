@@ -5,7 +5,7 @@ import rego.v1
 seguro := {"mem_limit": "128m", "security_opt": ["no-new-privileges:true"]}
 
 avisos(svc, excepciones) := resultado if {
-	resultado := deny with input as {"services": {"app": svc}}
+	resultado := deny with input as {"x-homelab": {"hosts": ["docker-main"]}, "services": {"app": svc}}
 		with data.conftest.file.dir as "services/docker-compose/grupo/app"
 		with data.excepciones as excepciones
 }
@@ -57,7 +57,7 @@ test_excepcion_solo_de_su_regla if {
 }
 
 test_excepcion_con_ruta_absoluta if {
-	avisos_absolutos := deny with input as {"services": {"app": object.union(seguro, {"privileged": true})}}
+	avisos_absolutos := deny with input as {"x-homelab": {"hosts": ["docker-main"]}, "services": {"app": object.union(seguro, {"privileged": true})}}
 		with data.conftest.file.dir as "/srv/repo/services/docker-compose/grupo/app"
 		with data.excepciones as {"grupo/app:app": {"privilegiado": "motivo"}}
 	count(avisos_absolutos) == 0
@@ -71,9 +71,17 @@ test_carpeta_no_desplegada_no_avisa if {
 }
 
 test_carpeta_fuera_de_la_lista_si_avisa if {
-	resultado := deny with input as {"services": {"app": seguro}}
+	resultado := deny with input as {"x-homelab": {"hosts": ["nas-01"]}, "services": {"app": seguro}}
 		with data.conftest.file.dir as "services/docker-compose/grupo/otra"
 		with data.no_desplegados as {"grupo/app": "motivo"}
 		with input.services.app.privileged as true
 	count(resultado) == 1
+}
+
+test_sin_host_o_desconocido if {
+	every compose in [{}, {"x-homelab": {"hosts": []}}, {"x-homelab": {"hosts": ["otro"]}}] {
+		resultado := deny with input as compose
+			with data.conftest.file.dir as "services/docker-compose/grupo/app"
+		count(resultado) == 1
+	}
 }
