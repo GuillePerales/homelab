@@ -108,3 +108,6 @@ vmalert_ssh_root_origins:
   - 10.0.30.1
   - 10.0.10.1
   - 192.168.1.139
+
+# docker-aux se actualiza solo desde main (rol despliegue_local)
+despliegue_local_activo: true
