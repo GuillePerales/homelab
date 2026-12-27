@@ -275,6 +275,7 @@ Todavía planificado, fuera de la fase 8:
 | app-agenda-01 | Agenda | docker-main | Docker macvlan | ✅ API propia para crear citas en el calendario de iCloud (CalDAV) desde Obsidian y la terminal |
 | app-salud-01 | Salud | docker-main | Docker macvlan | ✅ API propia que descarga a diario las métricas del Garmin (API personal de Garmin Connect) a SQLite para un panel de salud en Obsidian, con señales por reglas frente a la línea base propia y un informe mensual en PDF |
 | app-finextract-01 | Finextract | docker-main | Docker macvlan | ✅ Herramienta propia que importa extractos bancarios (Excel/CSV que se dejan en una carpeta del NAS) a SQLite, sugiere categorías y concilia entre cuentas; web solo en la red interna y con una contraseña única; imagen construida en el host desde un repo privado, base de datos en el disco del CT; timers de systemd que importan los extractos nuevos y mandan por ntfy un recordatorio mensual y un aviso mensual del balance |
+| app-playlog-01 | playlog | docker-nas | Docker macvlan | ✅ API propia que importa a SQLite los ficheros de sesiones de juego que cada equipo deja en el NAS; Grafana la lee sin límite de retención |
 
 ### 4.6 Multimedia (VLAN 30 — SRV)
 

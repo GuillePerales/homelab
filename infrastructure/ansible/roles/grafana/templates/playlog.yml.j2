@@ -1,0 +1,11 @@
+# Generado por Ansible (rol grafana): no editar a mano.
+apiVersion: 1
+datasources:
+  - name: Playlog
+    uid: playlog
+    type: yesoreyeram-infinity-datasource
+    access: proxy
+    url: {{ grafana_playlog_url }}
+    jsonData:
+      allowedHosts: ["{{ grafana_playlog_url }}"]
+    editable: false

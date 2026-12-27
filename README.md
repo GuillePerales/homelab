@@ -275,6 +275,7 @@ Still planned, outside Phase 8:
 | app-agenda-01 | Agenda | docker-main | Docker macvlan | ✅ Small custom API to create iCloud calendar events (CalDAV) from Obsidian and the terminal |
 | app-salud-01 | Salud | docker-main | Docker macvlan | ✅ Small custom API that pulls daily Garmin metrics (Garmin Connect Personal API) into SQLite for an Obsidian health dashboard, with rule-based signals against a personal baseline and a monthly PDF report |
 | app-finextract-01 | Finextract | docker-main | Docker macvlan | ✅ Custom tool that imports bank statements (Excel/CSV left in a NAS folder) into SQLite, suggests categories and reconciles between accounts; web on the internal network only, behind a single password; image built on the host from a private repo, database on the CT disk; systemd timers import new statements and send a monthly reminder and a monthly balance-sheet notice through ntfy |
+| app-playlog-01 | playlog | docker-nas | Docker macvlan | ✅ Small custom API that imports the play session files each device leaves on the NAS into SQLite, read by Grafana with no retention limit |
 
 ### 4.6 Media (VLAN 30 — SRV)
 

@@ -26,6 +26,7 @@ SERVICIOS = {
     "dozzle-agent": {"ruta": "monitoring/dozzle-agent", "datos": []},
     "diun": {"ruta": "monitoring/diun", "datos": []},  # su base es solo caché de versiones vistas
     "cross-seed": {"ruta": "media/cross-seed", "datos": []},
+    "playlog": {"ruta": "gaming/playlog", "datos": []},  # su base sale de los ficheros
     # Con base de datos: se copia antes de cambiar de imagen
     "calibre-web-automated": {"ruta": "media/calibre-web-automated", "datos": ["data/app.db*", "data/cwa.db*"]},
     "shelfmark": {"ruta": "media/shelfmark", "datos": ["data/users.db*"]},

@@ -23,9 +23,11 @@ Despliega Grafana en el host del grupo `monitoring` (docker-aux) como los roles
 - **Dashboards incluidos**: `Homelab · Contenedores` (cAdvisor: contenedores, RAM, CPU, red, disco, arranques
   recientes y OOM, con selector de host y de stack). `Homelab · Discos` (smartctl_exporter: estado SMART, temperatura, errores, escrituras
   acumuladas y desgaste de SSD y NVMe). `Homelab · K3s` (kube-state-metrics, cAdvisor del kubelet y API server: pods, reinicios, CPU y RAM por namespace, latencia y etcd). Los de HTTP y consumo llegan con sus exporters.
-- **`PC · Sesiones de juego`**: horas por día y juego del historial de sesiones de playlog (`playlog_dia_segundos`,
-  `playlog_en_curso`), que el PC publica por el collector textfile de node_exporter. Sin generador, el JSON se edita a mano.
-  Cada día es una serie: el selector de tiempo recorta por el momento del scrape, no por la fecha del día.
+- **`PC · Sesiones de juego`**: horas por día y juego, lista de sesiones y último envío por equipo, sin límite de
+  tiempo, desde la base central de playlog (`gaming/playlog`, datasource `Playlog`, dirección en
+  `grafana_playlog_url`). El selector de tiempo filtra por el día en que se jugó. Solo «Jugando ahora» sale de
+  Prometheus (`playlog_en_curso`, que el PC publica por el collector textfile de node_exporter). Sin generador, el
+  JSON se edita a mano.
 - **`Homelab · Vulnerabilidades`**: métricas `trivy_scan_*` del escaneo semanal con Trivy
   (rol `trivy_scan`): totales de CRITICAL y HIGH con arreglo, imágenes sin escanear, antigüedad
   del último escaneo, las diez peores imágenes, la evolución semanal y la tabla de todas, con
