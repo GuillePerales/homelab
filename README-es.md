@@ -22,6 +22,7 @@ Homelab personal gestionado íntegramente como Infraestructura como Código. Dos
 6. [Almacenamiento](#6-almacenamiento)
 7. [Acceso Remoto](#7-acceso-remoto)
 8. [DevOps e IaC](#8-devops-e-iac)
+9. [Observabilidad](#9-observabilidad)
 
 ---
 
@@ -240,7 +241,7 @@ Phase 8 — stack de métricas en `docker-aux`, desplegado con roles de Ansible 
 |---|---|---|---|---|---|
 | mon-prometheus-01 | Prometheus | docker-aux | 9090 | ✅ Operativo | Base de datos de métricas y reglas de alertas (retención de 30 días, configuración de scrape generada desde el inventario de Ansible); también lee la estación de trabajo principal mientras está encendida (GPU, FPS, red por aplicación con eBPF), sin alertas por su uso |
 | mon-alertmanager-01 | Alertmanager | docker-aux | 9093 | ✅ Operativo | Reparte las alertas a ntfy con una prioridad por gravedad e inhibe el ruido de un host caído |
-| mon-grafana-01 | Grafana | docker-aux | 3000 | ✅ Operativo | Doce dashboards provisionados desde ficheros del repo: visión global, contenedores, salud de discos, sondas HTTP, torrents, Proxmox, red, K3s, mapa de la infraestructura en vivo, vulnerabilidades de las imágenes y métricas personales de salud y sesiones de entrenamiento de la API Salud |
+| mon-grafana-01 | Grafana | docker-aux | 3000 | ✅ Operativo | Quince dashboards provisionados desde ficheros del repo: visión global (con el mapa de la infraestructura en vivo), detalle por equipo, contenedores, salud de discos, sondas HTTP, torrents, Proxmox, red, K3s, vulnerabilidades de las imágenes, métricas personales de salud y sesiones de entrenamiento de la API Salud, y hardware del PC, historial de juego y uso de Claude Code. Ver [Observabilidad](#9-observabilidad) |
 | mon-nodeexp-01 | Node Exporter | Nodos Proxmox, hosts Docker, K3s, NAS (contenedor) y el firewall (plugin de OPNsense) | 9100 | ✅ Operativo | Métricas de CPU, RAM, disco y red, más la potencia de CPU (RAPL) en los nodos Proxmox (binario fijado, unidad systemd endurecida) |
 | mon-cadvisor-01 | cAdvisor | docker-main, docker-aux, NAS | 8080 | ✅ Operativo | Métricas por contenedor |
 | mon-smartctl-01 | smartctl_exporter | Nodos Proxmox, NAS | 9633 | ✅ Operativo | Salud y temperatura S.M.A.R.T. en solo lectura, con 12 reglas de alerta; sustituye a Scrutiny |
@@ -730,3 +731,71 @@ La CI (`sops-check`) falla si se sube algún `sops.env` sin cifrar.
 | **Postimplantación** | Práctica de data engineering con datos reales del homelab: lakehouse, streaming CDC | ⏳ Ideas |
 
 > Replanteado en octubre de 2026: el alcance original de la fase 5 (proxy inverso, SSO, gestor de contraseñas) y los elementos de Nextcloud y Uptime Kuma se descartaron tras revisarlos (un solo usuario, alternativas más ligeras ya en marcha).
+
+---
+
+## 9. Observabilidad
+
+Prometheus guarda 30 días de métricas y Grafana las pinta con dashboards provisionados desde [el repo](infrastructure/ansible/roles/grafana/files/dashboards): se cambian con un commit, no en la interfaz. Alertmanager manda los avisos a ntfy, VictoriaLogs guarda los logs (con alertas propias vía vmalert) y, al lado, Gatus vigila la disponibilidad, Beszel el hardware y Dozzle enseña los logs en vivo.
+
+Las capturas son de datos reales. Algunas están recortadas para no publicar títulos de la biblioteca, consultas DNS ni el detalle de las imágenes vulnerables. No se muestran los dashboards de torrents, salud personal ni los del PC (juego, partidas y uso de Claude Code).
+
+### 9.1 Visión global
+
+La página de entrada: ¿está todo bien? Totales de CPU, memoria, disco y consumo, equipos caídos, alertas, pools del NAS, velocidad de Internet, DNS y una tabla por equipo que enlaza a su detalle.
+
+![Visión global](docs/observability/overview.png)
+
+### 9.2 Mapa en vivo
+
+Fila de la visión global con la red dibujada en un panel Canvas. El borde de cada caja sigue el estado en Prometheus y el punto indica si la web responde. En rojo, el laboratorio de K3s, que está apagado a propósito. El dibujo lo genera [un script](infrastructure/scripts/grafana-mapa/generar.py).
+
+![Mapa en vivo](docs/observability/live-map.png)
+
+### 9.3 Host
+
+El detalle del equipo elegido: CPU, memoria, carga, disco, VM y contenedores que aloja, temperaturas, red y SMART.
+
+![Host](docs/observability/host.png)
+
+### 9.4 Contenedores
+
+cAdvisor en los hosts Docker: RAM y CPU de cada contenedor frente a su límite, red, disco, arranques recientes y OOM kills.
+
+![Contenedores](docs/observability/containers.png)
+
+### 9.5 Discos y almacenamiento
+
+smartctl_exporter en nodos y NAS: salud SMART, temperatura, sectores reubicados y desgaste, y la ocupación de cada pool.
+
+![Discos y almacenamiento](docs/observability/storage.png)
+
+### 9.6 Red y OPNsense
+
+Pruebas de velocidad, tráfico WAN en tiempo real y estado de la salida por ProtonVPN y del firewall. Más abajo, fuera de la captura, DNS (AdGuard), tráfico por equipo y bloqueos del cortafuegos.
+
+![Red y OPNsense](docs/observability/network.png)
+
+### 9.7 Proxmox
+
+Quórum del clúster, VM y CT con su RAM usada frente a la asignada, almacenamientos y copias en Proxmox Backup Server.
+
+![Proxmox](docs/observability/proxmox.png)
+
+### 9.8 Servicios HTTP
+
+Blackbox Exporter contra los mismos servicios que vigila Gatus: disponibilidad, latencia y días hasta que caducan los certificados.
+
+![Servicios HTTP](docs/observability/http-probes.png)
+
+### 9.9 K3s
+
+kube-state-metrics y cAdvisor del kubelet: pods, reinicios, CPU y RAM por namespace y objetos en etcd. La captura es de un rato con el laboratorio encendido.
+
+![K3s](docs/observability/k3s.png)
+
+### 9.10 Vulnerabilidades
+
+Escaneo semanal con Trivy de las imágenes en marcha: CVE CRITICAL y HIGH que ya tienen arreglo y su evolución.
+
+![Vulnerabilidades](docs/observability/vulnerabilities.png)
