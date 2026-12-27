@@ -1,7 +1,7 @@
 ---
 services:
   nextcloud:
-    image: nextcloud:35.0.2-apache
+    image: nextcloud:35.0.2-apache@sha256:786c102155d2717ba0f53a62b3fdd7a1354edc48e800b94dbe32294d9a5752a2
     container_name: nextcloud
     restart: unless-stopped
     environment:
@@ -26,7 +26,7 @@ services:
       nextcloud-internal:
 
   nextcloud-db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     container_name: nextcloud-db
     restart: unless-stopped
     environment:
@@ -39,7 +39,7 @@ services:
       - nextcloud-internal
 
   nextcloud-redis:
-    image: redis:alpine
+    image: redis:alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     container_name: nextcloud-redis
     restart: unless-stopped
     command: --save 60 1 --loglevel warning

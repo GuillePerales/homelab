@@ -4,14 +4,14 @@
 
 services:
   panel-cache:
-    image: redis:alpine
+    image: redis:alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     container_name: pterodactyl-redis
     restart: unless-stopped
     networks:
       - pterodactyl-internal
 
   panel-db:
-    image: mariadb:11.8.9
+    image: mariadb:11.8.9@sha256:e1d5495f445654134f226f55a41ce0da227116f6f27f283101f405c794d841fc
     container_name: pterodactyl-db
     restart: unless-stopped
     environment:
@@ -25,7 +25,7 @@ services:
       - pterodactyl-internal
 
   panel:
-    image: ghcr.io/pterodactyl/panel:v1.15.2
+    image: ghcr.io/pterodactyl/panel:v1.15.2@sha256:c3b03105147a7cac205b7f1edada3f24229e5c8b395a98972c3da1281c5a36a1
     container_name: pterodactyl-panel
     restart: unless-stopped
     environment:

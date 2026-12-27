@@ -5,7 +5,7 @@
 
 services:
   openclaw:
-    image: openclaw/openclaw:2026.10.6
+    image: openclaw/openclaw:2026.10.6@sha256:7dbff0fe5f5359b1badefe90a23efa9f203cd0d3c36bee095f4896c7a1d3864b
     container_name: openclaw
     restart: unless-stopped
     environment:

@@ -9,7 +9,7 @@ x-homelab:
 
 services:
   paperless-broker:
-    image: redis:7.4.12-alpine
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     container_name: paperless-broker
     restart: unless-stopped
     # Solo guarda la cola de tareas: sin persistencia, y tmpfs evita un volumen anónimo huérfano en cada recreación.
@@ -41,7 +41,7 @@ services:
       - paperless-internal
 
   paperless-db:
-    image: postgres:16.16-alpine
+    image: postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     container_name: paperless-db
     restart: unless-stopped
     mem_limit: 384m
@@ -66,7 +66,7 @@ services:
       - paperless-internal
 
   paperless-ngx:
-    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
     container_name: paperless-ngx
     restart: unless-stopped
     mem_limit: 2048m

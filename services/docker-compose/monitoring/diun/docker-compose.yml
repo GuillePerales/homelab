@@ -18,7 +18,7 @@ services:
     mem_limit: 384m
     security_opt:
       - no-new-privileges:true
-    image: crazymax/diun:4.34.0
+    image: crazymax/diun:4.34.0@sha256:f350e8e7cc0e3b33d500e2fc462ac9273d8954327f32e2501b34b6bef5a0de3e
     command: serve
     restart: unless-stopped
     networks:
