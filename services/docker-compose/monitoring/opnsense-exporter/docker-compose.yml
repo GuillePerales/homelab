@@ -31,6 +31,12 @@ services:
       - --exporter.disable-openvpn
       - --exporter.disable-carp
       - --exporter.disable-kea-dhcpv6
+      # Memoria, swap, disco y carga ya vienen del node_exporter del firewall, y por la API
+      # pedirían el permiso Lobby: Dashboard
+      - --exporter.disable-memory
+      - --exporter.disable-swap
+      - --exporter.disable-disk
+      - --exporter.disable-system
     environment:
       - TZ=${TZ}
       - OPNSENSE_EXPORTER_OPS_API_KEY=${OPNSENSE_API_KEY}

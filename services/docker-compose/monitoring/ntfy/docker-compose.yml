@@ -13,7 +13,7 @@ services:
     mem_limit: 128m
     security_opt:
       - no-new-privileges:true
-    image: binwiederhier/ntfy:v2.39.0
+    image: binwiederhier/ntfy:v2.39.0@sha256:0d9454429e6ae94723076da75068319e9ad6a9a0d1a4cf73004ba9f21a48e16d
     command: serve
     restart: unless-stopped
     networks:

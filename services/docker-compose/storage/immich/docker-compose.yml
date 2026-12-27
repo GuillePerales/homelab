@@ -57,7 +57,7 @@ services:
   immich-redis:
     # Valkey y Postgres: imágenes y digest del compose oficial de la versión de Immich.
     # Se actualizan con sus notas de versión, no con diun.
-    image: docker.io/valkey/valkey:9@sha256:c123e3715db63d06d4ad6964884037aa0d5d4d703939b9929954112889708e1d
+    image: docker.io/valkey/valkey:9@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d
     container_name: immich-redis
     mem_limit: 128m
     security_opt:

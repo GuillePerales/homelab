@@ -7,7 +7,7 @@ x-homelab:
 
 services:
   cadvisor:
-    image: ghcr.io/google/cadvisor:v0.62.0
+    image: ghcr.io/google/cadvisor:v0.62.0@sha256:9147ad910480c9e00cc47cd5519b9477de2e91c643faa9f85f1226cb3a23d8f3
     container_name: cadvisor
     mem_limit: 128m
     security_opt:

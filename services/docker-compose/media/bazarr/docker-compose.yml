@@ -7,7 +7,7 @@ networks:
 
 services:
   bazarr:
-    image: lscr.io/linuxserver/bazarr:1.6.2
+    image: lscr.io/linuxserver/bazarr:1.6.2@sha256:0cefde35456b7091f6431186d125f70b979584f1761b88e06656384a8e53fada
     container_name: bazarr
     mem_limit: 512m
     security_opt:

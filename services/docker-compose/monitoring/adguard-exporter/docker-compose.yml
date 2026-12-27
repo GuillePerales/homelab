@@ -6,7 +6,7 @@ x-homelab:
 
 services:
   adguard-exporter:
-    image: ghcr.io/henrywhitaker3/adguard-exporter:v1.2.3
+    image: ghcr.io/henrywhitaker3/adguard-exporter:v1.2.3@sha256:27244b698034a190d657417fe1231db02cf2d22931d238495fd1a32bd0957185
     container_name: adguard-exporter
     mem_limit: 128m
     security_opt:
