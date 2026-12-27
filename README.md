@@ -578,7 +578,7 @@ Woodpecker CI
     └── plan        OpenTofu fmt + validate + plan (PRs touching infrastructure/)
 ```
 
-> Docker Compose services are deployed one by one (`docker compose -p <service> up -d`), not from CI: continuous deployment is left to ArgoCD on K3s. A CI agent with SSH access to the hosts would be a larger risk than the convenience it adds.
+> A short list of Docker Compose services is deployed automatically when a change reaches `main` (each host pulls it); the rest are deployed one by one (`docker compose -p <service> up -d`). Neither path goes through CI: continuous deployment is left to ArgoCD on K3s. A CI agent with SSH access to the hosts would be a larger risk than the convenience it adds.
 
 #### Application pipeline (Woodpecker + ArgoCD)
 

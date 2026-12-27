@@ -578,7 +578,7 @@ Woodpecker CI
     └── plan        OpenTofu fmt + validate + plan (PRs con cambios en infrastructure/)
 ```
 
-> Los servicios de Docker Compose se despliegan uno a uno (`docker compose -p <servicio> up -d`), no desde CI: el despliegue continuo queda para ArgoCD en K3s. Un agente de CI con SSH a los hosts sería un riesgo mayor que la comodidad que aporta.
+> Una lista corta de servicios de Docker Compose se despliega sola cuando un cambio llega a `main` (cada host va a buscarlo); el resto, uno a uno (`docker compose -p <servicio> up -d`). Ninguna de las dos vías pasa por CI: el despliegue continuo queda para ArgoCD en K3s. Un agente de CI con SSH a los hosts sería un riesgo mayor que la comodidad que aporta.
 
 #### Pipeline de aplicaciones (Woodpecker + ArgoCD)
 
