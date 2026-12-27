@@ -382,7 +382,19 @@
           }
         ]
       },
-      "options": {}
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Equipo": 0,
+              "Último envío": 1,
+              "Sesiones guardadas": 2
+            }
+          }
+        }
+      ]
     },
     {
       "id": 6,
@@ -564,7 +576,20 @@
           }
         ]
       },
-      "options": {}
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Juego": 0,
+              "Horas": 1,
+              "Sesiones": 2,
+              "Última": 3
+            }
+          }
+        }
+      ]
     },
     {
       "id": 8,
@@ -683,7 +708,23 @@
           }
         ]
       },
-      "options": {}
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Inicio": 0,
+              "Fin": 1,
+              "Equipo": 2,
+              "Fuente": 3,
+              "Juego": 4,
+              "Horas": 5,
+              "Marca": 6
+            }
+          }
+        }
+      ]
     }
   ]
 }
