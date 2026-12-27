@@ -24,3 +24,6 @@ grafana_victorialogs_password_file: /srv/victorialogs/http-password
 
 # Datasource del servicio salud (plugin Infinity, métricas del Garmin). Su URL va en el host_vars
 grafana_salud_url: ""
+
+# Datasource de la base central de playlog (Infinity, sesiones de juego). Su URL va en el host_vars
+grafana_playlog_url: ""

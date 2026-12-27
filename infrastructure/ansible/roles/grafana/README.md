@@ -26,6 +26,9 @@ Despliega Grafana en el host del grupo `monitoring` (docker-aux) como los roles
 - **`PC · Sesiones de juego`**: horas por día y juego del historial de sesiones de playlog (`playlog_dia_segundos`,
   `playlog_en_curso`), que el PC publica por el collector textfile de node_exporter. Sin generador, el JSON se edita a mano.
   Cada día es una serie: el selector de tiempo recorta por el momento del scrape, no por la fecha del día.
+- **`PC · Sesiones de juego (central)`**: las mismas horas y la lista de sesiones, sin límite de tiempo y por equipo,
+  desde la base central de playlog (`gaming/playlog`, datasource `Playlog`, dirección en `grafana_playlog_url`).
+  El selector de tiempo filtra por el día en que se jugó. Sin generador, el JSON se edita a mano.
 - **`Homelab · Vulnerabilidades`**: métricas `trivy_scan_*` del escaneo semanal con Trivy
   (rol `trivy_scan`): totales de CRITICAL y HIGH con arreglo, imágenes sin escanear, antigüedad
   del último escaneo, las diez peores imágenes, la evolución semanal y la tabla de todas, con

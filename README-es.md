@@ -241,7 +241,7 @@ Phase 8 — stack de métricas en `docker-aux`, desplegado con roles de Ansible 
 |---|---|---|---|---|---|
 | mon-prometheus-01 | Prometheus | docker-aux | 9090 | ✅ Operativo | Base de datos de métricas y reglas de alertas (retención de 30 días, configuración de scrape generada desde el inventario de Ansible); también lee la estación de trabajo principal mientras está encendida (GPU, FPS, red por aplicación con eBPF), sin alertas por su uso |
 | mon-alertmanager-01 | Alertmanager | docker-aux | 9093 | ✅ Operativo | Reparte las alertas a ntfy con una prioridad por gravedad e inhibe el ruido de un host caído |
-| mon-grafana-01 | Grafana | docker-aux | 3000 | ✅ Operativo | Quince dashboards provisionados desde ficheros del repo: visión global (con el mapa de la infraestructura en vivo), detalle por equipo, contenedores, salud de discos, sondas HTTP, torrents, Proxmox, red, K3s, vulnerabilidades de las imágenes, métricas personales de salud y sesiones de entrenamiento de la API Salud, y hardware del PC, historial de juego y uso de Claude Code. Ver [Observabilidad](#9-observabilidad) |
+| mon-grafana-01 | Grafana | docker-aux | 3000 | ✅ Operativo | Dieciséis dashboards provisionados desde ficheros del repo: visión global (con el mapa de la infraestructura en vivo), detalle por equipo, contenedores, salud de discos, sondas HTTP, torrents, Proxmox, red, K3s, vulnerabilidades de las imágenes, métricas personales de salud y sesiones de entrenamiento de la API Salud, y hardware del PC, historial de juego y uso de Claude Code. Ver [Observabilidad](#9-observabilidad) |
 | mon-nodeexp-01 | Node Exporter | Nodos Proxmox, hosts Docker, K3s, NAS (contenedor) y el firewall (plugin de OPNsense) | 9100 | ✅ Operativo | Métricas de CPU, RAM, disco y red, más la potencia de CPU (RAPL) en los nodos Proxmox (binario fijado, unidad systemd endurecida) |
 | mon-cadvisor-01 | cAdvisor | docker-main, docker-aux, NAS | 8080 | ✅ Operativo | Métricas por contenedor |
 | mon-smartctl-01 | smartctl_exporter | Nodos Proxmox, NAS | 9633 | ✅ Operativo | Salud y temperatura S.M.A.R.T. en solo lectura, con 12 reglas de alerta; sustituye a Scrutiny |
@@ -275,6 +275,7 @@ Todavía planificado, fuera de la fase 8:
 | app-agenda-01 | Agenda | docker-main | Docker macvlan | ✅ API propia para crear citas en el calendario de iCloud (CalDAV) desde Obsidian y la terminal |
 | app-salud-01 | Salud | docker-main | Docker macvlan | ✅ API propia que descarga a diario las métricas del Garmin (API personal de Garmin Connect) a SQLite para un panel de salud en Obsidian, con señales por reglas frente a la línea base propia y un informe mensual en PDF |
 | app-finextract-01 | Finextract | docker-main | Docker macvlan | ✅ Herramienta propia que importa extractos bancarios (Excel/CSV que se dejan en una carpeta del NAS) a SQLite, sugiere categorías y concilia entre cuentas; web solo en la red interna y con una contraseña única; imagen construida en el host desde un repo privado, base de datos en el disco del CT; timers de systemd que importan los extractos nuevos y mandan por ntfy un recordatorio mensual y un aviso mensual del balance |
+| app-playlog-01 | playlog | docker-nas | Docker macvlan | ✅ API propia que importa a SQLite los ficheros de sesiones de juego que cada equipo deja en el NAS; Grafana la lee sin límite de retención |
 
 ### 4.6 Multimedia (VLAN 30 — SRV)
 

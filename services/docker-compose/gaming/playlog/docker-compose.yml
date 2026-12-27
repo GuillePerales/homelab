@@ -1,0 +1,41 @@
+# playlog — base central de sesiones de juego. Importa a SQLite los ficheros <equipo>.jsonl que deja cada equipo
+# en el NAS y los sirve como JSON a Grafana. El código es de otro repo (privado) y se copia a ${CODIGO}.
+# La base se reconstruye desde los ficheros: no necesita copia.
+x-homelab:
+  hosts: [nas-01]
+
+services:
+  playlog:
+    image: python:3.13.18-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+    container_name: playlog
+    command: ["python", "-m", "playlog.central"]
+    working_dir: /app
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    mem_limit: 128m
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=${TZ}
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      - ${CODIGO}:/app:ro
+      - ${FICHEROS}:/ficheros:ro
+      - ${APPDATA}:/data
+    networks:
+      srv-net:
+        ipv4_address: ${CONTAINER_IP}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/health', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+networks:
+  srv-net:
+    external: true

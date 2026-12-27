@@ -241,7 +241,7 @@ Phase 8 — metrics stack on `docker-aux`, deployed with Ansible roles (`infrast
 |---|---|---|---|---|---|
 | mon-prometheus-01 | Prometheus | docker-aux | 9090 | ✅ Operational | Metrics database and alert rules (30-day retention, scrape config generated from the Ansible inventory); it also scrapes the primary workstation while it is on (GPU, FPS, per-application network through eBPF), without alerting on its usage |
 | mon-alertmanager-01 | Alertmanager | docker-aux | 9093 | ✅ Operational | Routes alerts to ntfy with a priority per severity and inhibits the noise of a down host |
-| mon-grafana-01 | Grafana | docker-aux | 3000 | ✅ Operational | Fifteen dashboards provisioned from files in the repo: global overview (with a live infrastructure map), host detail, containers, disk health, HTTP probes, torrents, Proxmox, network, K3s, image vulnerabilities, personal health metrics and workout sessions from the Salud API, and workstation hardware, play history and Claude Code usage. See [Observability](#9-observability) |
+| mon-grafana-01 | Grafana | docker-aux | 3000 | ✅ Operational | Sixteen dashboards provisioned from files in the repo: global overview (with a live infrastructure map), host detail, containers, disk health, HTTP probes, torrents, Proxmox, network, K3s, image vulnerabilities, personal health metrics and workout sessions from the Salud API, and workstation hardware, play history and Claude Code usage. See [Observability](#9-observability) |
 | mon-nodeexp-01 | Node Exporter | Proxmox nodes, Docker hosts, K3s, NAS (container) and the firewall (OPNsense plugin) | 9100 | ✅ Operational | CPU, RAM, disk and network metrics, plus CPU power (RAPL) on the Proxmox nodes (pinned binary, hardened systemd unit) |
 | mon-cadvisor-01 | cAdvisor | docker-main, docker-aux, NAS | 8080 | ✅ Operational | Per-container metrics |
 | mon-smartctl-01 | smartctl_exporter | Proxmox nodes, NAS | 9633 | ✅ Operational | Read-only S.M.A.R.T. health and temperature, with 12 alert rules; replaces Scrutiny |
@@ -275,6 +275,7 @@ Still planned, outside Phase 8:
 | app-agenda-01 | Agenda | docker-main | Docker macvlan | ✅ Small custom API to create iCloud calendar events (CalDAV) from Obsidian and the terminal |
 | app-salud-01 | Salud | docker-main | Docker macvlan | ✅ Small custom API that pulls daily Garmin metrics (Garmin Connect Personal API) into SQLite for an Obsidian health dashboard, with rule-based signals against a personal baseline and a monthly PDF report |
 | app-finextract-01 | Finextract | docker-main | Docker macvlan | ✅ Custom tool that imports bank statements (Excel/CSV left in a NAS folder) into SQLite, suggests categories and reconciles between accounts; web on the internal network only, behind a single password; image built on the host from a private repo, database on the CT disk; systemd timers import new statements and send a monthly reminder and a monthly balance-sheet notice through ntfy |
+| app-playlog-01 | playlog | docker-nas | Docker macvlan | ✅ Small custom API that imports the play session files each device leaves on the NAS into SQLite, read by Grafana with no retention limit |
 
 ### 4.6 Media (VLAN 30 — SRV)
 
