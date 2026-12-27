@@ -33,6 +33,10 @@ services:
       # DNS en claro por el túnel: el DoT a 1.1.1.1:853 se resetea en muchos servidores
       # de Proton y Gluetun entraba en bucle de reconexiones (284 en 14 h el 2026-11-18)
       - DNS_UPSTREAM_RESOLVER_TYPE=plain
+      # PRUEBA desde el 2026-12-27: no reiniciar la VPN si falla el healthcheck. El de arranque tiene
+      # 6 s fijos y el túnel puede tardar más, así que entraba en bucle. Se compara con Mularr, que no
+      # cambia. Ojo: un servidor muerto ya no se recupera solo; lo cubre qbit-vigia
+      - HEALTH_RESTART_VPN=off
       # Solo servidores P2P con reenvío de puerto
       - PORT_FORWARD_ONLY=on
       - VPN_PORT_FORWARDING=on
