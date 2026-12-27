@@ -1,0 +1,53 @@
+name: trivy
+
+# En las PR que tocan un compose: CVE que entran y salen con cada imagen que cambia.
+# Informa en un comentario; no es un check requerido y encontrar CVE no lo pone en rojo.
+on:
+  pull_request:
+    paths:
+      - services/docker-compose/**
+      - infrastructure/scripts/trivy-pr/**
+      - .github/workflows/trivy.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trivy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  imagenes:
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write # para el comentario con el resultado
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Escanear las imágenes cambiadas
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 infrastructure/scripts/trivy-pr/trivy-pr.py "$BASE" > "$RUNNER_TEMP/informe.md"
+      # Un solo comentario por PR, que se actualiza con cada push
+      - name: Publicar el informe
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -s "$RUNNER_TEMP/informe.md" ] || exit 0
+          cat "$RUNNER_TEMP/informe.md" >> "$GITHUB_STEP_SUMMARY"
+          { echo '<!-- trivy-pr -->'; head -c 60000 "$RUNNER_TEMP/informe.md"; } > "$RUNNER_TEMP/comentario.md"
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- trivy-pr -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comentario.md" > /dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comentario.md" > /dev/null
+          fi
