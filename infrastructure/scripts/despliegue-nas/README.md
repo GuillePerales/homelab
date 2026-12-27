@@ -31,6 +31,15 @@ Las copias quedan propiedad de `root`: al restaurar, devolver el dueño original
 
 **Riesgo:** lo que llegue a `main` se ejecuta como root en el NAS.
 
+## Deriva
+
+Con `--deriva` no aplica nada: avisa a ntfy de los servicios, también los manuales, que un `up` con el compose de
+`main` recrearía. Cron de TrueNAS (usuario `root`), a las 05:30:
+
+```sh
+/usr/bin/python3 -B /mnt/vault/git-storage/homelab/infrastructure/scripts/despliegue-nas/despliegue-nas.py /mnt/vault/apps/despliegue-nas --deriva >> /var/log/despliegue-nas.log 2>&1
+```
+
 ## Instalación (una vez)
 
 1. Con el script en `main`, `git -C /mnt/vault/git-storage/homelab pull --ff-only`.

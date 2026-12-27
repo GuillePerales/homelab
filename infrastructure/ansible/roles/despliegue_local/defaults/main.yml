@@ -20,5 +20,26 @@ despliegue_local_etiquetas:
   - pbs_exporter
   - dozzle
 
+# Lo que se compara cada noche con main: incluye lo que se aplica a mano. Fuera fluent_bit y blackbox,
+# que leen ficheros de otro host y en modo local no se pueden comprobar
+despliegue_local_deriva_etiquetas:
+  - node_exporter
+  - apt_pendientes
+  - cadvisor
+  - socket_proxy
+  - dozzle
+  - qbittorrent_exporter
+  - pve_exporter
+  - opnsense_exporter
+  - adguard_exporter
+  - pbs_exporter
+  - prometheus
+  - alertmanager
+  - victorialogs
+  - vmalert
+  - grafana
+  - trivy_scan
+  - despliegue_local
+
 despliegue_local_ntfy_url: http://10.0.30.31/homelab-actualizaciones
 despliegue_local_textfile_dir: "{{ node_exporter_textfile_dir | default('/var/lib/node_exporter/textfile') }}"
