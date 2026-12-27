@@ -35,6 +35,7 @@
 - name: Pull the Trivy image
   community.docker.docker_image_pull:
     name: "{{ trivy_scan_image }}"
+    pull: not_present # con «always», --check marca siempre cambio y ensucia el aviso de deriva
 
 - name: Install the systemd units
   ansible.builtin.template:
