@@ -14,11 +14,11 @@ What this platform does not solve today. It is split into limits that come from 
 ## Gaps that can be closed
 
 - **Most `.env` files are not in the repository.** Only some services have an encrypted `sops.env`; the rest are recovered from backups.
-- **Deployment is manual.** Merging a change does not apply it: each host is updated by hand.
+- **Automated deployment covers only a list of services.** Each host pulls `main` and applies the listed ones; the rest, including the services with large databases or a shared VPN network, are updated by hand. A nightly check reports what differs from `main`, but not every service can be compared.
 - **Security policy has exceptions.** CI rejects privileged containers, Docker socket mounts and missing memory limits, except for the documented cases; folders that are not deployed are not checked.
 - **Read-only Docker access is still sensitive.** Services that only need to read go through a socket proxy that blocks writes (the dashboard has its own, which also allows starting and stopping containers), but they can still read every container's environment variables and logs. The Beszel agent and cAdvisor still reach the socket directly.
-- **Hardening is partial.** Few services set memory limits, `no-new-privileges` or a healthcheck.
+- **Hardening is partial.** Memory limits and `no-new-privileges` are set on most services; healthchecks are still missing on many.
 - **Recovery is only partly rehearsed.** A container restore has been timed and a partial cloud restore has worked; a full rebuild from nothing has not been run end to end.
 - **Ansible does not cover everything.** It prepares Docker hosts and monitoring. It does not restore data, and some settings (NAS, firewall, switch) are made in their web interfaces.
-- **No automated image updates.** New versions are notified, and the change is made by hand.
-- **No alert for pending OS packages.** Operating system updates are applied when someone looks.
+- **Image updates are not merged automatically.** Renovate opens a pull request with a Trivy comparison and a person merges it.
+- **OS packages are not patched automatically.** Pending security updates and reboots raise an alert; applying them is manual.
