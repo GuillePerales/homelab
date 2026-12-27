@@ -9,7 +9,8 @@ despliegue_local_on_calendar: "*-*-* *:00/10:00"
 # Se activa a mano cuando el simulacro (--check --diff) no muestre diferencias sin explicar
 despliegue_local_activo: false
 
-# Etiquetas de monitoring.yml que se aplican solas. Solo medidores y Dozzle: sin datos que perder.
+# Etiquetas de monitoring.yml que se aplican solas: medidores, Dozzle, Prometheus y Grafana. Los dos
+# últimos guardan datos: al fusionar una subida de versión se aplica sola (leer antes las notas de versión).
 # El resto del stack se sigue aplicando desde el equipo de administración.
 despliegue_local_etiquetas:
   - cadvisor
@@ -19,6 +20,8 @@ despliegue_local_etiquetas:
   - adguard_exporter
   - pbs_exporter
   - dozzle
+  - prometheus
+  - grafana
 
 # Lo que se compara cada noche con main: incluye lo que se aplica a mano. Fuera fluent_bit y blackbox,
 # que leen ficheros de otro host y en modo local no se pueden comprobar
