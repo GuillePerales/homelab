@@ -148,9 +148,22 @@ echo "=== $(date -Is) inicio ($(rclone version 2>/dev/null | head -1))"
 STEP="appdata de docker-main"
 mkdir -p "$STAGING" "$RESTIC_CACHE_DIR"
 # La clave solo puede ejecutar el tar (command= en authorized_keys de docker-main)
+# tar sale con 1 si un fichero cambia mientras lo lee (un servicio escribiendo): el archivo
+# está entero, así que se avisa y se sigue en vez de dejar la noche sin copia (2026-12-26).
+# Cualquier otro código (2 de tar, 255 de ssh) o un fallo de gunzip abortan.
+vivo=0
+set +e
 ssh -i "$DOCKER_MAIN_KEY" -o BatchMode=yes -o ConnectTimeout=15 \
   -o UserKnownHostsFile="$(dirname "$DOCKER_MAIN_KEY")/known_hosts" "$DOCKER_MAIN_SSH" \
   | gunzip >"$STAGING/docker-main-appdata.tar.tmp"
+estados=("${PIPESTATUS[@]}")
+set -e
+[ "${estados[1]}" = 0 ] || exit "${estados[1]}"
+case "${estados[0]}" in
+  0) ;;
+  1) vivo=1; echo "$(date -Is) appdata de docker-main: algún fichero cambió mientras se copiaba; se sigue" ;;
+  *) exit "${estados[0]}" ;;
+esac
 mv "$STAGING/docker-main-appdata.tar.tmp" "$STAGING/docker-main-appdata.tar"
 # Sin comprimir: un .tar.gz cambia entero cada noche y restic no puede deduplicarlo
 # (1,4 GB nuevos al día por 230 MB de cambios). Restic ya comprime por su cuenta.
@@ -264,6 +277,8 @@ if [ "${#pendientes[@]}" -gt 0 ]; then
   echo "$(date -Is) paquetes pendientes en Proton: ${pendientes[*]}"
 elif [ "$incompleto" = 1 ]; then
   notify 3 warning "Backup externo incompleto" "Subida a Proton terminada, pero restic no pudo leer algunos ficheros (ver «error:» en $LOG). Último snapshot: ${SUMMARY:-?}."
+elif [ "$vivo" = 1 ]; then
+  notify 2 warning "Backup externo correcto, con un aviso" "Copia y subida terminadas, pero algún fichero de docker-main cambió mientras se copiaba (ver «file changed» en $LOG). Último snapshot: ${SUMMARY:-?}."
 else
   notify 1 white_check_mark "Backup externo correcto" "Copia local y subida a Proton Drive terminadas. Último snapshot: ${SUMMARY:-?}."
 fi
