@@ -2,7 +2,8 @@
 # Exportación nocturna de Paperless-ngx a documents/paperless/export (NAS), antes de la copia a Proton (04:30).
 # El exportador deja los documentos originales, sus metadatos y la base de datos en un formato que se restaura
 # con document_importer en una instancia vacía. Avisa a ntfy si falta el montaje del NAS o si algo falla,
-# y deja una marca con la fecha del último éxito en /var/lib/paperless-export/ultimo-ok.
+# y deja una marca con la fecha del último éxito en /var/lib/paperless-export/ultimo-ok y en el textfile
+# collector de node_exporter: si pasan más de 26 h sin éxito, avisa Prometheus (ExportacionPaperlessAtrasada).
 # Configuración privada: /etc/paperless-export.env (NTFY_URL con el topic). Lo lanza paperless-export.timer.
 set -euo pipefail
 
@@ -12,6 +13,7 @@ source "$ENV_FILE"   # NTFY_URL=http://<ip-de-ntfy>/homelab-alertas
 
 BASE=/mnt/nas/paperless
 STATE=/var/lib/paperless-export
+TEXTFILE_DIR="${TEXTFILE_DIR:-/var/lib/node_exporter/textfile}"
 mkdir -p "$STATE"
 
 aviso() { curl -s -m 10 -H "Priority: $1" -H "Tags: $2" -H "Title: $3" -d "$4" "$NTFY_URL" >/dev/null || true; }
@@ -52,4 +54,11 @@ echo "exportados: $docs documentos en la base, $ficheros ficheros en export/"
 PASO="marca de éxito"
 date -Is > "$STATE/ultimo-ok"
 echo "documentos=$docs ficheros=$ficheros" >> "$STATE/ultimo-ok"
+
+PASO="métrica para Prometheus"
+# Se escribe aparte y se renombra: node_exporter no debe leer el fichero a medias
+tmp=$(mktemp "$TEXTFILE_DIR/.paperless_export.XXXXXX")
+echo "paperless_export_ultimo_exito_timestamp_seconds $(date +%s)" > "$tmp"
+chmod 644 "$tmp"
+mv "$tmp" "$TEXTFILE_DIR/paperless_export.prom"
 echo "ok"

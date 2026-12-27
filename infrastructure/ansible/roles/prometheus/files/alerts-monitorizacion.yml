@@ -34,6 +34,20 @@ groups:
           summary: "El inventario de medios lleva más de 8 días sin generarse"
           description: "El cron semanal del NAS no ha terminado bien: el listado de películas, series, libros y juegos está atrasado."
 
+      # La exportación nocturna (03:30) avisa sola si falla; esto cubre que no llegue a ejecutarse (timer parado)
+      - alert: ExportacionPaperlessAtrasada
+        expr: >-
+          (time() - paperless_export_ultimo_exito_timestamp_seconds{host="docker-main"} > 26 * 3600)
+          or absent(paperless_export_ultimo_exito_timestamp_seconds{host="docker-main"})
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "La exportación de Paperless lleva más de 26 horas sin completarse"
+          description: >-
+            La copia a Proton subiría una exportación atrasada: systemctl list-timers paperless-export
+            y journalctl -u paperless-export en docker-main.
+
       # despliegue-local (cada 10 min en los hosts con el timer activo): si el timer muere, nadie más lo diría
       - alert: DespliegueLocalFallido
         expr: despliegue_local_etiquetas_fallidas > 0

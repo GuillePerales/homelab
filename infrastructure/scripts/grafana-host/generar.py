@@ -268,6 +268,7 @@ PROBLEMAS = {
     "K3sPodNotReady": "Pod parado", "K3sDeploymentReplicasMismatch": "Faltan réplicas",
     "GrafanaDown": "Grafana no responde", "AlertmanagerNotificationsFailing": "No salen los avisos",
     "InventarioMediosSinActualizar": "Inventario de medios sin actualizar",
+    "ExportacionPaperlessAtrasada": "Exportación de Paperless atrasada",
     "PveClusterNotQuorate": "Proxmox sin quórum", "PveStorageAlmostFull": "Almacén de Proxmox casi lleno",
     "PveExporterDown": "Sin métricas de Proxmox", "OpnsenseGatewayLoss": "Pérdida de paquetes",
     "OpnsensePfStatesHigh": "Tabla de estados del firewall llena", "OpnsenseInterfaceErrors": "Errores de red",

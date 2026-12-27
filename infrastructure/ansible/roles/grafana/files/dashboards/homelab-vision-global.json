@@ -2287,6 +2287,9 @@
                       "InventarioMediosSinActualizar": {
                         "text": "Inventario de medios sin actualizar"
                       },
+                      "ExportacionPaperlessAtrasada": {
+                        "text": "Exportación de Paperless atrasada"
+                      },
                       "PveClusterNotQuorate": {
                         "text": "Proxmox sin quórum"
                       },
