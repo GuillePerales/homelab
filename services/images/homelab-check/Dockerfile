@@ -5,6 +5,10 @@
 ARG BASE=python:3.13-slim
 FROM ${BASE}
 
+# Alpine publica los parches antes de que se reconstruya la imagen base: sin esto el escaneo falla
+# con CVE que ya tienen arreglo. La variante slim no tiene apk
+RUN if command -v apk >/dev/null; then apk upgrade --no-cache; fi
+
 # Usuario sin privilegios (UID fijo, sin shell ni home): lo que no se necesita no se instala
 RUN adduser --system --uid 10001 --no-create-home app 2>/dev/null \
     || adduser -S -u 10001 -H app
