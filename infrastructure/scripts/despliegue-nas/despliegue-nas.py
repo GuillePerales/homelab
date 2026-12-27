@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Aplica en nas-01 los compose de main para una lista corta de servicios. Ver README.md.
 
-Uso: despliegue-nas.py <carpeta de trabajo> [--simular]
+Uso: despliegue-nas.py <carpeta de trabajo> [--simular | --deriva]
 """
 
 import fcntl
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,17 @@ SERVICIOS = {
     "lidarr": {"ruta": "media/lidarr", "datos": ["data/lidarr.db*", "data/config.xml"]},
     "prowlarr": {"ruta": "media/prowlarr", "datos": ["data/prowlarr.db*", "data/config.xml"]},
     "bazarr": {"ruta": "media/bazarr", "datos": ["data/db/bazarr.db*", "data/config/config.y*ml"]},
+}
+# Los que se despliegan a mano: solo se comparan con main (--deriva). (ruta en el repo, carpeta en apps[, .env si está fuera])
+# Fuera jellyfin (lo gestiona Portainer), jdownloader (parado) y beszel-agent (secretos cifrados)
+MANUALES = {
+    "immich": ("storage/immich", "immich"),
+    "syncthing": ("storage/syncthing", "syncthing"),
+    "qbittorrent": ("media/qbittorrent", "qbittorrent"),
+    "mularr": ("media/mularr", "mularr"),
+    "romm": ("gaming/romm", "romm/compose", "romm/.env"),
+    "pbs": ("devops/pbs", "pbs"),
+    "portainer-agent": ("devops/portainer/docker-nas", "portainer-agent"),
 }
 REPO = os.environ.get("DESPLIEGUE_REPO", "https://github.com/GuillePerales/homelab.git")
 APPS = Path(os.environ.get("DESPLIEGUE_APPS", "/mnt/vault/apps"))
@@ -151,18 +163,58 @@ def simular(base, repo):
     return 1 if fallos else 0
 
 
+def deriva(repo):
+    """Qué contenedores recrearía un up con el compose de main. No cambia nada."""
+    todos = {n: (s["ruta"], n) for n, s in SERVICIOS.items()} | MANUALES
+    distintos, sin_comprobar = [], []
+    for nombre, (ruta, carpeta, *entorno) in todos.items():
+        origen = repo / "services/docker-compose" / ruta / "docker-compose.yml"
+        orden = [
+            "docker", "compose", "-p", nombre, "--project-directory", str(APPS / carpeta),
+            *(["--env-file", str(APPS / entorno[0])] if entorno else []),
+            "-f", str(origen), "up", "-d", "--dry-run", "--pull", "never",
+        ]
+        try:
+            r = subprocess.run(orden, capture_output=True, text=True, timeout=120)
+            salida = r.stdout + r.stderr
+            if "variable is not set" in salida:
+                raise RuntimeError("faltan variables en el .env")
+            # Con red compartida (Gluetun) el dry-run falla después de anunciar que recrearía
+            if re.search(r"\b(Recreate|Creating|Create)\b", salida):
+                distintos.append(nombre)
+            elif r.returncode:
+                raise RuntimeError(salida.strip()[-300:])
+        except (RuntimeError, subprocess.TimeoutExpired) as e:
+            print(f"{time.strftime('%F %T')} deriva {nombre}: {e}", file=sys.stderr)
+            sin_comprobar.append(nombre)
+    destino = METRICAS / "despliegue_local_deriva.prom"
+    tmp = destino.with_suffix(".tmp")
+    tmp.write_text(f"despliegue_local_deriva_etiquetas {len(distintos)}\n")
+    tmp.chmod(0o644)
+    tmp.replace(destino)
+    if distintos or sin_comprobar:
+        partes = [f"Distinto de main: {', '.join(distintos)}"] if distintos else []
+        partes += [f"Sin comprobar: {', '.join(sin_comprobar)}"] if sin_comprobar else []
+        print(f"{time.strftime('%F %T')} deriva: {'. '.join(partes)}")
+        avisar("Deriva en nas-01", ". ".join(partes), 3)
+    return 0
+
+
 def main():
     base = Path(sys.argv[1])
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
     cerrojo = open(base / "cerrojo", "w")
     try:
-        fcntl.flock(cerrojo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        # La comprobación de deriva espera a la pasada en curso; un despliegue no se amontona
+        fcntl.flock(cerrojo, fcntl.LOCK_EX if "--deriva" in sys.argv else fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         return 0  # la pasada anterior sigue en marcha
     repo = base / "homelab"
     commit = actualizar_clon(repo)
     if "--simular" in sys.argv:
         return simular(base, repo)
+    if "--deriva" in sys.argv:
+        return deriva(repo)
 
     fichero = base / "estado.json"
     estado = json.loads(fichero.read_text()) if fichero.exists() else {}

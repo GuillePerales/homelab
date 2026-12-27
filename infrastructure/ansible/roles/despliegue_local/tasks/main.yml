@@ -39,6 +39,7 @@
     config:
       host: "{{ inventory_hostname }}"
       etiquetas: "{{ despliegue_local_etiquetas }}"
+      deriva: "{{ despliegue_local_deriva_etiquetas }}"
       ntfy: "{{ despliegue_local_ntfy_url }}"
       textfile: "{{ despliegue_local_textfile_dir }}"
 
@@ -52,6 +53,8 @@
   loop:
     - despliegue-local.service
     - despliegue-local.timer
+    - despliegue-deriva.service
+    - despliegue-deriva.timer
   notify: Reload systemd
 
 - name: Apply pending reload
@@ -60,6 +63,13 @@
 - name: Enable or disable the timer
   ansible.builtin.systemd_service:
     name: despliegue-local.timer
+    enabled: "{{ despliegue_local_activo }}"
+    state: "{{ despliegue_local_activo | ternary('started', 'stopped') }}"
+  when: not ansible_check_mode
+
+- name: Enable or disable the drift check timer
+  ansible.builtin.systemd_service:
+    name: despliegue-deriva.timer
     enabled: "{{ despliegue_local_activo }}"
     state: "{{ despliegue_local_activo | ternary('started', 'stopped') }}"
   when: not ansible_check_mode

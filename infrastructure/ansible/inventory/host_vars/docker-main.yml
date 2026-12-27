@@ -56,6 +56,18 @@ dozzle_agent_container_ip: 10.0.30.40
 
 # Despliegue automático desde main (rol despliegue_local)
 despliegue_local_activo: true
+despliegue_local_deriva_etiquetas:
+  - node_exporter
+  - apt_pendientes
+  - cadvisor
+  - socket_proxy
+  - dozzle_agent
+  - diun
+  - gatus
+  - homarr
+  - seerr
+  - speedtest-tracker
+  - despliegue_local
 despliegue_local_etiquetas:
   - cadvisor
   - dozzle_agent

@@ -4,6 +4,9 @@
 Si main ha avanzado en services/ o infrastructure/, lanza monitoring.yml contra este host, una
 etiqueta permitida cada vez, y avisa a ntfy de lo que haya cambiado o fallado. Un fallo no se
 reintenta: el siguiente intento es con el siguiente commit, o borrando el fichero `aplicado`.
+
+Con --deriva no aplica nada: pasa las etiquetas de `deriva` en modo --check y avisa de las que
+cambiarían algo, es decir, lo que el host tiene distinto de main.
 """
 
 import fcntl
@@ -45,10 +48,10 @@ def metricas(fallos):
     tmp.replace(destino)
 
 
-def aplicar(etiqueta):
+def aplicar(etiqueta, *extra):
     orden = [
         "ansible-playbook", "-i", "inventory/hosts.yml", "playbooks/monitoring.yml",
-        "--limit", conf["host"], "--tags", etiqueta, "-e", "ansible_connection=local",
+        "--limit", conf["host"], "--tags", etiqueta, "-e", "ansible_connection=local", *extra,
     ]
     try:
         r = subprocess.run(orden, cwd=repo / "infrastructure/ansible", capture_output=True, text=True, timeout=LIMITE)
@@ -60,9 +63,35 @@ def aplicar(etiqueta):
     return r.returncode == 0 and cambios is not None, bool(cambios and int(cambios.group(1)))
 
 
+def deriva():
+    distintas, sin_comprobar = [], []
+    for etiqueta in conf.get("deriva", []):
+        bien, cambio = aplicar(etiqueta, "--check")
+        if not bien:
+            sin_comprobar.append(etiqueta)
+        elif cambio:
+            distintas.append(etiqueta)
+    destino = Path(conf["textfile"]) / "despliegue_local_deriva.prom"
+    tmp = destino.with_suffix(".tmp")
+    tmp.write_text(f"despliegue_local_deriva_etiquetas {len(distintas)}\n")
+    tmp.chmod(0o644)
+    tmp.replace(destino)
+    if distintas or sin_comprobar:
+        partes = [f"Distinto de main: {', '.join(distintas)}"] if distintas else []
+        partes += [f"Sin comprobar: {', '.join(sin_comprobar)}"] if sin_comprobar else []
+        avisar(f"Deriva en {conf['host']}", ". ".join(partes), 3)
+    return 0
+
+
 def main():
     cerrojo = open(base / "cerrojo", "w")
-    fcntl.flock(cerrojo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    if "--deriva" in sys.argv:
+        fcntl.flock(cerrojo, fcntl.LOCK_EX)  # espera a que termine el despliegue en curso
+        return deriva()
+    try:
+        fcntl.flock(cerrojo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return 0
     estado, fallidas = base / "aplicado", base / "fallidas.json"
     git("fetch", "--quiet", "origin", "main")
     nuevo = git("rev-parse", "origin/main")

@@ -1,0 +1,10 @@
+[Unit]
+Description=Avisa de lo que este host tiene distinto de main
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/despliegue-local {{ despliegue_local_dir }} --deriva
+Nice=10
+TimeoutStartSec=45min
