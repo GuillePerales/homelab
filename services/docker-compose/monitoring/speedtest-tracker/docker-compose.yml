@@ -19,7 +19,7 @@ services:
     mem_limit: 512m
     security_opt:
       - no-new-privileges:true
-    image: lscr.io/linuxserver/speedtest-tracker:1.16.0
+    image: lscr.io/linuxserver/speedtest-tracker:1.16.0@sha256:0d89bd1c513f1ead8d926135c086fd46cc2b0f7e928922223c124498727d6cbf
     restart: unless-stopped
     networks:
       srv-net:

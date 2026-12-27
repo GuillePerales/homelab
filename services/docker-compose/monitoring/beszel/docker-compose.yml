@@ -15,7 +15,7 @@ services:
   beszel:
     container_name: beszel
     mem_limit: 128m
-    image: henrygd/beszel:0.21.2
+    image: henrygd/beszel:0.21.2@sha256:b0be90bd4aee2993fde763032a5098ce4386fba43cfe5031ec017b8d9e8c97a2
     restart: unless-stopped
     networks:
       srv-net:
