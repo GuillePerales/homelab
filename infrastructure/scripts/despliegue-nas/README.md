@@ -14,6 +14,21 @@ cada 10 min) y avisa a ntfy. Es el equivalente del rol `despliegue_local` sin An
 La lista está en `SERVICIOS`, al principio del script. Antes de añadir uno: sin ficheros montados con ruta
 relativa, con `.env` en su carpeta y con `datos` si tiene base de datos.
 
+Fuera de la lista, se despliegan a mano:
+
+| Servicio | Por qué |
+|---|---|
+| `immich`, `romm` | Varios contenedores con Postgres o MariaDB: actualizar pide leer las notas y una copia de la base |
+| `qbittorrent`, `mularr` | Comparten la red de su Gluetun: recrear uno obliga a recrear el otro en orden |
+| `jellyfin` | Su compose se gestiona desde Portainer |
+| `syncthing` | Un fallo se propaga a los ficheros sincronizados |
+| `pbs` | Guarda las copias de Proxmox y va con `privileged` |
+| `portainer-agent` | Su versión va a la par del servidor de Portainer |
+| `beszel-agent` | Su compose está en otra carpeta y con `sops.env` |
+| `jdownloader` | Está parado: aplicarlo lo arrancaría |
+
+Las copias quedan propiedad de `root`: al restaurar, devolver el dueño original (`chown`).
+
 **Riesgo:** lo que llegue a `main` se ejecuta como root en el NAS.
 
 ## Instalación (una vez)

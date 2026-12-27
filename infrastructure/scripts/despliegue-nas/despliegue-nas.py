@@ -17,8 +17,22 @@ from pathlib import Path
 
 # servicio (carpeta en apps y proyecto de compose): ruta en el repo y datos que copiar antes de cambiar de imagen
 SERVICIOS = {
+    # Sin base de datos propia
+    "cadvisor": {"ruta": "monitoring/cadvisor", "datos": []},
+    "node-exporter": {"ruta": "monitoring/node-exporter-nas", "datos": []},
+    "smartctl-exporter": {"ruta": "monitoring/smartctl-exporter/nas-01", "datos": []},
+    "socket-proxy": {"ruta": "monitoring/socket-proxy", "datos": []},
+    "dozzle-agent": {"ruta": "monitoring/dozzle-agent", "datos": []},
+    "diun": {"ruta": "monitoring/diun", "datos": []},  # su base es solo caché de versiones vistas
     "cross-seed": {"ruta": "media/cross-seed", "datos": []},
+    # Con base de datos: se copia antes de cambiar de imagen
     "calibre-web-automated": {"ruta": "media/calibre-web-automated", "datos": ["data/app.db*", "data/cwa.db*"]},
+    "shelfmark": {"ruta": "media/shelfmark", "datos": ["data/users.db*"]},
+    "sonarr": {"ruta": "media/sonarr", "datos": ["data/sonarr.db*", "data/config.xml"]},
+    "radarr": {"ruta": "media/radarr", "datos": ["data/radarr.db*", "data/config.xml"]},
+    "lidarr": {"ruta": "media/lidarr", "datos": ["data/lidarr.db*", "data/config.xml"]},
+    "prowlarr": {"ruta": "media/prowlarr", "datos": ["data/prowlarr.db*", "data/config.xml"]},
+    "bazarr": {"ruta": "media/bazarr", "datos": ["data/db/bazarr.db*", "data/config/config.y*ml"]},
 }
 REPO = os.environ.get("DESPLIEGUE_REPO", "https://github.com/GuillePerales/homelab.git")
 APPS = Path(os.environ.get("DESPLIEGUE_APPS", "/mnt/vault/apps"))
