@@ -12,7 +12,7 @@ networks:
 
 services:
   jellyfin:
-    image: lscr.io/linuxserver/jellyfin:version-12.3ubu2604
+    image: lscr.io/linuxserver/jellyfin:version-12.3ubu2604@sha256:4212ca390fbc6bd5002048d2d2ce2b8a5b1ad278ec4cbabe6519869117404308
     container_name: jellyfin
     mem_limit: 2048m
     security_opt:

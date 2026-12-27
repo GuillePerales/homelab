@@ -4,7 +4,7 @@
 
 services:
   postgresql:
-    image: docker.io/library/postgres:16-alpine
+    image: docker.io/library/postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     container_name: authentik-postgresql
     restart: unless-stopped
     environment:
@@ -17,7 +17,7 @@ services:
       - authentik-internal
 
   redis:
-    image: docker.io/library/redis:alpine
+    image: docker.io/library/redis:alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     container_name: authentik-redis
     restart: unless-stopped
     command: --save 60 1 --loglevel warning

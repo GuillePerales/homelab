@@ -6,7 +6,7 @@ x-homelab:
 
 services:
   victorialogs:
-    image: victoriametrics/victoria-logs:v1.56.0
+    image: victoriametrics/victoria-logs:v1.56.0@sha256:66f069eca6c23ac2480e4344df62e70875834d90659d54897ab8ab46380ab673
     container_name: victorialogs
     mem_limit: 512m
     security_opt:

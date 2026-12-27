@@ -8,7 +8,7 @@ x-homelab:
 
 services:
   pbs-exporter:
-    image: ghcr.io/natrontech/pbs-exporter:v0.10.0
+    image: ghcr.io/natrontech/pbs-exporter:v0.10.0@sha256:8db6b5ffb94427f69da9ed84b4e57a4ebc94eb887319507827de6689e921c05b
     container_name: ${CONTAINER_NAME:-pbs-exporter}
     mem_limit: 128m
     security_opt:

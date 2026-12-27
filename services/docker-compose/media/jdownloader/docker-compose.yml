@@ -8,7 +8,7 @@ networks:
 
 services:
   jdownloader:
-    image: jlesage/jdownloader-2:v26.03.1
+    image: jlesage/jdownloader-2:v26.03.1@sha256:3d6cb102bd9bacff12ab1ca5136a38cb8f93d6595a7ccf5bce60aac4df138ebd
     container_name: jdownloader
     restart: unless-stopped
     mem_limit: 1024m

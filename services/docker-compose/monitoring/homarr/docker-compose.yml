@@ -17,7 +17,7 @@ services:
     mem_limit: 768m
     security_opt:
       - no-new-privileges:true
-    image: ghcr.io/homarr-labs/homarr:v2.14.0
+    image: ghcr.io/homarr-labs/homarr:v2.14.0@sha256:742940b00ed13e8649ddfd81532ad8f4140ad413ed0591f464ff6e4f7ff3c276
     restart: unless-stopped
     networks:
       srv-net:
@@ -37,7 +37,7 @@ services:
   # Proxy propio y no el compartido (../socket-proxy): así diun y Dozzle siguen sin poder parar nada.
   # Permite arrancar, parar, reiniciar y matar contenedores; no crearlos, borrarlos ni ejecutar en ellos.
   socket-proxy-homarr:
-    image: lscr.io/linuxserver/socket-proxy:3.4.10
+    image: lscr.io/linuxserver/socket-proxy:3.4.10@sha256:3089d0e7650e5dc15c1188c4a76424c6b940a99d3023cc1454c975d329e7cccd
     container_name: socket-proxy-homarr
     mem_limit: 128m
     security_opt:

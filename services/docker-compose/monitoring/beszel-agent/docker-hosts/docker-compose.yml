@@ -14,7 +14,7 @@ services:
   beszel-agent:
     container_name: beszel-agent
     mem_limit: 128m
-    image: henrygd/beszel-agent:0.21.2
+    image: henrygd/beszel-agent:0.21.2@sha256:343254226ae57a5cc6f8c23c755b1464730aba2abc7043116a2e222711ec6e1a
     restart: unless-stopped
     network_mode: host
     environment:
