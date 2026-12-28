@@ -25,11 +25,6 @@ pages:
           - type: calendar
             first-day-of-week: monday
 
-      - size: full
-        widgets:
-          - type: search
-            search-engine: google
-            autofocus: true
           - type: custom-api
             title: Reproduciendo
             cache: 30s
@@ -62,6 +57,11 @@ pages:
                 {{ end }}
               </ul>
 
+      - size: full
+        widgets:
+          - type: search
+            search-engine: google
+            autofocus: true
           - type: monitor
             title: Multimedia
             cache: 1m
