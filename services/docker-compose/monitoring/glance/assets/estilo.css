@@ -35,5 +35,5 @@ body {
 
 .widget-type-markets .min-width-0 > div {
     color: var(--color-text-highlight);
-    font-size: var(--font-size-h3);
+    font-size: var(--font-size-base);
 }
