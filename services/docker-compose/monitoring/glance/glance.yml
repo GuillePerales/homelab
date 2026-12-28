@@ -640,6 +640,23 @@ pages:
                 {{ end }}
               </div>
 
+          - type: group
+            widgets:
+              - type: reddit
+                title: r/selfhosted
+                subreddit: selfhosted
+                limit: 10
+                collapse-after: 6
+              - type: reddit
+                title: r/homelab
+                subreddit: homelab
+                limit: 10
+                collapse-after: 6
+              - type: hacker-news
+                title: Hacker News
+                limit: 10
+                collapse-after: 6
+
       - size: small
         widgets:
           - type: bookmarks
@@ -648,6 +665,21 @@ pages:
               - links:
                   - title: Encender pve-lab
                     url: ${OPNSENSE_WOL}
+              - title: Diario
+                links:
+                  - title: GitHub
+                    url: https://github.com
+                  - title: YouTube
+                    url: https://www.youtube.com
+                  - title: Reddit
+                    url: https://www.reddit.com
+              - title: IA
+                links:
+                  - title: Claude
+                    url: https://claude.ai
+                  - title: Claude Code
+                    url: https://claude.ai/code
+
           - type: custom-api
             title: DNS · AdGuard
             cache: 1m
