@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Sirve por HTTP las tareas abiertas con fecha de un vault de Obsidian (solo lectura).
 
-  GET /health · GET /tareas?dias=14
+  GET /health · GET /tareas?dias=14 · GET /watchlist
 
 Lee dos formatos: líneas `- [ ] #task … 📅 AAAA-MM-DD` (plugin Tasks) y notas con el
 tag `tarea` (TaskNotes: seguimiento, fecha-limite o scheduled, prioridad).
+La watchlist son las series `seguimiento: en-curso` y las filas marcadas ✅ (en casa) de las
+tablas de `Peliculas.md` y `Series.md` que no tengan ya nota vista.
 Variables: VAULT (carpeta), OBSIDIAN_VAULT (nombre para los enlaces), PUERTO, HOST.
 """
 import datetime as dt
@@ -24,6 +26,8 @@ FUERA = {"900 Dev", "999 Archivo", "_Archivo", "Plantillas", "Claude"}
 
 LINEA = re.compile(r"^\s*[-*] \[[ /]\] (.*#task\b.*)$")
 FECHA = re.compile(r"📅\s*(\d{4}-\d{2}-\d{2})")
+TMDB = re.compile(r"themoviedb\.org/(movie|tv)/(\d+)")
+FILA = re.compile(r"^\|\s*\[(.+?)\]\(([^)]*)\)\s*\|(.*)\|\s*$")
 
 
 def limpiar(texto):
@@ -89,6 +93,40 @@ def leer(dias, hoy=None):
     return grupos
 
 
+def watchlist(carpeta="120 Ocio"):
+    """Series en curso y lo apuntado que ya está en casa."""
+    viendo, vistas, en_casa = [], set(), {}
+    for tipo, nombre in (("peliculas", "Peliculas"), ("series", "Series")):
+        base = VAULT / carpeta / nombre
+        indice = base / f"{nombre}.md"
+        for fichero in sorted(base.glob("*.md")):
+            if fichero == indice:
+                continue
+            cab = fichero.read_text(encoding="utf8", errors="replace").split("\n---", 1)[0]
+            estado, tmdb = campo(cab, "seguimiento"), TMDB.search(campo(cab, "url"))
+            if tmdb and estado != "pendiente":
+                vistas.add(tmdb.groups())
+            if estado == "en-curso":
+                viendo.append({"titulo": fichero.stem, "portada": campo(cab, "portada"),
+                               "url": enlace(fichero.relative_to(VAULT))})
+        filas, total, homelab = [], 0, None
+        lineas = indice.read_text(encoding="utf8", errors="replace").splitlines() if indice.is_file() else []
+        for linea in lineas:
+            if linea.startswith("|") and "Homelab" in linea:
+                homelab = [x.strip() for x in linea.strip("|").split("|")].index("Homelab")
+                continue
+            m = FILA.match(linea)
+            tmdb = m and TMDB.search(m.group(2))
+            if not tmdb or homelab is None:
+                continue
+            total += 1
+            celdas = [m.group(1)] + [x.strip() for x in m.group(3).split("|")]
+            if len(celdas) > homelab and "✅" in celdas[homelab] and tmdb.groups() not in vistas:
+                filas.append({"titulo": m.group(1), "tipo": tmdb.group(1), "id": int(tmdb.group(2))})
+        en_casa[tipo] = {"apuntadas": total, "en_casa": len(filas), "lista": filas}
+    return {"viendo": viendo, **en_casa}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _json(self, codigo, cuerpo):
         datos = json.dumps(cuerpo, ensure_ascii=False).encode("utf8")
@@ -110,6 +148,12 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001 — devolver un motivo genérico al cliente
                 print(f"error: {e!r}", file=sys.stderr, flush=True)
                 self._json(500, {"error": "fallo al leer las tareas, ver el log"})
+        elif url.path == "/watchlist":
+            try:
+                self._json(200, watchlist())
+            except Exception as e:  # noqa: BLE001
+                print(f"error: {e!r}", file=sys.stderr, flush=True)
+                self._json(500, {"error": "fallo al leer la watchlist, ver el log"})
         else:
             self._json(404, {"error": "no existe"})
 

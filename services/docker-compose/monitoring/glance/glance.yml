@@ -1009,6 +1009,87 @@ pages:
                 {{ end }}
               </div>
 
+          - type: group
+            widgets:
+            - type: custom-api
+              title: Viendo
+              cache: 30m
+              url: ${TAREAS_URL}/watchlist
+              template: |
+                <style>.wl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}.wl img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block}@media(max-width:700px){.wl{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+                {{ if ne .Response.StatusCode 200 }}
+                  <div class="color-subdue">El servicio de la watchlist no responde ({{ .Response.StatusCode }})</div>
+                {{ else }}
+                  <div class="wl">
+                    {{ range .JSON.Array "viendo" }}
+                      <a href="{{ .String "url" | safeURL }}" class="min-width-0" title="{{ .String "titulo" }}">
+                        <img src="{{ .String "portada" }}" alt="">
+                        <div class="text-truncate">{{ .String "titulo" }}</div>
+                      </a>
+                    {{ end }}
+                  </div>
+                {{ end }}
+            - type: custom-api
+              title: Pelis por ver
+              cache: 30m
+              url: ${TAREAS_URL}/watchlist
+              options:
+                base: ${SEERR_URL}
+                clave: ${SEERR_API_KEY}
+              template: |
+                {{ $base := .Options.StringOr "base" "" }}
+                {{ $k := .Options.StringOr "clave" "" }}
+                <style>.wl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}.wl img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block}@media(max-width:700px){.wl{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+                {{ if ne .Response.StatusCode 200 }}
+                  <div class="color-subdue">El servicio de la watchlist no responde ({{ .Response.StatusCode }})</div>
+                {{ else }}
+                  {{ $n := 0 }}
+                  <div class="wl">
+                    {{ range .JSON.Array "peliculas.lista" }}
+                      {{ if lt $n 14 }}
+                        {{ $n = add $n 1 }}
+                        {{ $ruta := concat "/" (.String "tipo") "/" (.String "id") }}
+                        {{ $f := newRequest (concat $base "/api/v1" $ruta "?language=es") | withHeader "X-Api-Key" $k | getResponse }}
+                        <a href="{{ concat $base $ruta }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ .String "titulo" }}">
+                          <img src="https://image.tmdb.org/t/p/w342{{ $f.JSON.String "posterPath" }}" alt="">
+                          <div class="text-truncate">{{ .String "titulo" }}</div>
+                        </a>
+                      {{ end }}
+                    {{ end }}
+                  </div>
+                  <div class="size-h6 color-subdue margin-top-10">{{ .JSON.Int "peliculas.en_casa" }} en casa de {{ .JSON.Int "peliculas.apuntadas" }} apuntadas</div>
+                {{ end }}
+            - type: custom-api
+              title: Series por ver
+              cache: 30m
+              url: ${TAREAS_URL}/watchlist
+              options:
+                base: ${SEERR_URL}
+                clave: ${SEERR_API_KEY}
+              template: |
+                {{ $base := .Options.StringOr "base" "" }}
+                {{ $k := .Options.StringOr "clave" "" }}
+                <style>.wl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}.wl img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block}@media(max-width:700px){.wl{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+                {{ if ne .Response.StatusCode 200 }}
+                  <div class="color-subdue">El servicio de la watchlist no responde ({{ .Response.StatusCode }})</div>
+                {{ else }}
+                  {{ $n := 0 }}
+                  <div class="wl">
+                    {{ range .JSON.Array "series.lista" }}
+                      {{ if lt $n 14 }}
+                        {{ $n = add $n 1 }}
+                        {{ $ruta := concat "/" (.String "tipo") "/" (.String "id") }}
+                        {{ $f := newRequest (concat $base "/api/v1" $ruta "?language=es") | withHeader "X-Api-Key" $k | getResponse }}
+                        <a href="{{ concat $base $ruta }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ .String "titulo" }}">
+                          <img src="https://image.tmdb.org/t/p/w342{{ $f.JSON.String "posterPath" }}" alt="">
+                          <div class="text-truncate">{{ .String "titulo" }}</div>
+                        </a>
+                      {{ end }}
+                    {{ end }}
+                  </div>
+                  <div class="size-h6 color-subdue margin-top-10">{{ .JSON.Int "series.en_casa" }} en casa de {{ .JSON.Int "series.apuntadas" }} apuntadas</div>
+                {{ end }}
+
           - type: custom-api
             title: Tendencias
             title-url: ${SEERR_URL}
