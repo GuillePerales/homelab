@@ -234,6 +234,8 @@ pages:
                     title: TLDR AI
                   - url: https://tldr.tech/api/rss/devops
                     title: TLDR DevOps
+                  - url: https://tldr.tech/api/rss/data
+                    title: TLDR Data
               - type: rss
                 title: Videojuegos
                 limit: 20
