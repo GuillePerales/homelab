@@ -118,6 +118,38 @@ pages:
                   - title: Claude Code
                     url: https://claude.ai/code
 
+          - type: custom-api
+            title: DNS · AdGuard
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $q := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries)` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries_blocked)` | getResponse }}
+              {{ $total := $q.JSON.Float "data.result.0.value.1" }}
+              {{ $bloq := $b.JSON.Float "data.result.0.value.1" }}
+              <div class="flex justify-between text-center">
+                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
+                <div><div class="size-h3" style="color:hsl(0 70% 68%)">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
+              </div>
+
+          - type: custom-api
+            title: Speed test
+            cache: 10m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $d := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_download_bits` | getResponse }}
+              {{ $s := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_upload_bits` | getResponse }}
+              {{ $l := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_ping_ms` | getResponse }}
+              <div class="flex justify-between text-center">
+                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
+                <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
+                <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
+              </div>
+
       - size: full
         widgets:
           - type: search
@@ -610,13 +642,23 @@ pages:
       - size: small
         widgets:
           - type: custom-api
-            title: Descargas
+            title: Descargas · qBittorrent
             cache: 1m
             options:
               prom: ${PROMETHEUS_URL}
             template: |
               {{ $p := .Options.StringOr "prom" "" }}
               {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `qbittorrent_torrent_progress * on(name,tracker) group_left(state) qbittorrent_torrent_info{state=~"downloading|stalledDL|forcedDL|metaDL|queuedDL"}` | getResponse }}
+              {{ $down := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(qbittorrent_global_download_speed_bytes)` | getResponse }}
+              {{ $up := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(qbittorrent_global_upload_speed_bytes)` | getResponse }}
+              {{ $tot := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(qbittorrent_torrent_info)` | getResponse }}
+              {{ $libre := newRequest (concat $p "/api/v1/query") | withParameter "query" `max(qbittorrent_global_free_space_on_disk_bytes)` | getResponse }}
+              <div class="flex justify-between text-center margin-bottom-15">
+                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.1f" (div ($down.JSON.Float "data.result.0.value.1") 1048576.0) }}</div><div class="size-h6">↓ MiB/S</div></div>
+                <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ printf "%.1f" (div ($up.JSON.Float "data.result.0.value.1") 1048576.0) }}</div><div class="size-h6">↑ MiB/S</div></div>
+                <div><div class="size-h3 color-highlight">{{ $tot.JSON.Int "data.result.0.value.1" }}</div><div class="size-h6">TORRENTS</div></div>
+                <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" (div ($libre.JSON.Float "data.result.0.value.1") 1073741824.0) }}</div><div class="size-h6">LIBRE GiB</div></div>
+              </div>
               <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
                 {{ range $a.JSON.Array "data.result" }}
                   <li class="flex justify-between gap-10">
@@ -782,38 +824,6 @@ pages:
                 {{ end }}
                 <li class="flex justify-between gap-10"><span class="text-truncate">VM y LXC en marcha</span><span class="shrink-0"><span style="color:hsl(43 75% 65%)">{{ $g.JSON.String "data.result.0.value.1" }}</span></span></li>
               </ul>
-
-          - type: custom-api
-            title: DNS · AdGuard
-            cache: 1m
-            options:
-              prom: ${PROMETHEUS_URL}
-            template: |
-              {{ $p := .Options.StringOr "prom" "" }}
-              {{ $q := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries)` | getResponse }}
-              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries_blocked)` | getResponse }}
-              {{ $total := $q.JSON.Float "data.result.0.value.1" }}
-              {{ $bloq := $b.JSON.Float "data.result.0.value.1" }}
-              <div class="flex justify-between text-center">
-                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
-                <div><div class="size-h3" style="color:hsl(0 70% 68%)">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
-              </div>
-
-          - type: custom-api
-            title: Speed test
-            cache: 10m
-            options:
-              prom: ${PROMETHEUS_URL}
-            template: |
-              {{ $p := .Options.StringOr "prom" "" }}
-              {{ $d := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_download_bits` | getResponse }}
-              {{ $s := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_upload_bits` | getResponse }}
-              {{ $l := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_ping_ms` | getResponse }}
-              <div class="flex justify-between text-center">
-                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
-                <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
-                <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
-              </div>
 
       - size: full
         widgets:
