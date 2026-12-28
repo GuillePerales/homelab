@@ -51,7 +51,7 @@ pages:
           - type: custom-api
             title: Seguir viendo
             cache: 2m
-            url: ${JELLYFIN_URL}/UserItems/Resume?userId=${JELLYFIN_USER_ID}&limit=4&mediaTypes=Video
+            url: ${JELLYFIN_URL}/UserItems/Resume?userId=${JELLYFIN_USER_ID}&limit=4&mediaTypes=Video&includeItemTypes=Movie,Episode
             headers:
               Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
             options:
@@ -64,7 +64,7 @@ pages:
                     <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" style="flex:none"><img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" loading="lazy" style="width:44px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;display:block"></a>
                     <div class="grow min-width-0">
                       <div class="text-truncate color-highlight">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
-                      <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}T{{ .Int "ParentIndexNumber" }}E{{ .Int "IndexNumber" }} · {{ .String "Name" }}{{ else }}{{ .Int "ProductionYear" }}{{ end }}</div>
+                      <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}T{{ .Int "ParentIndexNumber" }}E{{ .Int "IndexNumber" }} · {{ .String "Name" }}{{ else if gt (.Int "ProductionYear") 0 }}{{ .Int "ProductionYear" }}{{ end }}</div>
                       <div style="height:4px;margin-top:8px;border-radius:2px;background:hsl(240 8% 20%)"><div style="height:4px;border-radius:2px;width:{{ printf "%.0f" (.Float "UserData.PlayedPercentage") }}%;background:hsl(43 75% 65%)"></div></div>
                     </div>
                   </li>
@@ -134,7 +134,7 @@ pages:
               <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
                 {{ range .JSON.Array "Items" }}
                   <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ if .String "SeriesName" }}{{ .String "SeriesName" }} · {{ end }}{{ .String "Name" }}">
-                    <img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" loading="lazy" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
+                    {{ if or (.String "SeriesId") (.String "ImageTags.Primary") }}<img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" loading="lazy" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">{{ else }}<div class="size-h6 color-subdue text-center" style="aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;border:1px dashed hsl(240 8% 30%);border-radius:6px">sin carátula</div>{{ end }}
                     <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
                   </a>
                 {{ end }}
