@@ -100,15 +100,19 @@ pages:
           - type: custom-api
             title: Agenda
             cache: 10m
-            url: ${AGENDA_URL}/proximos?dias=14
+            url: ${AGENDA_URL}/proximos?dias=7
             template: |
               {{ define "dia" }}{{ if eq . "Mon" }}lun{{ else if eq . "Tue" }}mar{{ else if eq . "Wed" }}mié{{ else if eq . "Thu" }}jue{{ else if eq . "Fri" }}vie{{ else if eq . "Sat" }}sáb{{ else }}dom{{ end }}{{ end }}
               {{ $hoy := now | formatTime "2006-01-02" }}
               {{ $manana := offsetNow "24h" | formatTime "2006-01-02" }}
               {{ $previo := "" }}
+              {{ $d := now | formatTime "Mon" }}{{ $resto := "0h" }}
+              {{ if eq $d "Mon" }}{{ $resto = "144h" }}{{ else if eq $d "Tue" }}{{ $resto = "120h" }}{{ else if eq $d "Wed" }}{{ $resto = "96h" }}{{ else if eq $d "Thu" }}{{ $resto = "72h" }}{{ else if eq $d "Fri" }}{{ $resto = "48h" }}{{ else if eq $d "Sat" }}{{ $resto = "24h" }}{{ end }}
+              {{ $domingo := offsetNow $resto | formatTime "2006-01-02" }}
               <ul class="list list-gap-4 collapsible-container" data-collapse-after="10">
                 {{ range .JSON.Array "eventos" }}
                   {{ $f := .String "fecha" }}
+                  {{ if le $f $domingo }}
                   {{ if lt $f $hoy }}{{ $f = $hoy }}{{ end }}
                   <li>
                     {{ if ne $f $previo }}
@@ -120,10 +124,56 @@ pages:
                       <span class="text-truncate color-highlight" title="{{ .String "calendario" }}">{{ if .String "titulo" }}{{ .String "titulo" }}{{ else }}(sin título){{ end }}</span>
                     </div>
                   </li>
+                  {{ end }}
                 {{ else }}
-                  <li class="color-subdue">{{ if eq .Response.StatusCode 200 }}Sin citas en 14 días{{ else }}La agenda no responde{{ end }}</li>
+                  <li class="color-subdue">{{ if eq .Response.StatusCode 200 }}Sin citas esta semana{{ else }}La agenda no responde{{ end }}</li>
                 {{ end }}
               </ul>
+
+          - type: custom-api
+            title: Tareas
+            cache: 5m
+            url: ${TAREAS_URL}/tareas?dias=14
+            template: |
+              {{ $r := . }}
+              {{ with $r.JSON.Array "vencidas" }}
+                <div class="size-h6 margin-top-10" style="color:var(--ctp-red)">VENCIDAS · {{ len . }}</div>
+                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
+                  {{ range . }}
+                    <li class="flex gap-10">
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
+                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
+                    </li>
+                  {{ end }}
+                </ul>
+              {{ end }}
+              {{ with $r.JSON.Array "hoy" }}
+                <div class="size-h6 margin-top-10" style="color:var(--ctp-yellow)">HOY · {{ len . }}</div>
+                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
+                  {{ range . }}
+                    <li class="flex gap-10">
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
+                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
+                    </li>
+                  {{ end }}
+                </ul>
+              {{ end }}
+              {{ with $r.JSON.Array "proximas" }}
+                <div class="size-h6 margin-top-10" style="color:var(--ctp-blue)">PRÓXIMOS 14 DÍAS · {{ len . }}</div>
+                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
+                  {{ range . }}
+                    <li class="flex gap-10">
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
+                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
+                    </li>
+                  {{ end }}
+                </ul>
+              {{ end }}
+              {{ if ne .Response.StatusCode 200 }}<div class="color-subdue">El servicio de tareas no responde</div>
+              {{ else if and (not (.JSON.Array "vencidas")) (not (.JSON.Array "hoy")) (not (.JSON.Array "proximas")) }}<div class="color-subdue">Nada pendiente</div>{{ end }}
 
       - size: full
         widgets:
@@ -570,51 +620,6 @@ pages:
       - size: small
         widgets:
           - type: custom-api
-            title: Tareas
-            cache: 5m
-            url: ${TAREAS_URL}/tareas?dias=14
-            template: |
-              {{ $r := . }}
-              {{ with $r.JSON.Array "vencidas" }}
-                <div class="size-h6 margin-top-10" style="color:var(--ctp-red)">VENCIDAS · {{ len . }}</div>
-                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
-                  {{ range . }}
-                    <li class="flex gap-10">
-                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
-                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
-                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
-                    </li>
-                  {{ end }}
-                </ul>
-              {{ end }}
-              {{ with $r.JSON.Array "hoy" }}
-                <div class="size-h6 margin-top-10" style="color:var(--ctp-yellow)">HOY · {{ len . }}</div>
-                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
-                  {{ range . }}
-                    <li class="flex gap-10">
-                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
-                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
-                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
-                    </li>
-                  {{ end }}
-                </ul>
-              {{ end }}
-              {{ with $r.JSON.Array "proximas" }}
-                <div class="size-h6 margin-top-10" style="color:var(--ctp-blue)">PRÓXIMOS 14 DÍAS · {{ len . }}</div>
-                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
-                  {{ range . }}
-                    <li class="flex gap-10">
-                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
-                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
-                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
-                    </li>
-                  {{ end }}
-                </ul>
-              {{ end }}
-              {{ if ne .Response.StatusCode 200 }}<div class="color-subdue">El servicio de tareas no responde</div>
-              {{ else if and (not (.JSON.Array "vencidas")) (not (.JSON.Array "hoy")) (not (.JSON.Array "proximas")) }}<div class="color-subdue">Nada pendiente</div>{{ end }}
-
-          - type: custom-api
             title: Speed test
             cache: 10m
             options:
@@ -740,7 +745,7 @@ pages:
                   <div class="flex justify-between text-center">
                     <div><div class="size-h3" style="color:var(--ctp-blue)">{{ $r.JSON.Int "photos" | formatNumber }}</div><div class="size-h6">FOTOS</div></div>
                     <div><div class="size-h3" style="color:var(--ctp-green)">{{ $r.JSON.Int "videos" | formatNumber }}</div><div class="size-h6">VÍDEOS</div></div>
-                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ printf "%.0f" (div ($r.JSON.Float "usage") 1073741824.0) }}</div><div class="size-h6">GiB ORIGINALES</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ printf "%.0f" (div ($r.JSON.Float "usage") 1073741824.0) }}</div><div class="size-h6">GiB SEGÚN IMMICH</div></div>
                   </div>
                 {{ else }}
                   <div class="color-subdue">Immich responde {{ $r.Response.StatusCode }}</div>
