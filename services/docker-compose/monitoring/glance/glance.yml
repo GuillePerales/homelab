@@ -515,6 +515,32 @@ pages:
               </a>
               </div>
 
+          - type: custom-api
+            title: Tendencias
+            title-url: ${SEERR_URL}
+            cache: 3h
+            url: ${SEERR_URL}/api/v1/discover/trending?language=es
+            headers:
+              X-Api-Key: ${SEERR_API_KEY}
+            options:
+              seerr: ${SEERR_URL}
+            template: |
+              {{ $s := .Options.StringOr "seerr" "" }}
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:12px">
+                {{ range .JSON.Array "results" }}
+                  {{ if and (ne (.String "mediaType") "person") (.String "posterPath") }}
+                    {{ $titulo := .String "title" }}{{ if not $titulo }}{{ $titulo = .String "name" }}{{ end }}
+                    {{ $fecha := .String "releaseDate" }}{{ if not $fecha }}{{ $fecha = .String "firstAirDate" }}{{ end }}
+                    {{ $estado := .Int "mediaInfo.status" }}
+                    <a href="{{ $s }}/{{ .String "mediaType" }}/{{ .Int "id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ $titulo }}">
+                      <img src="https://image.tmdb.org/t/p/w342{{ .String "posterPath" }}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
+                      <div class="text-truncate">{{ $titulo }}</div>
+                      <div class="size-h6 text-truncate color-subdue">{{ findMatch `^[0-9]{4}` $fecha }} · {{ if eq $estado 5 }}<span style="color:hsl(130 45% 62%)">la tienes</span>{{ else if ge $estado 2 }}<span style="color:hsl(43 75% 65%)">pedida</span>{{ else if eq (.String "mediaType") "tv" }}serie{{ else }}película{{ end }}</div>
+                    </a>
+                  {{ end }}
+                {{ end }}
+              </div>
+
       - size: small
         widgets:
           - type: bookmarks
