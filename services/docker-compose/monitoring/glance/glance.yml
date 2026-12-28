@@ -175,6 +175,21 @@ pages:
               {{ if ne .Response.StatusCode 200 }}<div class="color-subdue">El servicio de tareas no responde</div>
               {{ else if and (not (.JSON.Array "vencidas")) (not (.JSON.Array "hoy")) (not (.JSON.Array "proximas")) }}<div class="color-subdue">Nada pendiente</div>{{ end }}
 
+          - type: markets
+            title: Mercados
+            cache: 15m
+            markets:
+              - symbol: ^GSPC
+                name: S&P 500
+              - symbol: ^IXIC
+                name: Nasdaq
+              - symbol: ^DJI
+                name: Dow Jones
+              - symbol: ^990100-USD-STRD
+                name: MSCI World
+              - symbol: ^IBEX
+                name: IBEX 35
+
       - size: full
         widgets:
           - type: search
