@@ -1036,6 +1036,66 @@ pages:
                 {{ end }}
               </div>
 
+          - type: group
+            widgets:
+            - type: custom-api
+              title: Próximamente · cine
+              cache: 6h
+              url: ${SEERR_URL}/api/v1/discover/movies/upcoming?language=es
+              headers:
+                X-Api-Key: ${SEERR_API_KEY}
+              options:
+                seerr: ${SEERR_URL}
+              template: |
+                {{ $s := .Options.StringOr "seerr" "" }}
+                {{ $hoy := now.Format "2006-01-02" }}
+                {{ $n := 0 }}
+                <style>.prox{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}@media(max-width:700px){.prox{grid-template-columns:repeat(3,minmax(0,1fr))}.prox>a:nth-child(n+7){display:none}}</style>
+                <div class="prox">
+                  {{ range sortByString "releaseDate" "asc" (.JSON.Array "results") }}
+                    {{ $titulo := .String "title" }}
+                    {{ $fecha := .String "releaseDate" }}
+                    {{ if and (lt $n 14) (.String "posterPath") (ge $fecha $hoy) (ne (findMatch `[A-Za-z]` $titulo) "") }}
+                      {{ $n = add $n 1 }}
+                      {{ $estado := .Int "mediaInfo.status" }}
+                      <a href="{{ $s }}/movie/{{ .Int "id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ $titulo }}">
+                        <img src="https://image.tmdb.org/t/p/w342{{ .String "posterPath" }}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
+                        <div class="text-truncate">{{ $titulo }}</div>
+                        <div class="size-h6 text-truncate color-subdue">{{ replaceMatches `^\d\d(\d\d)-(\d\d)-(\d\d)$` `$3/$2/$1` $fecha }}{{ if eq $estado 5 }} · <span style="color:var(--ctp-green)">la tienes</span>{{ else if ge $estado 2 }} · <span style="color:var(--ctp-yellow)">pedida</span>{{ end }}</div>
+                      </a>
+                    {{ end }}
+                  {{ end }}
+                </div>
+            - type: custom-api
+              title: Próximamente · series
+              cache: 6h
+              url: ${SEERR_URL}/api/v1/discover/tv/upcoming?language=es
+              headers:
+                X-Api-Key: ${SEERR_API_KEY}
+              options:
+                seerr: ${SEERR_URL}
+              template: |
+                {{ $s := .Options.StringOr "seerr" "" }}
+                {{ $hoy := now.Format "2006-01-02" }}
+                {{ $n := 0 }}
+                <style>.prox{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}@media(max-width:700px){.prox{grid-template-columns:repeat(3,minmax(0,1fr))}.prox>a:nth-child(n+7){display:none}}</style>
+                <div class="prox">
+                  {{ range sortByString "firstAirDate" "asc" (.JSON.Array "results") }}
+                    {{ $titulo := .String "name" }}
+                    {{ $fecha := .String "firstAirDate" }}
+                    {{ if and (lt $n 14) (.String "posterPath") (ge $fecha $hoy) (ne (findMatch `[A-Za-z]` $titulo) "") }}
+                      {{ $n = add $n 1 }}
+                      {{ $estado := .Int "mediaInfo.status" }}
+                      <a href="{{ $s }}/tv/{{ .Int "id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ $titulo }}">
+                        <img src="https://image.tmdb.org/t/p/w342{{ .String "posterPath" }}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
+                        <div class="text-truncate">{{ $titulo }}</div>
+                        <div class="size-h6 text-truncate color-subdue">{{ replaceMatches `^\d\d(\d\d)-(\d\d)-(\d\d)$` `$3/$2/$1` $fecha }}{{ if eq $estado 5 }} · <span style="color:var(--ctp-green)">la tienes</span>{{ else if ge $estado 2 }} · <span style="color:var(--ctp-yellow)">pedida</span>{{ end }}</div>
+                      </a>
+                    {{ end }}
+                  {{ end }}
+                </div>
+
+
       - size: small
         widgets:
           - type: custom-api
