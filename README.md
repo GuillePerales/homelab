@@ -673,6 +673,7 @@ Every namespace has a NetworkPolicy; `dev` and `prod` also have a ResourceQuota 
 │       └── apps/           ← homelab-check (Kustomize base + overlays)
 └── .woodpecker/            ← CI/CD pipeline definitions
     ├── imagen-homelab-check.yml
+    ├── tofu-deriva.yml  ← nightly OpenTofu drift check
     └── tofu-plan.yml
 ```
 

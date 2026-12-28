@@ -1,0 +1,47 @@
+# Deriva de OpenTofu: cada noche compara el código con lo que hay en Proxmox y avisa a ntfy
+# si no coinciden (algo cambiado a mano). No aplica nada: usa el token de solo lectura.
+# Cubre infrastructure/opentofu/proxmox; pve-lab queda fuera porque es un servidor a demanda
+# y apagado daría un fallo cada noche.
+# Necesita en Woodpecker un cron «tofu-deriva» sobre main y el evento cron habilitado en los
+# secretos proxmox_endpoint, proxmox_token_id, proxmox_token_secret y tofu_state_passphrase.
+when:
+  - event: cron
+    cron: tofu-deriva
+
+steps:
+  - name: deriva
+    image: ghcr.io/opentofu/opentofu:1.13.2
+    environment:
+      PROXMOX_VE_ENDPOINT:
+        from_secret: proxmox_endpoint
+      PROXMOX_VE_INSECURE: "true"
+      TF_VAR_proxmox_api_token_id:
+        from_secret: proxmox_token_id
+      TF_VAR_proxmox_api_token_secret:
+        from_secret: proxmox_token_secret
+      TF_VAR_state_passphrase:
+        from_secret: tofu_state_passphrase
+    commands:
+      - cd infrastructure/opentofu/proxmox
+      - tofu init -input=false
+      # Códigos de -detailed-exitcode: 0 sin cambios, 2 con cambios, 1 error
+      - |
+        rc=0
+        tofu plan -no-color -input=false -detailed-exitcode || rc=$?
+        if [ "$rc" = 2 ]; then
+          wget -qO- --header "Title: Deriva en OpenTofu" --header "Tags: warning" \
+            --post-data "Proxmox no coincide con main. Detalle: $CI_PIPELINE_URL" \
+            http://10.0.30.31/homelab-actualizaciones
+        elif [ "$rc" != 0 ]; then
+          exit "$rc"
+        fi
+
+  - name: aviso-fallo
+    image: ghcr.io/opentofu/opentofu:1.13.2
+    commands:
+      - >-
+        wget -qO- --header "Title: Fallo al comprobar la deriva de OpenTofu" --header "Tags: rotating_light"
+        --post-data "El plan nocturno no ha terminado: $CI_PIPELINE_URL"
+        http://10.0.30.31/homelab-alertas
+    when:
+      - status: [failure]
