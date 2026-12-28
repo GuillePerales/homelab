@@ -192,11 +192,13 @@ pages:
           - type: group
             widgets:
               - type: reddit
+                show-thumbnails: true
                 title: r/selfhosted
                 subreddit: selfhosted
                 limit: 10
                 collapse-after: 6
               - type: reddit
+                show-thumbnails: true
                 title: r/homelab
                 subreddit: homelab
                 limit: 10
