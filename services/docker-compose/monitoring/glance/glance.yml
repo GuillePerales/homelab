@@ -653,10 +653,33 @@ pages:
                   <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ .JSON.Int "MovieCount" | formatNumber }}</div><div class="size-h6">PELÍCULAS</div></div>
                   <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ .JSON.Int "SeriesCount" | formatNumber }}</div><div class="size-h6">SERIES</div></div>
                   <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ .JSON.Int "EpisodeCount" | formatNumber }}</div><div class="size-h6">EPISODIOS</div></div>
-                  <div><div class="size-h3" style="color:hsl(0 70% 68%)">{{ .JSON.Int "SongCount" | formatNumber }}</div><div class="size-h6">CANCIONES</div></div>
                 </div>
               {{ else }}
                 <div class="color-subdue">Jellyfin no responde</div>
+              {{ end }}
+
+          - type: custom-api
+            title: Fotos · Immich
+            cache: 30m
+            options:
+              base: ${IMMICH_URL}
+              clave: ${IMMICH_API_KEY}
+            template: |
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              {{ if eq $clave "" }}
+                <span class="color-subdue">Falta la clave de API de Immich</span>
+              {{ else }}
+                {{ $r := newRequest (concat $base "/api/server/statistics") | withHeader "x-api-key" $clave | getResponse }}
+                {{ if eq $r.Response.StatusCode 200 }}
+                  <div class="flex justify-between text-center">
+                    <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ $r.JSON.Int "photos" | formatNumber }}</div><div class="size-h6">FOTOS</div></div>
+                    <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ $r.JSON.Int "videos" | formatNumber }}</div><div class="size-h6">VÍDEOS</div></div>
+                    <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" (div ($r.JSON.Float "usage") 1073741824.0) }}</div><div class="size-h6">GiB</div></div>
+                  </div>
+                {{ else }}
+                  <div class="color-subdue">Immich responde {{ $r.Response.StatusCode }}</div>
+                {{ end }}
               {{ end }}
 
           - type: custom-api
