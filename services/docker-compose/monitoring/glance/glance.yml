@@ -228,6 +228,38 @@ pages:
                   - title: Encender pve-lab
                     url: ${OPNSENSE_WOL}
           - type: custom-api
+            title: DNS · AdGuard
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $q := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries)` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries_blocked)` | getResponse }}
+              {{ $total := $q.JSON.Float "data.result.0.value.1" }}
+              {{ $bloq := $b.JSON.Float "data.result.0.value.1" }}
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
+                <div><div class="color-highlight size-h3">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
+              </div>
+
+          - type: custom-api
+            title: Speed test
+            cache: 10m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $d := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_download_bits` | getResponse }}
+              {{ $s := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_upload_bits` | getResponse }}
+              {{ $l := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_ping_ms` | getResponse }}
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
+                <div><div class="color-highlight size-h3">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
+                <div><div class="color-highlight size-h3">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
+              </div>
+
+          - type: custom-api
             title: Peticiones pendientes
             title-url: ${SEERR_URL}/requests?filter=pending
             cache: 5m
@@ -322,38 +354,6 @@ pages:
                   {{ end }}
                 </ul>
               {{ end }}
-
-          - type: custom-api
-            title: DNS · AdGuard
-            cache: 1m
-            options:
-              prom: ${PROMETHEUS_URL}
-            template: |
-              {{ $p := .Options.StringOr "prom" "" }}
-              {{ $q := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries)` | getResponse }}
-              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries_blocked)` | getResponse }}
-              {{ $total := $q.JSON.Float "data.result.0.value.1" }}
-              {{ $bloq := $b.JSON.Float "data.result.0.value.1" }}
-              <div class="flex justify-between text-center">
-                <div><div class="color-highlight size-h3">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
-                <div><div class="color-highlight size-h3">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
-              </div>
-
-          - type: custom-api
-            title: Speed test
-            cache: 10m
-            options:
-              prom: ${PROMETHEUS_URL}
-            template: |
-              {{ $p := .Options.StringOr "prom" "" }}
-              {{ $d := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_download_bits` | getResponse }}
-              {{ $s := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_upload_bits` | getResponse }}
-              {{ $l := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_ping_ms` | getResponse }}
-              <div class="flex justify-between text-center">
-                <div><div class="color-highlight size-h3">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
-                <div><div class="color-highlight size-h3">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
-                <div><div class="color-highlight size-h3">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
-              </div>
 
           - type: custom-api
             title: Proxmox
