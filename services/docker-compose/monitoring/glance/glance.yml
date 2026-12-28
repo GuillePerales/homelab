@@ -25,14 +25,14 @@ pages:
           - type: custom-api
             title: Tiempo
             cache: 15m
-            url: https://api.open-meteo.com/v1/forecast?latitude=${GLANCE_LAT}&longitude=${GLANCE_LON}&current=temperature_2m,apparent_temperature,weather_code&hourly=temperature_2m,weather_code,is_day&forecast_hours=10&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=Europe%2FMadrid
+            url: https://api.open-meteo.com/v1/forecast?latitude=${GLANCE_LAT}&longitude=${GLANCE_LON}&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,weather_code,is_day&forecast_hours=10&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=Europe%2FMadrid
             template: |
               {{ define "ic" }}{{ if eq . 0 }}clear-day{{ else if le . 2 }}partly-cloudy-day{{ else if eq . 3 }}overcast{{ else if le . 48 }}fog{{ else if le . 57 }}drizzle{{ else if le . 67 }}rain{{ else if le . 77 }}snow{{ else if le . 82 }}rain{{ else if le . 86 }}snow{{ else }}thunderstorms{{ end }}{{ end }}
               {{ define "txt" }}{{ if eq . 0 }}Despejado{{ else if eq . 1 }}Casi despejado{{ else if eq . 2 }}Parcialmente nublado{{ else if eq . 3 }}Cubierto{{ else if le . 48 }}Niebla{{ else if le . 57 }}Llovizna{{ else if le . 67 }}Lluvia{{ else if le . 77 }}Nieve{{ else if le . 82 }}Chubascos{{ else if le . 86 }}Nevadas{{ else }}Tormenta{{ end }}{{ end }}
               {{ define "dia" }}{{ if eq . "Mon" }}LUN{{ else if eq . "Tue" }}MAR{{ else if eq . "Wed" }}MIÉ{{ else if eq . "Thu" }}JUE{{ else if eq . "Fri" }}VIE{{ else if eq . "Sat" }}SÁB{{ else }}DOM{{ end }}{{ end }}
               {{ $j := .JSON }}
               <div class="flex items-center gap-15">
-                <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "current.weather_code") }}.svg" alt="" width="56" height="56">
+                <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ if and (eq ($j.Int "current.is_day") 0) (le ($j.Int "current.weather_code") 2) }}{{ if eq ($j.Int "current.weather_code") 0 }}clear-night{{ else }}partly-cloudy-night{{ end }}{{ else }}{{ template "ic" ($j.Int "current.weather_code") }}{{ end }}.svg" alt="" width="56" height="56">
                 <span class="color-highlight" style="font-size:3rem">{{ printf "%.0f" ($j.Float "current.temperature_2m") }}°</span>
                 <div class="min-width-0"><div class="color-highlight">{{ template "txt" ($j.Int "current.weather_code") }}</div><div class="size-h6 color-subdue">Sensación de {{ printf "%.0f" ($j.Float "current.apparent_temperature") }}°</div></div>
               </div>
