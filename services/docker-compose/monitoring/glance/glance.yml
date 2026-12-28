@@ -959,35 +959,6 @@ pages:
                 {{ end }}
               </ul>
 
-          - type: custom-api
-            title: Estrenos (14 días)
-            cache: 1h
-            options:
-              sonarr: ${SONARR_URL}
-              sclave: ${SONARR_API_KEY}
-              radarr: ${RADARR_URL}
-              rclave: ${RADARR_API_KEY}
-            template: |
-              {{ $desde := now | formatTime "DateOnly" }}
-              {{ $hasta := offsetNow "336h" | formatTime "DateOnly" }}
-              {{ $s := newRequest (concat (.Options.StringOr "sonarr" "") "/api/v3/calendar") | withParameter "start" $desde | withParameter "end" $hasta | withParameter "includeSeries" "true" | withHeader "X-Api-Key" (.Options.StringOr "sclave" "") | getResponse }}
-              {{ $r := newRequest (concat (.Options.StringOr "radarr" "") "/api/v3/calendar") | withParameter "start" $desde | withParameter "end" $hasta | withHeader "X-Api-Key" (.Options.StringOr "rclave" "") | getResponse }}
-              <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
-                {{ range $s.JSON.Array "" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ .String "series.title" }} · T{{ .Int "seasonNumber" }}E{{ .Int "episodeNumber" }}</span>
-                    <span class="color-subdue shrink-0">{{ .String "airDateUtc" | parseTime "rfc3339" | formatTime "02/01" }}</span>
-                  </li>
-                {{ end }}
-                {{ range $r.JSON.Array "" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ .String "title" }}</span>
-                    <span class="color-subdue shrink-0">película</span>
-                  </li>
-                {{ end }}
-                {{ if and (eq (len ($s.JSON.Array "")) 0) (eq (len ($r.JSON.Array "")) 0) }}<li class="color-subdue">Sin estrenos</li>{{ end }}
-              </ul>
-
       - size: full
         widgets:
           - type: search
@@ -1122,50 +1093,6 @@ pages:
                   {{ end }}
                 {{ end }}
               </div>
-
-          - type: custom-api
-            title: Mis peticiones
-            title-url: ${SEERR_URL}/requests
-            cache: 5m
-            url: ${SEERR_URL}/api/v1/request?filter=all&sort=added&take=14
-            headers:
-              X-Api-Key: ${SEERR_API_KEY}
-            options:
-              base: ${SEERR_URL}
-              clave: ${SEERR_API_KEY}
-            template: |
-              {{ $base := .Options.StringOr "base" "" }}
-              {{ $clave := .Options.StringOr "clave" "" }}
-              <style>.pet{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}@media(max-width:700px){.pet{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
-              {{ if ne .Response.StatusCode 200 }}
-                <div class="color-subdue">Seerr no responde ({{ .Response.StatusCode }})</div>
-              {{ else }}
-                <div class="pet">
-                  {{ range .JSON.Array "results" }}
-                    {{ $tipo := .String "type" }}
-                    {{ $id := .String "media.tmdbId" }}
-                    {{ $pedida := .Int "status" }}
-                    {{ $media := .Int "media.status" }}
-                    {{ $bajando := len (.Array "media.downloadStatus") }}
-                    {{ $f := newRequest (concat $base "/api/v1/" $tipo "/" $id "?language=es") | withHeader "X-Api-Key" $clave | getResponse }}
-                    {{ $titulo := $f.JSON.String "title" }}{{ if not $titulo }}{{ $titulo = $f.JSON.String "name" }}{{ end }}
-                    <a href="{{ concat $base "/" $tipo "/" $id }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ $titulo }} · {{ .String "requestedBy.displayName" }}">
-                      <img src="https://image.tmdb.org/t/p/w342{{ $f.JSON.String "posterPath" }}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
-                      <div class="text-truncate">{{ $titulo }}</div>
-                      <div class="size-h6 text-truncate">
-                        {{ if eq $pedida 3 }}<span style="color:var(--ctp-red)">rechazada</span>
-                        {{ else if eq $pedida 4 }}<span style="color:var(--ctp-red)">falló</span>
-                        {{ else if eq $media 5 }}<span style="color:var(--ctp-green)">disponible</span>
-                        {{ else if eq $media 4 }}<span style="color:var(--ctp-blue)">en parte</span>
-                        {{ else if gt $bajando 0 }}<span style="color:var(--ctp-blue)">descargando</span>
-                        {{ else if eq $pedida 1 }}<span style="color:var(--ctp-yellow)">por aprobar</span>
-                        {{ else }}<span style="color:var(--ctp-yellow)">buscando</span>{{ end }}
-                      </div>
-                    </a>
-                  {{ end }}
-                </div>
-                {{ if eq (len (.JSON.Array "results")) 0 }}<div class="color-subdue">No has pedido nada</div>{{ end }}
-              {{ end }}
 
           - type: group
             widgets:
