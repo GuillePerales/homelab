@@ -505,6 +505,51 @@ pages:
       - size: small
         widgets:
           - type: custom-api
+            title: Tareas
+            cache: 5m
+            url: ${TAREAS_URL}/tareas?dias=14
+            template: |
+              {{ $r := . }}
+              {{ with $r.JSON.Array "vencidas" }}
+                <div class="size-h6 margin-top-10" style="color:hsl(0 70% 68%)">VENCIDAS · {{ len . }}</div>
+                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
+                  {{ range . }}
+                    <li class="flex gap-10">
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}hsl(0 70% 68%){{ else if eq (.String "prioridad") "P2" }}hsl(43 75% 65%){{ else }}hsl(240 8% 45%){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
+                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
+                    </li>
+                  {{ end }}
+                </ul>
+              {{ end }}
+              {{ with $r.JSON.Array "hoy" }}
+                <div class="size-h6 margin-top-10" style="color:hsl(43 75% 65%)">HOY · {{ len . }}</div>
+                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
+                  {{ range . }}
+                    <li class="flex gap-10">
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}hsl(0 70% 68%){{ else if eq (.String "prioridad") "P2" }}hsl(43 75% 65%){{ else }}hsl(240 8% 45%){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
+                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
+                    </li>
+                  {{ end }}
+                </ul>
+              {{ end }}
+              {{ with $r.JSON.Array "proximas" }}
+                <div class="size-h6 margin-top-10" style="color:hsl(210 80% 68%)">PRÓXIMOS 14 DÍAS · {{ len . }}</div>
+                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
+                  {{ range . }}
+                    <li class="flex gap-10">
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}hsl(0 70% 68%){{ else if eq (.String "prioridad") "P2" }}hsl(43 75% 65%){{ else }}hsl(240 8% 45%){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
+                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
+                    </li>
+                  {{ end }}
+                </ul>
+              {{ end }}
+              {{ if ne .Response.StatusCode 200 }}<div class="color-subdue">El servicio de tareas no responde</div>
+              {{ else if and (not (.JSON.Array "vencidas")) (not (.JSON.Array "hoy")) (not (.JSON.Array "proximas")) }}<div class="color-subdue">Nada pendiente</div>{{ end }}
+
+          - type: custom-api
             title: Speed test
             cache: 10m
             options:
