@@ -1436,9 +1436,11 @@ pages:
                         {{ $nombre := findSubmatch `(?:Alert|Resolved): (.*)` $titulo }}
                         {{ $donde := findSubmatch `Instance: ([^\n]*)` $texto }}
                         {{ $resumen := findSubmatch `Summary: ([^\n]*?)(?: Description:|\n|$)` $texto }}
-                        {{ $clave = concat "[" $nombre "|" $donde "|" $resumen "]" }}
+                        {{ if or (eq $donde "") (eq $donde "<no value>") }}{{ $donde = replaceMatches `[0-9]+` "" $resumen }}{{ end }}
+                        {{ $clave = concat "[" $nombre "|" $donde "]" }}
                         {{ $cerrado = ne (findMatch `Resolved: ` $titulo) "" }}
                         {{ if ne $resumen "" }}{{ $texto = $resumen }}{{ end }}
+                        {{ if ne (findMatch `Receiver: evento` (.String "message")) "" }}{{ $clave = "" }}{{ end }}
                       {{ else if ne (findMatch ` · ` $titulo) "" }}
                         {{ $clave = concat "[" $titulo "]" }}
                         {{ $cerrado = ne (findMatch `^Recuperado` $texto) "" }}
