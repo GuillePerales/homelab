@@ -224,7 +224,7 @@ pages:
                 collapse-after: 6
               - type: rss
                 title: TLDR
-                limit: 12
+                limit: 24
                 collapse-after: 6
                 cache: 1h
                 feeds:
