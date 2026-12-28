@@ -46,7 +46,7 @@ services:
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:5.3.1@sha256:af8cc154ff9011302b023e3e9b62366e6c5abaadacb9cbb18b8c346a2802835e
     container_name: qbittorrent
-    mem_limit: 1024m
+    mem_limit: 2048m
     security_opt:
       - no-new-privileges:true
     labels:
