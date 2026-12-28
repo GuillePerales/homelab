@@ -110,115 +110,346 @@ pages:
                 {{ if and (eq (len ($s.JSON.Array "")) 0) (eq (len ($r.JSON.Array "")) 0) }}<li class="color-subdue">Sin estrenos</li>{{ end }}
               </ul>
 
-          - type: monitor
-            title: Multimedia
-            cache: 1m
-            sites:
-              - title: Jellyfin
-                url: ${JELLYFIN_URL}
-                icon: di:jellyfin
-              - title: Seerr
-                url: ${SEERR_URL}
-                icon: di:jellyseerr
-              - title: Sonarr
-                url: ${SONARR_URL}
-                icon: di:sonarr
-              - title: Radarr
-                url: ${RADARR_URL}
-                icon: di:radarr
-              - title: Lidarr
-                url: ${LIDARR_URL}
-                icon: di:lidarr
-              - title: Bazarr
-                url: ${BAZARR_URL}
-                icon: di:bazarr
-              - title: Prowlarr
-                url: ${PROWLARR_URL}
-                icon: di:prowlarr
-              - title: qBittorrent
-                url: ${QBITTORRENT_URL}
-                icon: di:qbittorrent
-              - title: Mularr
-                url: ${MULARR_URL}
-                icon: /assets/mularr.ico
-              - title: Shelfmark
-                url: ${SHELFMARK_URL}
-                icon: sh:shelfmark
-          - type: monitor
-            title: Archivos
-            cache: 1m
-            sites:
-              - title: Immich
-                url: ${IMMICH_URL}
-                icon: di:immich
-              - title: Paperless-ngx
-                url: ${PAPERLESS_URL}
-                icon: di:paperless-ngx
-              - title: Calibre-Web
-                url: ${CWA_URL}
-                icon: di:calibre-web
-              - title: Syncthing
-                url: ${SYNCTHING_URL}
-                icon: di:syncthing
-          - type: monitor
-            title: Infraestructura
-            cache: 1m
-            sites:
-              - title: Proxmox
-                url: ${PROXMOX_URL}
-                icon: di:proxmox
-                allow-insecure: true
-              - title: TrueNAS
-                url: ${TRUENAS_URL}
-                icon: di:truenas-scale
-                allow-insecure: true
-              - title: OPNsense
-                url: ${OPNSENSE_URL}
-                icon: di:opnsense
-                allow-insecure: true
-              - title: PBS
-                url: ${PBS_URL}
-                icon: di:proxmox
-                allow-insecure: true
-              - title: Portainer
-                url: ${PORTAINER_URL}
-                icon: di:portainer
-                allow-insecure: true
-              - title: Grafana
-                url: ${GRAFANA_URL}
-                icon: di:grafana
-              - title: Gatus
-                url: ${GATUS_URL}
-                icon: di:gatus
-              - title: ntfy
-                url: ${NTFY_URL}
-                icon: di:ntfy
-          - type: monitor
-            title: DevOps
-            cache: 1m
-            sites:
-              - title: Forgejo
-                url: ${FORGEJO_URL}
-                icon: di:forgejo
-              - title: Woodpecker
-                url: ${WOODPECKER_URL}
-                icon: di:woodpecker-ci
-
           - type: custom-api
-            title: Contenedores de docker-main
+            title: Multimedia
             cache: 1m
             options:
               prom: ${PROMETHEUS_URL}
-              cadvisor: ${CADVISOR_DOCKER_MAIN}
             template: |
               {{ $p := .Options.StringOr "prom" "" }}
-              {{ $i := .Options.StringOr "cadvisor" "" }}
-              {{ $r := newRequest (concat $p "/api/v1/query") | withParameter "query" (concat `sort_desc(container_memory_working_set_bytes{name!="",instance="` $i `"})`) | getResponse }}
-              <ul class="list list-gap-4 collapsible-container" data-collapse-after="8">
-                {{ range $r.JSON.Array "data.result" }}
-                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0"><span class="color-subdue">{{ printf "%.0f" (div (.Float "value.1") 1048576.0) }} MiB</span></span></li>
-                {{ end }}
-              </ul>
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_success` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum by (name) (container_memory_working_set_bytes{name!=""})` | getResponse }}
+              {{ $pve := newRequest (concat $p "/api/v1/query") | withParameter "query" `min(pve_up{job="pve",id=~"node/.*"})` | getResponse }}
+              {{ $gra := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="grafana"}` | getResponse }}
+              {{ $s := $a.JSON.Array "data.result" }}
+              {{ $r := $b.JSON.Array "data.result" }}
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:1.4rem 2.4rem">
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Jellyfin" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(jellyfin)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${JELLYFIN_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jellyfin.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Jellyfin</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Seerr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(seerr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SEERR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jellyseerr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Seerr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Sonarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(sonarr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SONARR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/sonarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Sonarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Radarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(radarr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${RADARR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/radarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Radarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Lidarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(lidarr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${LIDARR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/lidarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Lidarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Bazarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(bazarr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${BAZARR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bazarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Bazarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Prowlarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(prowlarr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${PROWLARR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prowlarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Prowlarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "qBittorrent" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(qbittorrent|gluetun-qbittorrent)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${QBITTORRENT_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/qbittorrent.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">qBittorrent</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Mularr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(mularr|gluetun-mularr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${MULARR_URL}" class="flex items-center gap-10">
+                <img src="/assets/mularr.ico" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Mularr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Shelfmark" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(shelfmark)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SHELFMARK_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/shelfmark.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Shelfmark</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Romm" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(romm|romm-db)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${ROMM_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/romm.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Romm</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              </div>
+
+          - type: custom-api
+            title: Archivos y personal
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_success` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum by (name) (container_memory_working_set_bytes{name!=""})` | getResponse }}
+              {{ $pve := newRequest (concat $p "/api/v1/query") | withParameter "query" `min(pve_up{job="pve",id=~"node/.*"})` | getResponse }}
+              {{ $gra := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="grafana"}` | getResponse }}
+              {{ $s := $a.JSON.Array "data.result" }}
+              {{ $r := $b.JSON.Array "data.result" }}
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:1.4rem 2.4rem">
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Immich" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(immich-.*)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${IMMICH_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/immich.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Immich</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Paperless-ngx" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(paperless-.*)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${PAPERLESS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/paperless-ngx.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Paperless-ngx</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Calibre-Web" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(calibre-web-automated)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${CWA_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/calibre-web.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Calibre-Web</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Syncthing" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(syncthing)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SYNCTHING_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/syncthing.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Syncthing</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Finextract" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(finextract)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${FINEXTRACT_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/firefly-iii.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Finextract</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Salud" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(salud)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SALUD_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/actual-budget.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Salud</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Agenda" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(agenda)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${AGENDA_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/google-calendar.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Agenda</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              </div>
+
+          - type: custom-api
+            title: Infraestructura
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_success` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum by (name) (container_memory_working_set_bytes{name!=""})` | getResponse }}
+              {{ $pve := newRequest (concat $p "/api/v1/query") | withParameter "query" `min(pve_up{job="pve",id=~"node/.*"})` | getResponse }}
+              {{ $gra := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="grafana"}` | getResponse }}
+              {{ $s := $a.JSON.Array "data.result" }}
+              {{ $r := $b.JSON.Array "data.result" }}
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:1.4rem 2.4rem">
+              {{ $ok := -1 }}
+              {{ $ok = $pve.JSON.Int "data.result.0.value.1" }}
+              <a href="${PROXMOX_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Proxmox</span><span class="block size-h6 color-subdue"></span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "TrueNAS" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              <a href="${TRUENAS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/truenas-scale.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">TrueNAS</span><span class="block size-h6 color-subdue"></span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "OPNsense" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              <a href="${OPNSENSE_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/opnsense.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">OPNsense</span><span class="block size-h6 color-subdue"></span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "PBS" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(pbs)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${PBS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">PBS</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Portainer" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(portainer)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${PORTAINER_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/portainer.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Portainer</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Forgejo" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(forgejo)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${FORGEJO_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/forgejo.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Forgejo</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Woodpecker" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(woodpecker-server|woodpecker-agent)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${WOODPECKER_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/woodpecker-ci.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Woodpecker</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "ntfy" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(ntfy)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${NTFY_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/ntfy.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">ntfy</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              </div>
+
+          - type: custom-api
+            title: Monitorización
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_success` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum by (name) (container_memory_working_set_bytes{name!=""})` | getResponse }}
+              {{ $pve := newRequest (concat $p "/api/v1/query") | withParameter "query" `min(pve_up{job="pve",id=~"node/.*"})` | getResponse }}
+              {{ $gra := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="grafana"}` | getResponse }}
+              {{ $s := $a.JSON.Array "data.result" }}
+              {{ $r := $b.JSON.Array "data.result" }}
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:1.4rem 2.4rem">
+              {{ $ok := -1 }}
+              {{ $ok = $gra.JSON.Int "data.result.0.value.1" }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(grafana)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${GRAFANA_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grafana.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Grafana</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Prometheus" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(prometheus)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${PROMETHEUS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prometheus.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Prometheus</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Alertmanager" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(alertmanager)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${ALERTMANAGER_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/alertmanager.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Alertmanager</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "vmalert" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(vmalert)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${VMALERT_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/victorialogs.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">vmalert</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "VictoriaLogs" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(victorialogs)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${VICTORIALOGS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/victorialogs.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">VictoriaLogs</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(gatus)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              {{ if gt $m 0.0 }}{{ $ok = 1 }}{{ else }}{{ $ok = 0 }}{{ end }}
+              <a href="${GATUS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/gatus.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Gatus</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Beszel" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(beszel)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${BESZEL_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/beszel.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Beszel</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Speedtest Tracker" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(speedtest-tracker)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SPEEDTEST_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/speedtest-tracker.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Speedtest</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(dozzle)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              {{ if gt $m 0.0 }}{{ $ok = 1 }}{{ else }}{{ $ok = 0 }}{{ end }}
+              <a href="${DOZZLE_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/dozzle.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Dozzle</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              </div>
 
       - size: small
         widgets:
