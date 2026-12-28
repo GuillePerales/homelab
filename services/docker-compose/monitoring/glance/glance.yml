@@ -534,9 +534,9 @@ pages:
                 X-Api-Key: ${SONARR_API_KEY}
             template: |
               <div class="flex justify-between text-center">
-                <div><div class="color-highlight size-h3">{{ len (.JSON.Array "") }}</div><div class="size-h6">SERIES</div></div>
-                <div><div class="color-highlight size-h3">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
-                <div><div class="color-highlight size-h3">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
+                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ len (.JSON.Array "") }}</div><div class="size-h6">SERIES</div></div>
+                <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
+                <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
               </div>
 
           - type: custom-api
@@ -556,9 +556,9 @@ pages:
                 X-Api-Key: ${RADARR_API_KEY}
             template: |
               <div class="flex justify-between text-center">
-                <div><div class="color-highlight size-h3">{{ len (.JSON.Array "") }}</div><div class="size-h6">PELÍCULAS</div></div>
-                <div><div class="color-highlight size-h3">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
-                <div><div class="color-highlight size-h3">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
+                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ len (.JSON.Array "") }}</div><div class="size-h6">PELÍCULAS</div></div>
+                <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
+                <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
               </div>
 
           - type: custom-api
@@ -580,7 +580,7 @@ pages:
                     {{ if $x.Bool "enable" }}
                       {{ $mal := false }}
                       {{ range $f.JSON.Array "" }}{{ if eq (.Int "indexerId") ($x.Int "id") }}{{ $mal = true }}{{ end }}{{ end }}
-                      <li class="flex justify-between gap-10"><span class="text-truncate">{{ $x.String "name" }}</span><span class="shrink-0 {{ if $mal }}color-negative{{ else }}color-primary{{ end }}">{{ if $mal }}fallando{{ else }}ok{{ end }}</span></li>
+                      <li class="flex justify-between gap-10"><span class="text-truncate">{{ $x.String "name" }}</span><span class="shrink-0 {{ if $mal }}color-negative{{ end }}" {{ if not $mal }}style="color:hsl(130 45% 62%)"{{ end }}>{{ if $mal }}fallando{{ else }}ok{{ end }}</span></li>
                     {{ end }}
                   {{ end }}
                 </ul>
@@ -600,9 +600,9 @@ pages:
                 {{ range $n := $c.JSON.Array "data.result" }}
                   {{ $ram := "" }}
                   {{ range $m.JSON.Array "data.result" }}{{ if eq (.String "metric.id") ($n.String "metric.id") }}{{ $ram = printf "%.0f" (.Float "value.1") }}{{ end }}{{ end }}
-                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ trimPrefix "node/" ($n.String "metric.id") }}</span><span class="shrink-0">CPU {{ printf "%.0f" ($n.Float "value.1") }} % · RAM {{ $ram }} %</span></li>
+                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ trimPrefix "node/" ($n.String "metric.id") }}</span><span class="shrink-0"><span style="color:hsl(210 80% 68%)">CPU {{ printf "%.0f" ($n.Float "value.1") }} %</span> · <span style="color:hsl(130 45% 62%)">RAM {{ $ram }} %</span></span></li>
                 {{ end }}
-                <li class="flex justify-between gap-10"><span class="text-truncate">VM y LXC en marcha</span><span class="shrink-0">{{ $g.JSON.String "data.result.0.value.1" }}</span></li>
+                <li class="flex justify-between gap-10"><span class="text-truncate">VM y LXC en marcha</span><span class="shrink-0"><span style="color:hsl(43 75% 65%)">{{ $g.JSON.String "data.result.0.value.1" }}</span></span></li>
               </ul>
 
           - type: custom-api
