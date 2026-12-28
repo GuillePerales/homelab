@@ -121,19 +121,6 @@
         compose_copia_puerto: 8080
       tags: [gatus]
 
-- name: Deploy homarr
-  hosts: docker-main
-  become: true
-  roles:
-    - role: compose_copia
-      vars:
-        compose_copia_proyecto: homarr
-        compose_copia_ruta: monitoring/homarr
-        compose_copia_puerto: 7575
-        compose_copia_salud: /api/health/ready
-        compose_copia_datos: [data]
-      tags: [homarr]
-
 - name: Deploy glance
   hosts: docker-main
   become: true

@@ -2,7 +2,7 @@
 
 Despliega [socket-proxy](../../../../services/docker-compose/monitoring/socket-proxy/docker-compose.yml)
 en los hosts Docker (`docker_hosts`) en `/opt/socket-proxy`. Da la API de Docker en solo lectura a
-diun, Dozzle y su agente y Homarr, que así no montan `docker.sock`.
+diun y Dozzle y su agente, que así no montan `docker.sock`.
 
 - Crea la red interna `socket-net`: **va antes** que cualquiera de sus consumidores, también al
   reconstruir un host.
