@@ -616,6 +616,42 @@ pages:
               </ul>
 
           - type: custom-api
+            title: Copias de seguridad
+            cache: 5m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `(time() - pbs_snapshot_vm_last_timestamp) / 3600` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * max by (pbs) (pbs_used) / max by (pbs) (pbs_size)` | getResponse }}
+              {{ $n := newRequest (concat $p "/api/v1/query") | withParameter "query" `pve_not_backed_up_info * on(id) group_left(name) pve_guest_info` | getResponse }}
+              {{ $t := $a.JSON.Array "data.result" }}
+              {{ $u := $b.JSON.Array "data.result" }}
+              <ul class="list list-gap-4">
+                <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">PBS en el NAS</span>
+                  <span class="color-subdue">{{ range $u }}{{ if eq (.String "metric.pbs") "" }}{{ printf "%.0f" (.Float "value.1") }} % ocupado{{ end }}{{ end }}</span></li>
+                {{ range $t }}{{ if eq (.String "metric.pbs") "" }}
+                  {{ $h := .Float "value.1" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }}</span>
+                    <span class="shrink-0" style="color:{{ if lt $h 30.0 }}hsl(130 45% 62%){{ else }}hsl(0 70% 68%){{ end }}">hace {{ if lt $h 48.0 }}{{ printf "%.0f h" $h }}{{ else }}{{ printf "%.0f d" (div $h 24.0) }}{{ end }}</span>
+                  </li>
+                {{ end }}{{ end }}
+                <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">PBS en pve-main</span>
+                  <span class="color-subdue">{{ range $u }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ printf "%.0f" (.Float "value.1") }} % ocupado{{ end }}{{ end }}</span></li>
+                {{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}
+                  {{ $h := .Float "value.1" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }}</span>
+                    <span class="shrink-0" style="color:{{ if lt $h 30.0 }}hsl(130 45% 62%){{ else }}hsl(0 70% 68%){{ end }}">hace {{ if lt $h 48.0 }}{{ printf "%.0f h" $h }}{{ else }}{{ printf "%.0f d" (div $h 24.0) }}{{ end }}</span>
+                  </li>
+                {{ end }}{{ end }}
+                {{ range $n.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10 margin-top-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0" style="color:hsl(43 75% 65%)">sin tarea de copia</span></li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
             title: Discos
             cache: 10m
             options:
