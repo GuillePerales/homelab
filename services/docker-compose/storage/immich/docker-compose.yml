@@ -14,7 +14,7 @@ networks:
 
 services:
   immich-server:
-    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3.3.5}
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v4.0.1}
     container_name: immich-server
     mem_limit: 2048m
     security_opt:
@@ -41,7 +41,7 @@ services:
       - /etc/localtime:/etc/localtime:ro
 
   immich-machine-learning:
-    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v3.3.5}
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v4.0.1}
     container_name: immich-machine-learning
     mem_limit: 2048m
     security_opt:
