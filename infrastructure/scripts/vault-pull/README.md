@@ -1,6 +1,6 @@
 # vault-pull
 
-Mantiene al día la copia de respaldo del vault en el NAS: `git pull --ff-only` cada noche, con una clave de despliegue de solo lectura. Si falla, avisa a ntfy.
+Mantiene al día la copia de respaldo del vault en el NAS: `git pull --ff-only` cada 15 minutos, con una clave de despliegue de solo lectura. Si falla, avisa a ntfy.
 
 ## Instalación (una vez, en el NAS)
 
@@ -16,7 +16,7 @@ Mantiene al día la copia de respaldo del vault en el NAS: `git pull --ff-only` 
 
 2. Añadir `clave.pub` al repo del vault como *deploy key* **sin** permiso de escritura.
 3. Con el script ya en `main` y en el `git-storage`, ejecutarlo a mano y revisar `/var/log/vault-pull.log`.
-4. Cron de TrueNAS (usuario `root`), a las 03:45, antes de `backup-offsite`:
+4. Cron de TrueNAS (usuario `root`), cada 15 minutos (`*/15 * * * *`; el servicio `tareas` lee esta copia):
 
    ```sh
    /bin/bash /mnt/vault/git-storage/homelab/infrastructure/scripts/vault-pull/vault-pull.sh

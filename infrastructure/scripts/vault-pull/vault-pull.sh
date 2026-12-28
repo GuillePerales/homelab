@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pone al día la copia de respaldo del vault en nas-01 con `git pull --ff-only` y avisa a ntfy
 # si falla. La copia no se edita: si alguien la toca y choca, el pull falla sin pisar nada.
-# La lanza cada noche un cron de TrueNAS, antes de backup-offsite. Ver README.md.
+# La lanza un cron de TrueNAS cada 15 minutos. Ver README.md.
 set -uo pipefail
 
 REPO="${REPO:-/mnt/vault/documents/personal/vault}"
