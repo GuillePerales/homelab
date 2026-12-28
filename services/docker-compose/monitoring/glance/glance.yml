@@ -30,6 +30,38 @@ pages:
           - type: search
             search-engine: google
             autofocus: true
+          - type: custom-api
+            title: Reproduciendo
+            cache: 30s
+            url: ${JELLYFIN_URL}/Sessions?activeWithinSeconds=60
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            template: |
+              {{ $n := 0 }}
+              {{ range .JSON.Array "" }}
+                {{ if .Exists "NowPlayingItem" }}
+                  {{ $n = add $n 1 }}
+                  <p><span class="color-primary">{{ .String "UserName" }}</span> · {{ with .String "NowPlayingItem.SeriesName" }}{{ . }} · {{ end }}{{ .String "NowPlayingItem.Name" }}{{ if .Bool "PlayState.IsPaused" }} (en pausa){{ end }}</p>
+                {{ end }}
+              {{ end }}
+              {{ if eq $n 0 }}<p class="color-subdue">Nada en reproducción</p>{{ end }}
+
+          - type: custom-api
+            title: Novedades en Jellyfin
+            cache: 10m
+            url: ${JELLYFIN_URL}/Items?recursive=true&includeItemTypes=Movie,Episode&sortBy=DateCreated&sortOrder=Descending&limit=6&fields=DateCreated
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            template: |
+              <ul class="list list-gap-10">
+                {{ range .JSON.Array "Items" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ with .String "SeriesName" }}{{ . }} · {{ end }}{{ .String "Name" }}</span>
+                    <span class="color-subdue shrink-0" {{ .String "DateCreated" | parseTime "rfc3339" | toRelativeTime }}></span>
+                  </li>
+                {{ end }}
+              </ul>
+
           - type: monitor
             title: Multimedia
             cache: 1m
@@ -131,6 +163,77 @@ pages:
               - links:
                   - title: Encender pve-lab
                     url: ${OPNSENSE_WOL}
+          - type: custom-api
+            title: Peticiones pendientes
+            title-url: ${SEERR_URL}/requests?filter=pending
+            cache: 5m
+            url: ${SEERR_URL}/api/v1/request?filter=pending&sort=added&take=5
+            headers:
+              X-Api-Key: ${SEERR_API_KEY}
+            options:
+              base: ${SEERR_URL}
+              clave: ${SEERR_API_KEY}
+            template: |
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              <ul class="list list-gap-10">
+                {{ range .JSON.Array "results" }}
+                  {{ $tipo := .String "type" }}
+                  {{ $id := .String "media.tmdbId" }}
+                  {{ $f := newRequest (concat $base "/api/v1/" $tipo "/" $id) | withHeader "X-Api-Key" $clave | getResponse }}
+                  <li>
+                    <a class="color-primary block text-truncate" href="{{ concat $base "/" $tipo "/" $id }}" target="_blank" rel="noreferrer">{{ if eq $tipo "movie" }}{{ $f.JSON.String "title" }}{{ else }}{{ $f.JSON.String "name" }}{{ end }}</a>
+                    <div class="size-h6 color-subdue">{{ .String "requestedBy.displayName" }}</div>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">Nada pendiente</li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: Sonarr
+            cache: 5m
+            url: ${SONARR_URL}/api/v3/series
+            headers:
+              X-Api-Key: ${SONARR_API_KEY}
+            subrequests:
+              faltan:
+                url: ${SONARR_URL}/api/v3/wanted/missing?pageSize=1
+                headers:
+                X-Api-Key: ${SONARR_API_KEY}
+              cola:
+                url: ${SONARR_URL}/api/v3/queue?pageSize=1
+                headers:
+                X-Api-Key: ${SONARR_API_KEY}
+            template: |
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ len (.JSON.Array "") }}</div><div class="size-h6">SERIES</div></div>
+                <div><div class="color-highlight size-h3">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
+                <div><div class="color-highlight size-h3">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
+              </div>
+
+          - type: custom-api
+            title: Radarr
+            cache: 5m
+            url: ${RADARR_URL}/api/v3/movie
+            headers:
+              X-Api-Key: ${RADARR_API_KEY}
+            subrequests:
+              faltan:
+                url: ${RADARR_URL}/api/v3/wanted/missing?pageSize=1
+                headers:
+                X-Api-Key: ${RADARR_API_KEY}
+              cola:
+                url: ${RADARR_URL}/api/v3/queue?pageSize=1
+                headers:
+                X-Api-Key: ${RADARR_API_KEY}
+            template: |
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ len (.JSON.Array "") }}</div><div class="size-h6">PELÍCULAS</div></div>
+                <div><div class="color-highlight size-h3">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
+                <div><div class="color-highlight size-h3">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
+              </div>
+
           - type: releases
             cache: 12h
             collapse-after: 6
