@@ -18,3 +18,7 @@ body {
   border-top-color: hsl(0 0% 100% / .18);
   box-shadow: 0 6px 18px hsl(240 30% 4% / .35);
 }
+/* «Ver más / menos»: de fábrica lleva fondo opaco y se queda pegado abajo; sobre
+   una tarjeta translúcida se ve como un parche. */
+.widget-content .expand-toggle-button { background: transparent; }
+.widget-content .expand-toggle-button.container-expanded { position: static; }
