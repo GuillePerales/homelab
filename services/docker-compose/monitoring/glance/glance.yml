@@ -616,19 +616,113 @@ pages:
               </ul>
 
           - type: custom-api
-            title: Discos del NAS
+            title: Discos
             cache: 10m
             options:
               prom: ${PROMETHEUS_URL}
             template: |
               {{ $p := .Options.StringOr "prom" "" }}
-              {{ $o := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * max by (pool) (homelab_storage_pool_used_bytes{host="nas-01"}) / max by (pool) (homelab_storage_pool_size_bytes{host="nas-01"})` | getResponse }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `max by (host,pool) (homelab_storage_pool_size_bytes) or label_replace(max by (host,device) (last_over_time(node_filesystem_size_bytes{host=~"fw-01|docker-main|docker-aux",mountpoint="/"}[1d])), "pool", "/", "device", "(.*)") or label_replace(max by (host,device) (last_over_time(node_filesystem_size_bytes{host="wks-01",fstype=~"ext4|xfs|btrfs|ntfs|ntfs3|fuseblk"}[7d])), "pool", "$1", "device", "(.*)")` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `max by (host,pool) (homelab_storage_pool_used_bytes) or label_replace(max by (host,device) (last_over_time(node_filesystem_size_bytes{host=~"fw-01|docker-main|docker-aux",mountpoint="/"}[1d])) - max by (host,device) (last_over_time(node_filesystem_avail_bytes{host=~"fw-01|docker-main|docker-aux",mountpoint="/"}[1d])), "pool", "/", "device", "(.*)") or label_replace(max by (host,device) (last_over_time(node_filesystem_size_bytes{host="wks-01",fstype=~"ext4|xfs|btrfs|ntfs|ntfs3|fuseblk"}[7d])) - max by (host,device) (last_over_time(node_filesystem_avail_bytes{host="wks-01",fstype=~"ext4|xfs|btrfs|ntfs|ntfs3|fuseblk"}[7d])), "pool", "$1", "device", "(.*)")` | getResponse }}
+              {{ $t := $a.JSON.Array "data.result" }}
+              {{ $u := $b.JSON.Array "data.result" }}
               <ul class="list list-gap-4">
-                {{ range $o.JSON.Array "data.result" }}
-                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.pool" }}</span><span class="shrink-0"><span class="{{ if ge (.Float "value.1") 80.0 }}color-negative{{ end }}">{{ printf "%.0f" (.Float "value.1") }} %</span></span></li>
-                {{ else }}
-                  <li class="color-subdue">Sin datos</li>
-                {{ end }}
+                <li class="color-highlight margin-top-10">nas-01</li>
+                {{ range $d := $t }}{{ if eq ($d.String "metric.host") "nas-01" }}
+                  {{ $tot := $d.Float "value.1" }}
+                  {{ $uso := 0.0 }}
+                  {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "nas-01") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                  {{ $pct := div (mul $uso 100.0) $tot }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                    <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                    <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                  </li>
+                {{ end }}{{ end }}
+                <li class="color-highlight margin-top-10">pve-main</li>
+                {{ range $d := $t }}{{ if eq ($d.String "metric.host") "pve-main" }}
+                  {{ $tot := $d.Float "value.1" }}
+                  {{ $uso := 0.0 }}
+                  {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "pve-main") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                  {{ $pct := div (mul $uso 100.0) $tot }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                    <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                    <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                  </li>
+                {{ end }}{{ end }}
+                <li class="color-highlight margin-top-10">pve-aux</li>
+                {{ range $d := $t }}{{ if eq ($d.String "metric.host") "pve-aux" }}
+                  {{ $tot := $d.Float "value.1" }}
+                  {{ $uso := 0.0 }}
+                  {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "pve-aux") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                  {{ $pct := div (mul $uso 100.0) $tot }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                    <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                    <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                  </li>
+                {{ end }}{{ end }}
+                <li class="color-highlight margin-top-10">pve-router</li>
+                {{ range $d := $t }}{{ if eq ($d.String "metric.host") "pve-router" }}
+                  {{ $tot := $d.Float "value.1" }}
+                  {{ $uso := 0.0 }}
+                  {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "pve-router") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                  {{ $pct := div (mul $uso 100.0) $tot }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                    <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                    <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                  </li>
+                {{ end }}{{ end }}
+                <li class="color-highlight margin-top-10">docker-main</li>
+                {{ range $d := $t }}{{ if eq ($d.String "metric.host") "docker-main" }}
+                  {{ $tot := $d.Float "value.1" }}
+                  {{ $uso := 0.0 }}
+                  {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "docker-main") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                  {{ $pct := div (mul $uso 100.0) $tot }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                    <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                    <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                  </li>
+                {{ end }}{{ end }}
+                <li class="color-highlight margin-top-10">docker-aux</li>
+                {{ range $d := $t }}{{ if eq ($d.String "metric.host") "docker-aux" }}
+                  {{ $tot := $d.Float "value.1" }}
+                  {{ $uso := 0.0 }}
+                  {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "docker-aux") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                  {{ $pct := div (mul $uso 100.0) $tot }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                    <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                    <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                  </li>
+                {{ end }}{{ end }}
+                <li class="color-highlight margin-top-10">fw-01</li>
+                {{ range $d := $t }}{{ if eq ($d.String "metric.host") "fw-01" }}
+                  {{ $tot := $d.Float "value.1" }}
+                  {{ $uso := 0.0 }}
+                  {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "fw-01") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                  {{ $pct := div (mul $uso 100.0) $tot }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                    <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                    <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                  </li>
+                {{ end }}{{ end }}
+                <li class="color-highlight margin-top-10">wks-01</li>
+                {{ range $d := $t }}{{ if eq ($d.String "metric.host") "wks-01" }}
+                  {{ $tot := $d.Float "value.1" }}
+                  {{ $uso := 0.0 }}
+                  {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "wks-01") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                  {{ $pct := div (mul $uso 100.0) $tot }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                    <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                    <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                  </li>
+                {{ end }}{{ end }}
               </ul>
 
           - type: releases
