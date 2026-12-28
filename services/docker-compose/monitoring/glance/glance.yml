@@ -97,6 +97,17 @@ pages:
             title: Calendario
             first-day-of-week: monday
 
+          - type: custom-api
+            title: Año
+            cache: 1h
+            template: |
+
+              {{ $n := offsetNow "0h" }}
+              {{ $dia := $n.YearDay }}
+              {{ $pct := div (mul (toFloat $dia) 100.0) 365.0 }}
+              <div class="flex justify-between"><span class="color-highlight">{{ $n.Year }}</span><span class="color-subdue">día {{ $dia }} · {{ printf "%.0f" $pct }} %</span></div>
+              <div style="height:6px;border-radius:3px;background:hsl(240 8% 24%);margin-top:8px"><div style="height:100%;border-radius:3px;width:{{ printf "%.1f" $pct }}%;background:hsl(43 75% 65%)"></div></div>
+
       - size: full
         widgets:
           - type: search
@@ -475,11 +486,14 @@ pages:
               {{ $d := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_download_bits` | getResponse }}
               {{ $s := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_upload_bits` | getResponse }}
               {{ $l := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_ping_ms` | getResponse }}
+              {{ $md := newRequest (concat $p "/api/v1/query") | withParameter "query" `avg_over_time(max(speedtest_tracker_download_bits)[7d:1h])` | getResponse }}
+              {{ $med := $md.JSON.Float "data.result.0.value.1" }}
               <div class="flex justify-between text-center">
                 <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
                 <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
                 <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
               </div>
+              {{ if gt $med 0.0 }}<div class="size-h6 color-subdue text-center margin-top-10">bajada {{ printf "%+.0f" (mul (sub (div ($d.JSON.Float "data.result.0.value.1") $med) 1.0) 100.0) }} % frente a la media de 7 días</div>{{ end }}
 
           - type: custom-api
             title: DNS · AdGuard
@@ -496,6 +510,12 @@ pages:
                 <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
                 <div><div class="size-h3" style="color:hsl(0 70% 68%)">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
               </div>
+              {{ $top := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(5, sum by (domain)(adguard_top_blocked_domains))` | getResponse }}
+              <ul class="list list-gap-4 size-h6 margin-top-15">
+                {{ range $top.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.domain" }}</span><span class="shrink-0 color-subdue">{{ .Int "value.1" }}</span></li>
+                {{ end }}
+              </ul>
 
           - type: bookmarks
             title: Marcadores
@@ -827,6 +847,64 @@ pages:
                 <li class="flex justify-between gap-10"><span class="text-truncate">VM y LXC en marcha</span><span class="shrink-0"><span style="color:hsl(43 75% 65%)">{{ $g.JSON.String "data.result.0.value.1" }}</span></span></li>
               </ul>
 
+          - type: custom-api
+            title: VPN · Proton
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $e := newRequest (concat $p "/api/v1/query") | withParameter "query" `max(opnsense_wireguard_peer_status{peer_name="protonvpn-peer"})` | getResponse }}
+              {{ $h := newRequest (concat $p "/api/v1/query") | withParameter "query" `time() - max(opnsense_wireguard_peer_last_handshake_seconds{peer_name="protonvpn-peer"})` | getResponse }}
+              {{ $r := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(rate(opnsense_wireguard_peer_received_bytes_total{peer_name="protonvpn-peer"}[5m]))` | getResponse }}
+              {{ $t := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(rate(opnsense_wireguard_peer_transmitted_bytes_total{peer_name="protonvpn-peer"}[5m]))` | getResponse }}
+              {{ $arriba := and (eq ($e.JSON.Float "data.result.0.value.1") 1.0) (lt ($h.JSON.Float "data.result.0.value.1") 300.0) }}
+              <div class="flex justify-between"><span>Túnel</span>{{ if $arriba }}<span style="color:hsl(130 45% 62%)">conectado</span>{{ else }}<span style="color:hsl(0 70% 68%)">caído</span>{{ end }}</div>
+              <div class="flex justify-between"><span>Tráfico</span><span><span style="color:hsl(210 80% 68%)">↓ {{ printf "%.1f" (div ($r.JSON.Float "data.result.0.value.1") 1048576.0) }}</span> · <span style="color:hsl(130 45% 62%)">↑ {{ printf "%.1f" (div ($t.JSON.Float "data.result.0.value.1") 1048576.0) }} MiB/s</span></span></div>
+
+          - type: custom-api
+            title: Copias de seguridad
+            cache: 5m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `(time() - pbs_snapshot_vm_last_timestamp) / 3600` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * max by (pbs) (pbs_used) / max by (pbs) (pbs_size)` | getResponse }}
+              {{ $n := newRequest (concat $p "/api/v1/query") | withParameter "query" `pve_not_backed_up_info * on(id) group_left(name) pve_guest_info{template="0"}` | getResponse }}
+              {{ $t := $a.JSON.Array "data.result" }}
+              {{ $u := $b.JSON.Array "data.result" }}
+              <ul class="list list-gap-4">
+                {{ $hay := false }}{{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ $hay = true }}{{ end }}{{ end }}
+                {{ if $hay }}
+                <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">PBS en pve-main</span>
+                  <span class="color-subdue">{{ range $u }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ printf "%.0f" (.Float "value.1") }} % ocupado{{ end }}{{ end }}</span></li>
+                {{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}
+                  {{ $h := .Float "value.1" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }}</span>
+                    <span class="shrink-0" style="color:{{ if lt $h 30.0 }}hsl(130 45% 62%){{ else }}hsl(0 70% 68%){{ end }}">hace {{ if lt $h 48.0 }}{{ printf "%.0f h" $h }}{{ else }}{{ printf "%.0f d" (div $h 24.0) }}{{ end }}</span>
+                  </li>
+                {{ end }}{{ end }}
+                {{ end }}
+                {{ range $n.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10 margin-top-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0" style="color:hsl(43 75% 65%)">sin tarea de copia</span></li>
+                {{ end }}
+              </ul>
+
+          - type: releases
+            title: Versiones
+            cache: 12h
+            collapse-after: 6
+            repositories:
+              - jellyfin/jellyfin
+              - immich-app/immich
+              - paperless-ngx/paperless-ngx
+              - seerr-team/seerr
+              - Sonarr/Sonarr
+              - Radarr/Radarr
+              - glanceapp/glance
+
       - size: full
         widgets:
           - type: split-column
@@ -1068,48 +1146,33 @@ pages:
                   {{ end }}{{ end }}
                   </ul>
 
-      - size: small
-        widgets:
-          - type: custom-api
-            title: Copias de seguridad
-            cache: 5m
-            options:
-              prom: ${PROMETHEUS_URL}
-            template: |
-              {{ $p := .Options.StringOr "prom" "" }}
-              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `(time() - pbs_snapshot_vm_last_timestamp) / 3600` | getResponse }}
-              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * max by (pbs) (pbs_used) / max by (pbs) (pbs_size)` | getResponse }}
-              {{ $n := newRequest (concat $p "/api/v1/query") | withParameter "query" `pve_not_backed_up_info * on(id) group_left(name) pve_guest_info{template="0"}` | getResponse }}
-              {{ $t := $a.JSON.Array "data.result" }}
-              {{ $u := $b.JSON.Array "data.result" }}
-              <ul class="list list-gap-4">
-                {{ $hay := false }}{{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ $hay = true }}{{ end }}{{ end }}
-                {{ if $hay }}
-                <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">PBS en pve-main</span>
-                  <span class="color-subdue">{{ range $u }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ printf "%.0f" (.Float "value.1") }} % ocupado{{ end }}{{ end }}</span></li>
-                {{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}
-                  {{ $h := .Float "value.1" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }}</span>
-                    <span class="shrink-0" style="color:{{ if lt $h 30.0 }}hsl(130 45% 62%){{ else }}hsl(0 70% 68%){{ end }}">hace {{ if lt $h 48.0 }}{{ printf "%.0f h" $h }}{{ else }}{{ printf "%.0f d" (div $h 24.0) }}{{ end }}</span>
-                  </li>
-                {{ end }}{{ end }}
-                {{ end }}
-                {{ range $n.JSON.Array "data.result" }}
-                  <li class="flex justify-between gap-10 margin-top-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0" style="color:hsl(43 75% 65%)">sin tarea de copia</span></li>
-                {{ end }}
-              </ul>
+          - type: split-column
+            max-columns: 2
+            widgets:
+              - type: custom-api
+                title: Más CPU
+                cache: 1m
+                options:
+                  prom: ${PROMETHEUS_URL}
+                template: |
+                  {{ $p := .Options.StringOr "prom" "" }}
+                  {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(5, sum by (name,instance)(rate(container_cpu_usage_seconds_total{name!=""}[5m])))` | getResponse }}
+                  <ul class="list list-gap-4">
+                    {{ range $a.JSON.Array "data.result" }}
+                      <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0 color-highlight">{{ printf "%.0f" (mul (.Float "value.1") 100.0) }} %</span></li>
+                    {{ end }}
+                  </ul>
 
-          - type: releases
-            title: Versiones
-            cache: 12h
-            collapse-after: 6
-            repositories:
-              - jellyfin/jellyfin
-              - immich-app/immich
-              - paperless-ngx/paperless-ngx
-              - seerr-team/seerr
-              - Sonarr/Sonarr
-              - Radarr/Radarr
-              - glanceapp/glance
-
+              - type: custom-api
+                title: Más RAM
+                cache: 1m
+                options:
+                  prom: ${PROMETHEUS_URL}
+                template: |
+                  {{ $p := .Options.StringOr "prom" "" }}
+                  {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(5, sum by (name,instance)(container_memory_working_set_bytes{name!=""}))` | getResponse }}
+                  <ul class="list list-gap-4">
+                    {{ range $a.JSON.Array "data.result" }}
+                      <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0 color-highlight">{{ printf "%.0f" (div (.Float "value.1") 1048576.0) }} MiB</span></li>
+                    {{ end }}
+                  </ul>
