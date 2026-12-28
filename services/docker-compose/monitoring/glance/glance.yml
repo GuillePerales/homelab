@@ -48,7 +48,7 @@ pages:
               {{ if lt ($j.Float "daily.temperature_2m_min.3") $lo }}{{ $lo = $j.Float "daily.temperature_2m_min.3" }}{{ end }}{{ if gt ($j.Float "daily.temperature_2m_max.3") $hi }}{{ $hi = $j.Float "daily.temperature_2m_max.3" }}{{ end }}
               {{ if lt ($j.Float "daily.temperature_2m_min.4") $lo }}{{ $lo = $j.Float "daily.temperature_2m_min.4" }}{{ end }}{{ if gt ($j.Float "daily.temperature_2m_max.4") $hi }}{{ $hi = $j.Float "daily.temperature_2m_max.4" }}{{ end }}
               {{ $amp := sub $hi $lo }}{{ if le $amp 0.0 }}{{ $amp = 1.0 }}{{ end }}
-              <ul class="list list-gap-4 margin-top-15">
+              <ul class="list list-gap-4 margin-top-15 collapsible-container" data-collapse-after="1">
                 {{ $mn := $j.Float "daily.temperature_2m_min.0" }}{{ $mx := $j.Float "daily.temperature_2m_max.0" }}
                 <li class="flex items-center gap-10">
                   <span class="size-h6" style="width:3.5ch">HOY</span>
