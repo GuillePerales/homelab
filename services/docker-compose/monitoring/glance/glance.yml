@@ -738,7 +738,7 @@ pages:
                   {{ if ne $i.Response.StatusCode 200 }}
                     <p class="color-negative">Prowlarr no responde</p>
                   {{ else }}
-                    <ul class="list list-gap-4 collapsible-container" data-collapse-after="5">
+                    <ul class="list list-gap-4">
                       {{ range $x := $i.JSON.Array "" }}
                         {{ if $x.Bool "enable" }}
                           {{ $mal := false }}
