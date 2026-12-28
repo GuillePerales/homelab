@@ -62,6 +62,54 @@ pages:
           - type: search
             search-engine: google
             autofocus: true
+          - type: custom-api
+            title: Descargas
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `qbittorrent_torrent_progress * on(name,tracker) group_left(state) qbittorrent_torrent_info{state=~"downloading|stalledDL|forcedDL|metaDL|queuedDL"}` | getResponse }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $a.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ .String "metric.name" }}</span>
+                    <span class="shrink-0 {{ if eq (.String "metric.state") "downloading" }}color-primary{{ else }}color-subdue{{ end }}">{{ printf "%.0f" (mul (.Float "value.1") 100.0) }} %</span>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">Nada descargando</li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: Estrenos (14 días)
+            cache: 1h
+            options:
+              sonarr: ${SONARR_URL}
+              sclave: ${SONARR_API_KEY}
+              radarr: ${RADARR_URL}
+              rclave: ${RADARR_API_KEY}
+            template: |
+              {{ $desde := now | formatTime "DateOnly" }}
+              {{ $hasta := offsetNow "336h" | formatTime "DateOnly" }}
+              {{ $s := newRequest (concat (.Options.StringOr "sonarr" "") "/api/v3/calendar") | withParameter "start" $desde | withParameter "end" $hasta | withParameter "includeSeries" "true" | withHeader "X-Api-Key" (.Options.StringOr "sclave" "") | getResponse }}
+              {{ $r := newRequest (concat (.Options.StringOr "radarr" "") "/api/v3/calendar") | withParameter "start" $desde | withParameter "end" $hasta | withHeader "X-Api-Key" (.Options.StringOr "rclave" "") | getResponse }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
+                {{ range $s.JSON.Array "" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ .String "series.title" }} · T{{ .Int "seasonNumber" }}E{{ .Int "episodeNumber" }}</span>
+                    <span class="color-subdue shrink-0">{{ .String "airDateUtc" | parseTime "rfc3339" | formatTime "02/01" }}</span>
+                  </li>
+                {{ end }}
+                {{ range $r.JSON.Array "" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ .String "title" }}</span>
+                    <span class="color-subdue shrink-0">película</span>
+                  </li>
+                {{ end }}
+                {{ if and (eq (len ($s.JSON.Array "")) 0) (eq (len ($r.JSON.Array "")) 0) }}<li class="color-subdue">Sin estrenos</li>{{ end }}
+              </ul>
+
           - type: monitor
             title: Multimedia
             cache: 1m
@@ -156,6 +204,22 @@ pages:
                 url: ${WOODPECKER_URL}
                 icon: di:woodpecker-ci
 
+          - type: custom-api
+            title: Contenedores de docker-main
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+              cadvisor: ${CADVISOR_DOCKER_MAIN}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $i := .Options.StringOr "cadvisor" "" }}
+              {{ $r := newRequest (concat $p "/api/v1/query") | withParameter "query" (concat `sort_desc(container_memory_working_set_bytes{name!="",instance="` $i `"})`) | getResponse }}
+              <ul class="list list-gap-4 collapsible-container" data-collapse-after="8">
+                {{ range $r.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0"><span class="color-subdue">{{ printf "%.0f" (div (.Float "value.1") 1048576.0) }} MiB</span></span></li>
+                {{ end }}
+              </ul>
+
       - size: small
         widgets:
           - type: bookmarks
@@ -233,6 +297,98 @@ pages:
                 <div><div class="color-highlight size-h3">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
                 <div><div class="color-highlight size-h3">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
               </div>
+
+          - type: custom-api
+            title: Indexadores
+            cache: 5m
+            options:
+              url: ${PROWLARR_URL}
+              clave: ${PROWLARR_API_KEY}
+            template: |
+              {{ $u := .Options.StringOr "url" "" }}
+              {{ $k := .Options.StringOr "clave" "" }}
+              {{ $i := newRequest (concat $u "/api/v1/indexer") | withHeader "X-Api-Key" $k | getResponse }}
+              {{ $f := newRequest (concat $u "/api/v1/indexerstatus") | withHeader "X-Api-Key" $k | getResponse }}
+              {{ if ne $i.Response.StatusCode 200 }}
+                <p class="color-negative">Prowlarr no responde</p>
+              {{ else }}
+                <ul class="list list-gap-4 collapsible-container" data-collapse-after="5">
+                  {{ range $x := $i.JSON.Array "" }}
+                    {{ if $x.Bool "enable" }}
+                      {{ $mal := false }}
+                      {{ range $f.JSON.Array "" }}{{ if eq (.Int "indexerId") ($x.Int "id") }}{{ $mal = true }}{{ end }}{{ end }}
+                      <li class="flex justify-between gap-10"><span class="text-truncate">{{ $x.String "name" }}</span><span class="shrink-0 {{ if $mal }}color-negative{{ else }}color-primary{{ end }}">{{ if $mal }}fallando{{ else }}ok{{ end }}</span></li>
+                    {{ end }}
+                  {{ end }}
+                </ul>
+              {{ end }}
+
+          - type: custom-api
+            title: DNS · AdGuard
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $q := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries)` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries_blocked)` | getResponse }}
+              {{ $total := $q.JSON.Float "data.result.0.value.1" }}
+              {{ $bloq := $b.JSON.Float "data.result.0.value.1" }}
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
+                <div><div class="color-highlight size-h3">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
+              </div>
+
+          - type: custom-api
+            title: Speed test
+            cache: 10m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $d := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_download_bits` | getResponse }}
+              {{ $s := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_upload_bits` | getResponse }}
+              {{ $l := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_ping_ms` | getResponse }}
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
+                <div><div class="color-highlight size-h3">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
+                <div><div class="color-highlight size-h3">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
+              </div>
+
+          - type: custom-api
+            title: Proxmox
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $c := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * pve_cpu_usage_ratio{job="pve",id=~"node/.*"}` | getResponse }}
+              {{ $m := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * pve_memory_usage_bytes{job="pve",id=~"node/.*"} / pve_memory_size_bytes{job="pve",id=~"node/.*"}` | getResponse }}
+              {{ $g := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(pve_up{job="pve",id=~"(qemu|lxc)/.*"} == 1)` | getResponse }}
+              <ul class="list list-gap-4">
+                {{ range $n := $c.JSON.Array "data.result" }}
+                  {{ $ram := "" }}
+                  {{ range $m.JSON.Array "data.result" }}{{ if eq (.String "metric.id") ($n.String "metric.id") }}{{ $ram = printf "%.0f" (.Float "value.1") }}{{ end }}{{ end }}
+                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ trimPrefix "node/" ($n.String "metric.id") }}</span><span class="shrink-0">CPU {{ printf "%.0f" ($n.Float "value.1") }} % · RAM {{ $ram }} %</span></li>
+                {{ end }}
+                <li class="flex justify-between gap-10"><span class="text-truncate">VM y LXC en marcha</span><span class="shrink-0">{{ $g.JSON.String "data.result.0.value.1" }}</span></li>
+              </ul>
+
+          - type: custom-api
+            title: Discos del NAS
+            cache: 10m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $o := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * max by (pool) (homelab_storage_pool_used_bytes{host="nas-01"}) / max by (pool) (homelab_storage_pool_size_bytes{host="nas-01"})` | getResponse }}
+              <ul class="list list-gap-4">
+                {{ range $o.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.pool" }}</span><span class="shrink-0"><span class="{{ if ge (.Float "value.1") 80.0 }}color-negative{{ end }}">{{ printf "%.0f" (.Float "value.1") }} %</span></span></li>
+                {{ else }}
+                  <li class="color-subdue">Sin datos</li>
+                {{ end }}
+              </ul>
 
           - type: releases
             cache: 12h
