@@ -1415,47 +1415,6 @@ pages:
                 {{ end }}
               {{ end }}
 
-          - type: custom-api
-            title: Caídas · 30 días
-            cache: 15m
-            options:
-              prom: ${PROMETHEUS_URL}
-            template: |
-              {{ $p := .Options.StringOr "prom" "" }}
-              {{ $ahora := now }}
-              {{ $hace := $ahora.AddDate 0 0 -29 }}
-              {{ $fin := concat ($ahora.Format "2006-01-02T") "23:59:59" ($ahora.Format "Z07:00") }}
-              {{ $ini := concat ($hace.Format "2006-01-02T") "23:59:59" ($hace.Format "Z07:00") }}
-              <style>.tira{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:3px;margin-top:4px}.tira span{height:18px;border-radius:2px;opacity:.75}</style>
-              {{ $r0 := newRequest (concat $p "/api/v1/query_range") | withParameter "query" `count_over_time((count(probe_success == 0))[1d:1m]) or vector(0)` | withParameter "start" $ini | withParameter "end" $fin | withParameter "step" "86400" | getResponse }}
-              {{ if ne $r0.Response.StatusCode 200 }}
-                <div style="color:var(--ctp-red)">Servicios: Prometheus no responde</div>
-              {{ else }}
-                {{ $min := 0 }}{{ $dias := 0 }}
-                {{ range $r0.JSON.Array "data.result.0.values" }}{{ $v := .Int "1" }}{{ $min = add $min $v }}{{ if gt $v 0 }}{{ $dias = add $dias 1 }}{{ end }}{{ end }}
-                <div class="flex justify-between margin-top-10"><span class="color-highlight">Servicios</span><span class="size-h6 color-subdue">{{ if eq $min 0 }}sin caídas{{ else }}{{ $dias }} {{ if eq $dias 1 }}día{{ else }}días{{ end }} con caídas · {{ $min }} min{{ end }}</span></div>
-                <div class="tira">{{ range $r0.JSON.Array "data.result.0.values" }}{{ $v := .Int "1" }}<span title="{{ .String "0" | parseTime "unix" | formatTime "02/01" }}: {{ $v }} min" style="background:var(--ctp-{{ if eq $v 0 }}green{{ else if lt $v 15 }}yellow{{ else }}red{{ end }})"></span>{{ end }}</div>
-              {{ end }}
-              {{ $r1 := newRequest (concat $p "/api/v1/query_range") | withParameter "query" `count_over_time((count(up{job="node",host!="k3s-01"} == 0))[1d:1m]) or vector(0)` | withParameter "start" $ini | withParameter "end" $fin | withParameter "step" "86400" | getResponse }}
-              {{ if ne $r1.Response.StatusCode 200 }}
-                <div style="color:var(--ctp-red)">Equipos: Prometheus no responde</div>
-              {{ else }}
-                {{ $min := 0 }}{{ $dias := 0 }}
-                {{ range $r1.JSON.Array "data.result.0.values" }}{{ $v := .Int "1" }}{{ $min = add $min $v }}{{ if gt $v 0 }}{{ $dias = add $dias 1 }}{{ end }}{{ end }}
-                <div class="flex justify-between margin-top-10"><span class="color-highlight">Equipos</span><span class="size-h6 color-subdue">{{ if eq $min 0 }}sin caídas{{ else }}{{ $dias }} {{ if eq $dias 1 }}día{{ else }}días{{ end }} con caídas · {{ $min }} min{{ end }}</span></div>
-                <div class="tira">{{ range $r1.JSON.Array "data.result.0.values" }}{{ $v := .Int "1" }}<span title="{{ .String "0" | parseTime "unix" | formatTime "02/01" }}: {{ $v }} min" style="background:var(--ctp-{{ if eq $v 0 }}green{{ else if lt $v 15 }}yellow{{ else }}red{{ end }})"></span>{{ end }}</div>
-              {{ end }}
-              {{ $r2 := newRequest (concat $p "/api/v1/query_range") | withParameter "query" `max(count_over_time((opnsense_gateways_status{name="PROTONVPN_GW"} != 1)[1d:1m])) or vector(0)` | withParameter "start" $ini | withParameter "end" $fin | withParameter "step" "86400" | getResponse }}
-              {{ if ne $r2.Response.StatusCode 200 }}
-                <div style="color:var(--ctp-red)">VPN Proton: Prometheus no responde</div>
-              {{ else }}
-                {{ $min := 0 }}{{ $dias := 0 }}
-                {{ range $r2.JSON.Array "data.result.0.values" }}{{ $v := .Int "1" }}{{ $min = add $min $v }}{{ if gt $v 0 }}{{ $dias = add $dias 1 }}{{ end }}{{ end }}
-                <div class="flex justify-between margin-top-10"><span class="color-highlight">VPN Proton</span><span class="size-h6 color-subdue">{{ if eq $min 0 }}sin caídas{{ else }}{{ $dias }} {{ if eq $dias 1 }}día{{ else }}días{{ end }} con caídas · {{ $min }} min{{ end }}</span></div>
-                <div class="tira">{{ range $r2.JSON.Array "data.result.0.values" }}{{ $v := .Int "1" }}<span title="{{ .String "0" | parseTime "unix" | formatTime "02/01" }}: {{ $v }} min" style="background:var(--ctp-{{ if eq $v 0 }}green{{ else if lt $v 15 }}yellow{{ else }}red{{ end }})"></span>{{ end }}</div>
-              {{ end }}
-              <div class="size-h6 color-subdue margin-top-10">Verde sin caídas · amarillo menos de 15 min · rojo 15 min o más</div>
-
           - type: split-column
             max-columns: 2
             widgets:
