@@ -1350,6 +1350,7 @@ pages:
               {{ $n := newRequest (concat $p "/api/v1/query") | withParameter "query" `pve_not_backed_up_info * on(id) group_left(name) pve_guest_info{template="0"}` | getResponse }}
               {{ $t := $a.JSON.Array "data.result" }}
               {{ $u := $b.JSON.Array "data.result" }}
+              {{ $rs := newRequest "${GATUS_URL}/api/v1/endpoints/copias_copia-semanal-pve-lab/statuses" | getResponse }}
               <ul class="list list-gap-4">
                 {{ $hay := false }}{{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ $hay = true }}{{ end }}{{ end }}
                 {{ if $hay }}
@@ -1366,6 +1367,15 @@ pages:
                 {{ range $n.JSON.Array "data.result" }}
                   <li class="flex justify-between gap-10 margin-top-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0" style="color:var(--ctp-yellow)">sin tarea de copia</span></li>
                 {{ end }}
+                <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">Restic a pve-lab</span><span class="color-subdue">semanal</span></li>
+                <li class="flex justify-between gap-10">
+                  {{ $ult := "" }}{{ $bien := false }}{{ range $rs.JSON.Array "results" }}{{ $ult = .String "timestamp" }}{{ $bien = .Bool "success" }}{{ end }}
+                  {{ if or (ne $rs.Response.StatusCode 200) (eq $ult "") }}<span class="color-subdue">sin datos de Gatus</span>
+                  {{ else }}
+                    <span class="text-truncate">última copia</span>
+                    <span class="shrink-0" style="color:{{ if and $bien ((parseTime "rfc3339" $ult).After (offsetNow "-192h")) }}var(--ctp-green){{ else }}var(--ctp-red){{ end }}">{{ if not $bien }}falló {{ end }}hace <span {{ $ult | parseTime "rfc3339" | toRelativeTime }}></span></span>
+                  {{ end }}
+                </li>
               </ul>
 
           - type: releases
@@ -1396,15 +1406,19 @@ pages:
               {{ $co := newRequest (concat $p "/api/v1/query") | withParameter "query" `(time() - pbs_snapshot_vm_last_timestamp{pbs="pve-main"}) / 3600 > 30` | getResponse }}
               {{ $sc := newRequest (concat $p "/api/v1/query") | withParameter "query" `pve_not_backed_up_info * on(id) group_left(name) pve_guest_info{template="0"}` | getResponse }}
               {{ $vpn := newRequest (concat $p "/api/v1/query") | withParameter "query" `time() - max(opnsense_wireguard_peer_last_handshake_seconds{peer_name="protonvpn-peer"}) > 300` | getResponse }}
+              {{ $rs := newRequest "${GATUS_URL}/api/v1/endpoints/copias_copia-semanal-pve-lab/statuses" | getResponse }}
+              {{ $ult := "" }}{{ $bien := false }}{{ range $rs.JSON.Array "results" }}{{ $ult = .String "timestamp" }}{{ $bien = .Bool "success" }}{{ end }}
+              {{ $restic := false }}{{ if ne $ult "" }}{{ if or (not $bien) ((parseTime "rfc3339" $ult).Before (offsetNow "-192h")) }}{{ $restic = true }}{{ end }}{{ end }}
               {{ if or (ne $al.Response.StatusCode 200) (ne $ca.Response.StatusCode 200) (ne $di.Response.StatusCode 200) (ne $co.Response.StatusCode 200) (ne $sc.Response.StatusCode 200) (ne $vpn.Response.StatusCode 200) }}
                 <div style="color:var(--ctp-red)">Prometheus no responde: no se puede comprobar.</div>
               {{ else }}
                 {{ $n := add (add (add (len ($al.JSON.Array "data.result")) (len ($ca.JSON.Array "data.result"))) (add (len ($di.JSON.Array "data.result")) (len ($co.JSON.Array "data.result")))) (add (len ($sc.JSON.Array "data.result")) (len ($vpn.JSON.Array "data.result"))) }}
-                {{ if eq $n 0 }}
+                {{ if and (eq $n 0) (not $restic) }}
                   <div style="color:var(--ctp-green)">✓ Nada pendiente</div>
                   <div class="size-h6 color-subdue">Sin alertas, caídas, discos por encima del 85 % ni copias atrasadas</div>
                 {{ else }}
                   <ul class="list list-gap-4">
+                    {{ if $restic }}<li><span style="color:var(--ctp-red)">● Copia</span> Restic semanal <span class="color-subdue">{{ if not $bien }}falló{{ else }}más de 8 días sin hacerse{{ end }}</span></li>{{ end }}
                     {{ range $ca.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● Caído</span> {{ .String "metric.instance" }}</li>{{ end }}
                     {{ range $al.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● Alerta</span> {{ .String "metric.alertname" }} <span class="color-subdue">{{ .String "metric.host" }}</span></li>{{ end }}
                     {{ range $vpn.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● VPN</span> Proton sin conexión</li>{{ end }}
