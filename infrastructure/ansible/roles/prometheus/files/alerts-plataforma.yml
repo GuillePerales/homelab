@@ -88,7 +88,8 @@ groups:
       - alert: PbsBackupOld
         # namespace lab: copias del nodo a demanda, que pasa días apagado.
         # datastore usb: copia desconectada, se rota cada tres meses y solo se ve mientras está montado.
-        expr: time() - pbs_snapshot_vm_last_timestamp{namespace!="lab", datastore!="usb"} > 2 * 86400
+        # datastore backups (PBS del NAS): ya no recibe la copia diaria, sus snapshots solo envejecen.
+        expr: time() - pbs_snapshot_vm_last_timestamp{namespace!="lab", datastore!~"usb|backups"} > 2 * 86400
         for: 1h
         labels:
           severity: warning
