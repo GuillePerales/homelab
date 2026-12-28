@@ -17,7 +17,6 @@ theme:
 pages:
   - name: Inicio
     width: wide
-    hide-desktop-navigation: true
     columns:
       - size: small
         widgets:
@@ -93,185 +92,40 @@ pages:
           - type: clock
             title: Reloj
             hour-format: 24h
+
           - type: calendar
             title: Calendario
             first-day-of-week: monday
 
-          - type: custom-api
-            title: Reproduciendo
-            cache: 30s
-            url: ${JELLYFIN_URL}/Sessions?activeWithinSeconds=60
-            headers:
-              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
-            template: |
-              {{ $n := 0 }}
-              {{ range .JSON.Array "" }}
-                {{ if .Exists "NowPlayingItem" }}
-                  {{ $n = add $n 1 }}
-                  <p><span class="color-primary">{{ .String "UserName" }}</span> · {{ with .String "NowPlayingItem.SeriesName" }}{{ . }} · {{ end }}{{ .String "NowPlayingItem.Name" }}{{ if .Bool "PlayState.IsPaused" }} (en pausa){{ end }}</p>
-                {{ end }}
-              {{ end }}
-              {{ if eq $n 0 }}<p class="color-subdue">Nada en reproducción</p>{{ end }}
-
-          - type: custom-api
-            title: Seguir viendo
-            cache: 2m
-            url: ${JELLYFIN_URL}/UserItems/Resume?userId=${JELLYFIN_USER_ID}&limit=4&mediaTypes=Video&includeItemTypes=Movie,Episode
-            headers:
-              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
-            options:
-              jf: ${JELLYFIN_URL}
-            template: |
-              {{ $u := .Options.StringOr "jf" "" }}
-              <ul class="list list-gap-10">
-                {{ range .JSON.Array "Items" }}
-                  <li class="flex gap-10">
-                    <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" style="flex:none"><img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" style="width:44px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;display:block"></a>
-                    <div class="grow min-width-0">
-                      <div class="text-truncate color-highlight">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
-                      <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}T{{ .Int "ParentIndexNumber" }}E{{ .Int "IndexNumber" }} · {{ .String "Name" }}{{ else if gt (.Int "ProductionYear") 0 }}{{ .Int "ProductionYear" }}{{ end }}</div>
-                      <div style="height:4px;margin-top:8px;border-radius:2px;background:hsl(240 8% 20%)"><div style="height:4px;border-radius:2px;width:{{ printf "%.0f" (.Float "UserData.PlayedPercentage") }}%;background:hsl(43 75% 65%)"></div></div>
-                    </div>
-                  </li>
-                {{ else }}
-                  <li class="color-subdue">Nada a medias</li>
-                {{ end }}
-              </ul>
-
-          - type: custom-api
-            title: Estrenos (14 días)
-            cache: 1h
-            options:
-              sonarr: ${SONARR_URL}
-              sclave: ${SONARR_API_KEY}
-              radarr: ${RADARR_URL}
-              rclave: ${RADARR_API_KEY}
-            template: |
-              {{ $desde := now | formatTime "DateOnly" }}
-              {{ $hasta := offsetNow "336h" | formatTime "DateOnly" }}
-              {{ $s := newRequest (concat (.Options.StringOr "sonarr" "") "/api/v3/calendar") | withParameter "start" $desde | withParameter "end" $hasta | withParameter "includeSeries" "true" | withHeader "X-Api-Key" (.Options.StringOr "sclave" "") | getResponse }}
-              {{ $r := newRequest (concat (.Options.StringOr "radarr" "") "/api/v3/calendar") | withParameter "start" $desde | withParameter "end" $hasta | withHeader "X-Api-Key" (.Options.StringOr "rclave" "") | getResponse }}
-              <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
-                {{ range $s.JSON.Array "" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ .String "series.title" }} · T{{ .Int "seasonNumber" }}E{{ .Int "episodeNumber" }}</span>
-                    <span class="color-subdue shrink-0">{{ .String "airDateUtc" | parseTime "rfc3339" | formatTime "02/01" }}</span>
-                  </li>
-                {{ end }}
-                {{ range $r.JSON.Array "" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ .String "title" }}</span>
-                    <span class="color-subdue shrink-0">película</span>
-                  </li>
-                {{ end }}
-                {{ if and (eq (len ($s.JSON.Array "")) 0) (eq (len ($r.JSON.Array "")) 0) }}<li class="color-subdue">Sin estrenos</li>{{ end }}
-              </ul>
-
-          - type: custom-api
-            title: Descargas
-            cache: 1m
-            options:
-              prom: ${PROMETHEUS_URL}
-            template: |
-              {{ $p := .Options.StringOr "prom" "" }}
-              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `qbittorrent_torrent_progress * on(name,tracker) group_left(state) qbittorrent_torrent_info{state=~"downloading|stalledDL|forcedDL|metaDL|queuedDL"}` | getResponse }}
-              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
-                {{ range $a.JSON.Array "data.result" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ .String "metric.name" }}</span>
-                    <span class="shrink-0 {{ if eq (.String "metric.state") "downloading" }}color-primary{{ else }}color-subdue{{ end }}">{{ printf "%.0f" (mul (.Float "value.1") 100.0) }} %</span>
-                  </li>
-                {{ else }}
-                  <li class="color-subdue">Nada descargando</li>
-                {{ end }}
-              </ul>
-
-          - type: custom-api
-            title: Novedades en Jellyfin
-            cache: 10m
-            url: ${JELLYFIN_URL}/Items?recursive=true&includeItemTypes=Movie,Episode&sortBy=DateCreated&sortOrder=Descending&limit=6
-            headers:
-              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
-            options:
-              jf: ${JELLYFIN_URL}
-            template: |
-              {{ $u := .Options.StringOr "jf" "" }}
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-                {{ range .JSON.Array "Items" }}
-                  <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ if .String "SeriesName" }}{{ .String "SeriesName" }} · {{ end }}{{ .String "Name" }}">
-                    {{ if or (.String "SeriesId") (.String "ImageTags.Primary") }}<img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">{{ else }}<div class="size-h6 color-subdue text-center" style="aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;border:1px dashed hsl(240 8% 30%);border-radius:6px">sin carátula</div>{{ end }}
-                    <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
-                  </a>
-                {{ end }}
-              </div>
-
-          - type: custom-api
-            title: Peticiones pendientes
-            title-url: ${SEERR_URL}/requests?filter=pending
-            cache: 5m
-            url: ${SEERR_URL}/api/v1/request?filter=pending&sort=added&take=5
-            headers:
-              X-Api-Key: ${SEERR_API_KEY}
-            options:
-              base: ${SEERR_URL}
-              clave: ${SEERR_API_KEY}
-            template: |
-              {{ $base := .Options.StringOr "base" "" }}
-              {{ $clave := .Options.StringOr "clave" "" }}
-              <ul class="list list-gap-10">
-                {{ range .JSON.Array "results" }}
-                  {{ $tipo := .String "type" }}
-                  {{ $id := .String "media.tmdbId" }}
-                  {{ $f := newRequest (concat $base "/api/v1/" $tipo "/" $id) | withHeader "X-Api-Key" $clave | getResponse }}
-                  <li>
-                    <a class="color-primary block text-truncate" href="{{ concat $base "/" $tipo "/" $id }}" target="_blank" rel="noreferrer">{{ if eq $tipo "movie" }}{{ $f.JSON.String "title" }}{{ else }}{{ $f.JSON.String "name" }}{{ end }}</a>
-                    <div class="size-h6 color-subdue">{{ .String "requestedBy.displayName" }}</div>
-                  </li>
-                {{ else }}
-                  <li class="color-subdue">Nada pendiente</li>
-                {{ end }}
-              </ul>
+          - type: bookmarks
+            title: Marcadores
+            groups:
+              - links:
+                  - title: Encender pve-lab
+                    url: ${OPNSENSE_WOL}
+              - title: Diario
+                links:
+                  - title: GitHub
+                    url: https://github.com
+                  - title: YouTube
+                    url: https://www.youtube.com
+                  - title: Reddit
+                    url: https://www.reddit.com
+              - title: IA
+                links:
+                  - title: Claude
+                    url: https://claude.ai
+                  - title: Claude Code
+                    url: https://claude.ai/code
 
       - size: full
         widgets:
-          - type: custom-api
-            title: Homelab
-            cache: 30s
-            options:
-              prom: ${PROMETHEUS_URL}
-            template: |
-              {{ $p := .Options.StringOr "prom" "" }}
-              {{ $cpu := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",host=~"pve-.*|nas-.*|wks-.*"}[5m])))` | getResponse }}
-              {{ $cpuv := $cpu.JSON.Float "data.result.0.value.1" }}
-              {{ $uso := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(node_memory_MemTotal_bytes{host=~"pve-.*|nas-.*|wks-.*"} - node_memory_MemAvailable_bytes{host=~"pve-.*|nas-.*|wks-.*"})` | getResponse }}
-              {{ $usov := $uso.JSON.Float "data.result.0.value.1" }}
-              {{ $tot := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(node_memory_MemTotal_bytes{host=~"pve-.*|nas-.*|wks-.*"})` | getResponse }}
-              {{ $totv := $tot.JSON.Float "data.result.0.value.1" }}
-              {{ $temp := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(1, max by (host) (node_hwmon_temp_celsius{chip=~".*coretemp.*|pci0000:00_0000:00:18_3",host!=""}))` | getResponse }}
-              {{ $tempv := $temp.JSON.Float "data.result.0.value.1" }}
-              {{ $rx := newRequest (concat $p "/api/v1/query") | withParameter "query" `8 * rate(node_network_receive_bytes_total{host="fw-01",device="vtnet0"}[5m])` | getResponse }}
-              {{ $rxv := $rx.JSON.Float "data.result.0.value.1" }}
-              {{ $tx := newRequest (concat $p "/api/v1/query") | withParameter "query" `8 * rate(node_network_transmit_bytes_total{host="fw-01",device="vtnet0"}[5m])` | getResponse }}
-              {{ $txv := $tx.JSON.Float "data.result.0.value.1" }}
-              {{ $al := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(ALERTS{alertstate="firing"}) or vector(0)` | getResponse }}
-              {{ $alv := $al.JSON.Float "data.result.0.value.1" }}
-              {{ $ca := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(probe_success == 0) or vector(0)` | getResponse }}
-              {{ $cav := $ca.JSON.Float "data.result.0.value.1" }}
-              <style>.cifras{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}@media(max-width:700px){.cifras{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
-              <div class="cifras">
-              <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">CPU</div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.0f" $cpuv }} %</div><div class="size-h6 color-subdue text-truncate">de media</div></div>
-              <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">RAM</div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ if gt $totv 0.0 }}{{ printf "%.0f" (div (mul $usov 100.0) $totv) }} %{{ end }}</div><div class="size-h6 color-subdue text-truncate">{{ printf "%.0f / %.0f GiB" (div $usov 1073741824.0) (div $totv 1073741824.0) }}</div></div>
-              <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">TEMPERATURA</div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" $tempv }} °C</div><div class="size-h6 color-subdue text-truncate">{{ $temp.JSON.String "data.result.0.metric.host" }}</div></div>
-              <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">INTERNET</div><div class="size-h3" style="color:hsl(210 80% 68%)">↓ {{ printf "%.1f" (div $rxv 1000000.0) }}</div><div class="size-h6 color-subdue text-truncate">↑ {{ printf "%.1f" (div $txv 1000000.0) }} Mb/s</div></div>
-              <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">ALERTAS</div><div class="size-h3" style="color:{{ if gt $alv 0.0 }}hsl(0 70% 68%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $alv }}</div><div class="size-h6 color-subdue text-truncate">activas ahora</div></div>
-              <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">CAÍDOS</div><div class="size-h3" style="color:{{ if gt $cav 0.0 }}hsl(0 70% 68%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $cav }}</div><div class="size-h6 color-subdue text-truncate">sin responder</div></div>
-              </div>
-
           - type: search
             title: Buscar
             placeholder: Escribe para buscar…
             search-engine: google
             autofocus: true
+
           - type: custom-api
             title: Multimedia
             cache: 1m
@@ -659,58 +513,140 @@ pages:
 
       - size: small
         widgets:
-          - type: bookmarks
-            title: Marcadores
-            groups:
-              - links:
-                  - title: Encender pve-lab
-                    url: ${OPNSENSE_WOL}
-              - title: Diario
-                links:
-                  - title: GitHub
-                    url: https://github.com
-                  - title: YouTube
-                    url: https://www.youtube.com
-                  - title: Reddit
-                    url: https://www.reddit.com
-              - title: IA
-                links:
-                  - title: Claude
-                    url: https://claude.ai
-                  - title: Claude Code
-                    url: https://claude.ai/code
+          - type: custom-api
+            title: Reproduciendo
+            cache: 30s
+            url: ${JELLYFIN_URL}/Sessions?activeWithinSeconds=60
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            template: |
+              {{ $n := 0 }}
+              {{ range .JSON.Array "" }}
+                {{ if .Exists "NowPlayingItem" }}
+                  {{ $n = add $n 1 }}
+                  <p><span class="color-primary">{{ .String "UserName" }}</span> · {{ with .String "NowPlayingItem.SeriesName" }}{{ . }} · {{ end }}{{ .String "NowPlayingItem.Name" }}{{ if .Bool "PlayState.IsPaused" }} (en pausa){{ end }}</p>
+                {{ end }}
+              {{ end }}
+              {{ if eq $n 0 }}<p class="color-subdue">Nada en reproducción</p>{{ end }}
 
           - type: custom-api
-            title: DNS · AdGuard
+            title: Seguir viendo
+            cache: 2m
+            url: ${JELLYFIN_URL}/UserItems/Resume?userId=${JELLYFIN_USER_ID}&limit=4&mediaTypes=Video&includeItemTypes=Movie,Episode
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            options:
+              jf: ${JELLYFIN_URL}
+            template: |
+              {{ $u := .Options.StringOr "jf" "" }}
+              <ul class="list list-gap-10">
+                {{ range .JSON.Array "Items" }}
+                  <li class="flex gap-10">
+                    <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" style="flex:none"><img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" style="width:44px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;display:block"></a>
+                    <div class="grow min-width-0">
+                      <div class="text-truncate color-highlight">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
+                      <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}T{{ .Int "ParentIndexNumber" }}E{{ .Int "IndexNumber" }} · {{ .String "Name" }}{{ else if gt (.Int "ProductionYear") 0 }}{{ .Int "ProductionYear" }}{{ end }}</div>
+                      <div style="height:4px;margin-top:8px;border-radius:2px;background:hsl(240 8% 20%)"><div style="height:4px;border-radius:2px;width:{{ printf "%.0f" (.Float "UserData.PlayedPercentage") }}%;background:hsl(43 75% 65%)"></div></div>
+                    </div>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">Nada a medias</li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: Estrenos (14 días)
+            cache: 1h
+            options:
+              sonarr: ${SONARR_URL}
+              sclave: ${SONARR_API_KEY}
+              radarr: ${RADARR_URL}
+              rclave: ${RADARR_API_KEY}
+            template: |
+              {{ $desde := now | formatTime "DateOnly" }}
+              {{ $hasta := offsetNow "336h" | formatTime "DateOnly" }}
+              {{ $s := newRequest (concat (.Options.StringOr "sonarr" "") "/api/v3/calendar") | withParameter "start" $desde | withParameter "end" $hasta | withParameter "includeSeries" "true" | withHeader "X-Api-Key" (.Options.StringOr "sclave" "") | getResponse }}
+              {{ $r := newRequest (concat (.Options.StringOr "radarr" "") "/api/v3/calendar") | withParameter "start" $desde | withParameter "end" $hasta | withHeader "X-Api-Key" (.Options.StringOr "rclave" "") | getResponse }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
+                {{ range $s.JSON.Array "" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ .String "series.title" }} · T{{ .Int "seasonNumber" }}E{{ .Int "episodeNumber" }}</span>
+                    <span class="color-subdue shrink-0">{{ .String "airDateUtc" | parseTime "rfc3339" | formatTime "02/01" }}</span>
+                  </li>
+                {{ end }}
+                {{ range $r.JSON.Array "" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ .String "title" }}</span>
+                    <span class="color-subdue shrink-0">película</span>
+                  </li>
+                {{ end }}
+                {{ if and (eq (len ($s.JSON.Array "")) 0) (eq (len ($r.JSON.Array "")) 0) }}<li class="color-subdue">Sin estrenos</li>{{ end }}
+              </ul>
+
+          - type: custom-api
+            title: Descargas
             cache: 1m
             options:
               prom: ${PROMETHEUS_URL}
             template: |
               {{ $p := .Options.StringOr "prom" "" }}
-              {{ $q := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries)` | getResponse }}
-              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries_blocked)` | getResponse }}
-              {{ $total := $q.JSON.Float "data.result.0.value.1" }}
-              {{ $bloq := $b.JSON.Float "data.result.0.value.1" }}
-              <div class="flex justify-between text-center">
-                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
-                <div><div class="size-h3" style="color:hsl(0 70% 68%)">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `qbittorrent_torrent_progress * on(name,tracker) group_left(state) qbittorrent_torrent_info{state=~"downloading|stalledDL|forcedDL|metaDL|queuedDL"}` | getResponse }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $a.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ .String "metric.name" }}</span>
+                    <span class="shrink-0 {{ if eq (.String "metric.state") "downloading" }}color-primary{{ else }}color-subdue{{ end }}">{{ printf "%.0f" (mul (.Float "value.1") 100.0) }} %</span>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">Nada descargando</li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: Novedades en Jellyfin
+            cache: 10m
+            url: ${JELLYFIN_URL}/Items?recursive=true&includeItemTypes=Movie,Episode&sortBy=DateCreated&sortOrder=Descending&limit=6
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            options:
+              jf: ${JELLYFIN_URL}
+            template: |
+              {{ $u := .Options.StringOr "jf" "" }}
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+                {{ range .JSON.Array "Items" }}
+                  <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ if .String "SeriesName" }}{{ .String "SeriesName" }} · {{ end }}{{ .String "Name" }}">
+                    {{ if or (.String "SeriesId") (.String "ImageTags.Primary") }}<img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">{{ else }}<div class="size-h6 color-subdue text-center" style="aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;border:1px dashed hsl(240 8% 30%);border-radius:6px">sin carátula</div>{{ end }}
+                    <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
+                  </a>
+                {{ end }}
               </div>
 
           - type: custom-api
-            title: Speed test
-            cache: 10m
+            title: Peticiones pendientes
+            title-url: ${SEERR_URL}/requests?filter=pending
+            cache: 5m
+            url: ${SEERR_URL}/api/v1/request?filter=pending&sort=added&take=5
+            headers:
+              X-Api-Key: ${SEERR_API_KEY}
             options:
-              prom: ${PROMETHEUS_URL}
+              base: ${SEERR_URL}
+              clave: ${SEERR_API_KEY}
             template: |
-              {{ $p := .Options.StringOr "prom" "" }}
-              {{ $d := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_download_bits` | getResponse }}
-              {{ $s := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_upload_bits` | getResponse }}
-              {{ $l := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_ping_ms` | getResponse }}
-              <div class="flex justify-between text-center">
-                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
-                <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
-                <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
-              </div>
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              <ul class="list list-gap-10">
+                {{ range .JSON.Array "results" }}
+                  {{ $tipo := .String "type" }}
+                  {{ $id := .String "media.tmdbId" }}
+                  {{ $f := newRequest (concat $base "/api/v1/" $tipo "/" $id) | withHeader "X-Api-Key" $clave | getResponse }}
+                  <li>
+                    <a class="color-primary block text-truncate" href="{{ concat $base "/" $tipo "/" $id }}" target="_blank" rel="noreferrer">{{ if eq $tipo "movie" }}{{ $f.JSON.String "title" }}{{ else }}{{ $f.JSON.String "name" }}{{ end }}</a>
+                    <div class="size-h6 color-subdue">{{ .String "requestedBy.displayName" }}</div>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">Nada pendiente</li>
+                {{ end }}
+              </ul>
 
           - type: group
             widgets:
@@ -781,6 +717,46 @@ pages:
                     </ul>
                   {{ end }}
 
+  - name: Infraestructura
+    width: wide
+    head-widgets:
+      - type: custom-api
+        title: Homelab
+        cache: 30s
+        options:
+          prom: ${PROMETHEUS_URL}
+        template: |
+          {{ $p := .Options.StringOr "prom" "" }}
+          {{ $cpu := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",host=~"pve-.*|nas-.*|wks-.*"}[5m])))` | getResponse }}
+          {{ $cpuv := $cpu.JSON.Float "data.result.0.value.1" }}
+          {{ $uso := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(node_memory_MemTotal_bytes{host=~"pve-.*|nas-.*|wks-.*"} - node_memory_MemAvailable_bytes{host=~"pve-.*|nas-.*|wks-.*"})` | getResponse }}
+          {{ $usov := $uso.JSON.Float "data.result.0.value.1" }}
+          {{ $tot := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(node_memory_MemTotal_bytes{host=~"pve-.*|nas-.*|wks-.*"})` | getResponse }}
+          {{ $totv := $tot.JSON.Float "data.result.0.value.1" }}
+          {{ $temp := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(1, max by (host) (node_hwmon_temp_celsius{chip=~".*coretemp.*|pci0000:00_0000:00:18_3",host!=""}))` | getResponse }}
+          {{ $tempv := $temp.JSON.Float "data.result.0.value.1" }}
+          {{ $rx := newRequest (concat $p "/api/v1/query") | withParameter "query" `8 * rate(node_network_receive_bytes_total{host="fw-01",device="vtnet0"}[5m])` | getResponse }}
+          {{ $rxv := $rx.JSON.Float "data.result.0.value.1" }}
+          {{ $tx := newRequest (concat $p "/api/v1/query") | withParameter "query" `8 * rate(node_network_transmit_bytes_total{host="fw-01",device="vtnet0"}[5m])` | getResponse }}
+          {{ $txv := $tx.JSON.Float "data.result.0.value.1" }}
+          {{ $al := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(ALERTS{alertstate="firing"}) or vector(0)` | getResponse }}
+          {{ $alv := $al.JSON.Float "data.result.0.value.1" }}
+          {{ $ca := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(probe_success == 0) or vector(0)` | getResponse }}
+          {{ $cav := $ca.JSON.Float "data.result.0.value.1" }}
+          <style>.cifras{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}@media(max-width:700px){.cifras{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+          <div class="cifras">
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">CPU</div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.0f" $cpuv }} %</div><div class="size-h6 color-subdue text-truncate">de media</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">RAM</div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ if gt $totv 0.0 }}{{ printf "%.0f" (div (mul $usov 100.0) $totv) }} %{{ end }}</div><div class="size-h6 color-subdue text-truncate">{{ printf "%.0f / %.0f GiB" (div $usov 1073741824.0) (div $totv 1073741824.0) }}</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">TEMPERATURA</div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" $tempv }} °C</div><div class="size-h6 color-subdue text-truncate">{{ $temp.JSON.String "data.result.0.metric.host" }}</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">INTERNET</div><div class="size-h3" style="color:hsl(210 80% 68%)">↓ {{ printf "%.1f" (div $rxv 1000000.0) }}</div><div class="size-h6 color-subdue text-truncate">↑ {{ printf "%.1f" (div $txv 1000000.0) }} Mb/s</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">ALERTAS</div><div class="size-h3" style="color:{{ if gt $alv 0.0 }}hsl(0 70% 68%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $alv }}</div><div class="size-h6 color-subdue text-truncate">activas ahora</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">CAÍDOS</div><div class="size-h3" style="color:{{ if gt $cav 0.0 }}hsl(0 70% 68%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $cav }}</div><div class="size-h6 color-subdue text-truncate">sin responder</div></div>
+          </div>
+
+
+    columns:
+      - size: small
+        widgets:
           - type: custom-api
             title: Proxmox
             cache: 1m
@@ -801,36 +777,41 @@ pages:
               </ul>
 
           - type: custom-api
-            title: Copias de seguridad
-            cache: 5m
+            title: DNS · AdGuard
+            cache: 1m
             options:
               prom: ${PROMETHEUS_URL}
             template: |
               {{ $p := .Options.StringOr "prom" "" }}
-              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `(time() - pbs_snapshot_vm_last_timestamp) / 3600` | getResponse }}
-              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * max by (pbs) (pbs_used) / max by (pbs) (pbs_size)` | getResponse }}
-              {{ $n := newRequest (concat $p "/api/v1/query") | withParameter "query" `pve_not_backed_up_info * on(id) group_left(name) pve_guest_info{template="0"}` | getResponse }}
-              {{ $t := $a.JSON.Array "data.result" }}
-              {{ $u := $b.JSON.Array "data.result" }}
-              <ul class="list list-gap-4">
-                {{ $hay := false }}{{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ $hay = true }}{{ end }}{{ end }}
-                {{ if $hay }}
-                <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">PBS en pve-main</span>
-                  <span class="color-subdue">{{ range $u }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ printf "%.0f" (.Float "value.1") }} % ocupado{{ end }}{{ end }}</span></li>
-                {{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}
-                  {{ $h := .Float "value.1" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }}</span>
-                    <span class="shrink-0" style="color:{{ if lt $h 30.0 }}hsl(130 45% 62%){{ else }}hsl(0 70% 68%){{ end }}">hace {{ if lt $h 48.0 }}{{ printf "%.0f h" $h }}{{ else }}{{ printf "%.0f d" (div $h 24.0) }}{{ end }}</span>
-                  </li>
-                {{ end }}{{ end }}
-                {{ end }}
-                {{ range $n.JSON.Array "data.result" }}
-                  <li class="flex justify-between gap-10 margin-top-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0" style="color:hsl(43 75% 65%)">sin tarea de copia</span></li>
-                {{ end }}
-              </ul>
+              {{ $q := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries)` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries_blocked)` | getResponse }}
+              {{ $total := $q.JSON.Float "data.result.0.value.1" }}
+              {{ $bloq := $b.JSON.Float "data.result.0.value.1" }}
+              <div class="flex justify-between text-center">
+                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
+                <div><div class="size-h3" style="color:hsl(0 70% 68%)">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
+              </div>
 
-          - type: group
+          - type: custom-api
+            title: Speed test
+            cache: 10m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $d := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_download_bits` | getResponse }}
+              {{ $s := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_upload_bits` | getResponse }}
+              {{ $l := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_ping_ms` | getResponse }}
+              <div class="flex justify-between text-center">
+                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
+                <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
+                <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
+              </div>
+
+      - size: full
+        widgets:
+          - type: split-column
+            max-columns: 2
             widgets:
               - type: custom-api
                 title: Discos
@@ -1068,6 +1049,38 @@ pages:
                   {{ end }}{{ end }}
                   </ul>
 
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Copias de seguridad
+            cache: 5m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `(time() - pbs_snapshot_vm_last_timestamp) / 3600` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * max by (pbs) (pbs_used) / max by (pbs) (pbs_size)` | getResponse }}
+              {{ $n := newRequest (concat $p "/api/v1/query") | withParameter "query" `pve_not_backed_up_info * on(id) group_left(name) pve_guest_info{template="0"}` | getResponse }}
+              {{ $t := $a.JSON.Array "data.result" }}
+              {{ $u := $b.JSON.Array "data.result" }}
+              <ul class="list list-gap-4">
+                {{ $hay := false }}{{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ $hay = true }}{{ end }}{{ end }}
+                {{ if $hay }}
+                <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">PBS en pve-main</span>
+                  <span class="color-subdue">{{ range $u }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ printf "%.0f" (.Float "value.1") }} % ocupado{{ end }}{{ end }}</span></li>
+                {{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}
+                  {{ $h := .Float "value.1" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }}</span>
+                    <span class="shrink-0" style="color:{{ if lt $h 30.0 }}hsl(130 45% 62%){{ else }}hsl(0 70% 68%){{ end }}">hace {{ if lt $h 48.0 }}{{ printf "%.0f h" $h }}{{ else }}{{ printf "%.0f d" (div $h 24.0) }}{{ end }}</span>
+                  </li>
+                {{ end }}{{ end }}
+                {{ end }}
+                {{ range $n.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10 margin-top-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0" style="color:hsl(43 75% 65%)">sin tarea de copia</span></li>
+                {{ end }}
+              </ul>
+
           - type: releases
             title: Versiones
             cache: 12h
@@ -1080,3 +1093,4 @@ pages:
               - Sonarr/Sonarr
               - Radarr/Radarr
               - glanceapp/glance
+
