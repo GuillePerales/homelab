@@ -61,4 +61,10 @@ El plan del CI puede diferir en algún atributo del de `./tofu.sh pr`: el token 
 
 **Si la PR se cierra sin merge después del apply**, la infraestructura real tiene cambios que `main` no describe. Se deshace con otra rama desde `main`: `./tofu.sh apply apply` sobre el código de `main` devuelve los recursos a lo declarado, y su estado va en esa PR.
 
+## Deriva
+
+`.woodpecker/tofu-deriva.yml` lanza cada noche `tofu plan -detailed-exitcode` sobre `main` con el token de solo lectura. Si hay cambios avisa a ntfy (`homelab-actualizaciones`) y, si el plan falla, a `homelab-alertas`. No aplica nada: se decide entre llevar el cambio al código o hacer `apply`.
+
+Entre el `apply` de una rama y su merge, `main` va por detrás y el aviso es esperado. `pve-lab` queda fuera por ser un servidor a demanda.
+
 `tofu.sh` descifra el token y la frase del estado con SOPS al vuelo y lo pasa como `TF_VAR_*`; el endpoint llega por entorno para no publicar direcciones internas.

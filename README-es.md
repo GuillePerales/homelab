@@ -673,6 +673,7 @@ Todos los namespaces llevan NetworkPolicy; `dev` y `prod` además tienen Resourc
 │       └── apps/           ← homelab-check (base Kustomize + overlays)
 └── .woodpecker/            ← Definiciones de pipelines CI/CD
     ├── imagen-homelab-check.yml
+    ├── tofu-deriva.yml  ← deriva de OpenTofu, cada noche
     └── tofu-plan.yml
 ```
 
