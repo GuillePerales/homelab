@@ -3,6 +3,10 @@ server:
   port: 8080
   assets-path: ${GLANCE_ASSETS}
 
+document:
+  head: |
+    <script defer src="/assets/es.js"></script>
+
 theme:
   background-color: 240 8 9
   primary-color: 43 50 70
@@ -17,12 +21,15 @@ pages:
       - size: small
         widgets:
           - type: weather
+            title: Tiempo
             location: ${GLANCE_CIUDAD}
             units: metric
             hour-format: 24h
           - type: clock
+            title: Reloj
             hour-format: 24h
           - type: calendar
+            title: Calendario
             first-day-of-week: monday
 
           - type: custom-api
@@ -105,9 +112,38 @@ pages:
                 {{ end }}
               </ul>
 
+          - type: custom-api
+            title: Peticiones pendientes
+            title-url: ${SEERR_URL}/requests?filter=pending
+            cache: 5m
+            url: ${SEERR_URL}/api/v1/request?filter=pending&sort=added&take=5
+            headers:
+              X-Api-Key: ${SEERR_API_KEY}
+            options:
+              base: ${SEERR_URL}
+              clave: ${SEERR_API_KEY}
+            template: |
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              <ul class="list list-gap-10">
+                {{ range .JSON.Array "results" }}
+                  {{ $tipo := .String "type" }}
+                  {{ $id := .String "media.tmdbId" }}
+                  {{ $f := newRequest (concat $base "/api/v1/" $tipo "/" $id) | withHeader "X-Api-Key" $clave | getResponse }}
+                  <li>
+                    <a class="color-primary block text-truncate" href="{{ concat $base "/" $tipo "/" $id }}" target="_blank" rel="noreferrer">{{ if eq $tipo "movie" }}{{ $f.JSON.String "title" }}{{ else }}{{ $f.JSON.String "name" }}{{ end }}</a>
+                    <div class="size-h6 color-subdue">{{ .String "requestedBy.displayName" }}</div>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">Nada pendiente</li>
+                {{ end }}
+              </ul>
+
       - size: full
         widgets:
           - type: search
+            title: Buscar
+            placeholder: Escribe para buscar…
             search-engine: google
             autofocus: true
           - type: custom-api
@@ -454,6 +490,7 @@ pages:
       - size: small
         widgets:
           - type: bookmarks
+            title: Marcadores
             groups:
               - links:
                   - title: Encender pve-lab
@@ -489,33 +526,6 @@ pages:
                 <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
                 <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
               </div>
-
-          - type: custom-api
-            title: Peticiones pendientes
-            title-url: ${SEERR_URL}/requests?filter=pending
-            cache: 5m
-            url: ${SEERR_URL}/api/v1/request?filter=pending&sort=added&take=5
-            headers:
-              X-Api-Key: ${SEERR_API_KEY}
-            options:
-              base: ${SEERR_URL}
-              clave: ${SEERR_API_KEY}
-            template: |
-              {{ $base := .Options.StringOr "base" "" }}
-              {{ $clave := .Options.StringOr "clave" "" }}
-              <ul class="list list-gap-10">
-                {{ range .JSON.Array "results" }}
-                  {{ $tipo := .String "type" }}
-                  {{ $id := .String "media.tmdbId" }}
-                  {{ $f := newRequest (concat $base "/api/v1/" $tipo "/" $id) | withHeader "X-Api-Key" $clave | getResponse }}
-                  <li>
-                    <a class="color-primary block text-truncate" href="{{ concat $base "/" $tipo "/" $id }}" target="_blank" rel="noreferrer">{{ if eq $tipo "movie" }}{{ $f.JSON.String "title" }}{{ else }}{{ $f.JSON.String "name" }}{{ end }}</a>
-                    <div class="size-h6 color-subdue">{{ .String "requestedBy.displayName" }}</div>
-                  </li>
-                {{ else }}
-                  <li class="color-subdue">Nada pendiente</li>
-                {{ end }}
-              </ul>
 
           - type: custom-api
             title: Sonarr
@@ -622,6 +632,7 @@ pages:
               </ul>
 
           - type: releases
+            title: Versiones
             cache: 12h
             collapse-after: 6
             repositories:
