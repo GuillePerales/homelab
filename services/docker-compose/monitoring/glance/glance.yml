@@ -218,6 +218,18 @@ pages:
                 subreddit: homelab
                 limit: 10
                 collapse-after: 6
+              - type: reddit
+                show-thumbnails: true
+                title: r/homelab
+                subreddit: DataHoarder
+                limit: 10
+                collapse-after: 6
+              - type: reddit
+                show-thumbnails: true
+                title: r/homelab
+                subreddit: HomeServer
+                limit: 10
+                collapse-after: 6
               - type: hacker-news
                 title: Hacker News
                 limit: 10
