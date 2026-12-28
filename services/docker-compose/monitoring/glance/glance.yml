@@ -1036,6 +1036,50 @@ pages:
                 {{ end }}
               </div>
 
+          - type: custom-api
+            title: Mis peticiones
+            title-url: ${SEERR_URL}/requests
+            cache: 5m
+            url: ${SEERR_URL}/api/v1/request?filter=all&sort=added&take=14
+            headers:
+              X-Api-Key: ${SEERR_API_KEY}
+            options:
+              base: ${SEERR_URL}
+              clave: ${SEERR_API_KEY}
+            template: |
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              <style>.pet{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}@media(max-width:700px){.pet{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+              {{ if ne .Response.StatusCode 200 }}
+                <div class="color-subdue">Seerr no responde ({{ .Response.StatusCode }})</div>
+              {{ else }}
+                <div class="pet">
+                  {{ range .JSON.Array "results" }}
+                    {{ $tipo := .String "type" }}
+                    {{ $id := .String "media.tmdbId" }}
+                    {{ $pedida := .Int "status" }}
+                    {{ $media := .Int "media.status" }}
+                    {{ $bajando := len (.Array "media.downloadStatus") }}
+                    {{ $f := newRequest (concat $base "/api/v1/" $tipo "/" $id "?language=es") | withHeader "X-Api-Key" $clave | getResponse }}
+                    {{ $titulo := $f.JSON.String "title" }}{{ if not $titulo }}{{ $titulo = $f.JSON.String "name" }}{{ end }}
+                    <a href="{{ concat $base "/" $tipo "/" $id }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ $titulo }} · {{ .String "requestedBy.displayName" }}">
+                      <img src="https://image.tmdb.org/t/p/w342{{ $f.JSON.String "posterPath" }}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
+                      <div class="text-truncate">{{ $titulo }}</div>
+                      <div class="size-h6 text-truncate">
+                        {{ if eq $pedida 3 }}<span style="color:var(--ctp-red)">rechazada</span>
+                        {{ else if eq $pedida 4 }}<span style="color:var(--ctp-red)">falló</span>
+                        {{ else if eq $media 5 }}<span style="color:var(--ctp-green)">disponible</span>
+                        {{ else if eq $media 4 }}<span style="color:var(--ctp-blue)">en parte</span>
+                        {{ else if gt $bajando 0 }}<span style="color:var(--ctp-blue)">descargando</span>
+                        {{ else if eq $pedida 1 }}<span style="color:var(--ctp-yellow)">por aprobar</span>
+                        {{ else }}<span style="color:var(--ctp-yellow)">buscando</span>{{ end }}
+                      </div>
+                    </a>
+                  {{ end }}
+                </div>
+                {{ if eq (len (.JSON.Array "results")) 0 }}<div class="color-subdue">No has pedido nada</div>{{ end }}
+              {{ end }}
+
           - type: group
             widgets:
             - type: custom-api
@@ -1124,33 +1168,6 @@ pages:
                   </li>
                 {{ else }}
                   <li class="color-subdue">Nada descargando</li>
-                {{ end }}
-              </ul>
-
-          - type: custom-api
-            title: Peticiones pendientes
-            title-url: ${SEERR_URL}/requests?filter=pending
-            cache: 5m
-            url: ${SEERR_URL}/api/v1/request?filter=pending&sort=added&take=5
-            headers:
-              X-Api-Key: ${SEERR_API_KEY}
-            options:
-              base: ${SEERR_URL}
-              clave: ${SEERR_API_KEY}
-            template: |
-              {{ $base := .Options.StringOr "base" "" }}
-              {{ $clave := .Options.StringOr "clave" "" }}
-              <ul class="list list-gap-10">
-                {{ range .JSON.Array "results" }}
-                  {{ $tipo := .String "type" }}
-                  {{ $id := .String "media.tmdbId" }}
-                  {{ $f := newRequest (concat $base "/api/v1/" $tipo "/" $id) | withHeader "X-Api-Key" $clave | getResponse }}
-                  <li>
-                    <a class="color-primary block text-truncate" href="{{ concat $base "/" $tipo "/" $id }}" target="_blank" rel="noreferrer">{{ if eq $tipo "movie" }}{{ $f.JSON.String "title" }}{{ else }}{{ $f.JSON.String "name" }}{{ end }}</a>
-                    <div class="size-h6 color-subdue">{{ .String "requestedBy.displayName" }}</div>
-                  </li>
-                {{ else }}
-                  <li class="color-subdue">Nada pendiente</li>
                 {{ end }}
               </ul>
 
