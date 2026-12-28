@@ -628,18 +628,6 @@ pages:
               {{ $t := $a.JSON.Array "data.result" }}
               {{ $u := $b.JSON.Array "data.result" }}
               <ul class="list list-gap-4">
-                {{ $hay := false }}{{ range $t }}{{ if eq (.String "metric.pbs") "" }}{{ $hay = true }}{{ end }}{{ end }}
-                {{ if $hay }}
-                <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">PBS en el NAS</span>
-                  <span class="color-subdue">{{ range $u }}{{ if eq (.String "metric.pbs") "" }}{{ printf "%.0f" (.Float "value.1") }} % ocupado{{ end }}{{ end }}</span></li>
-                {{ range $t }}{{ if eq (.String "metric.pbs") "" }}
-                  {{ $h := .Float "value.1" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }}</span>
-                    <span class="shrink-0" style="color:{{ if lt $h 30.0 }}hsl(130 45% 62%){{ else }}hsl(0 70% 68%){{ end }}">hace {{ if lt $h 48.0 }}{{ printf "%.0f h" $h }}{{ else }}{{ printf "%.0f d" (div $h 24.0) }}{{ end }}</span>
-                  </li>
-                {{ end }}{{ end }}
-                {{ end }}
                 {{ $hay := false }}{{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ $hay = true }}{{ end }}{{ end }}
                 {{ if $hay }}
                 <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">PBS en pve-main</span>
