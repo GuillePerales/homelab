@@ -91,21 +91,6 @@ pages:
                 </li>
               </ul>
 
-          - type: clock
-            title: Reloj
-            hour-format: 24h
-
-          - type: custom-api
-            title: Año
-            cache: 1h
-            template: |
-
-              {{ $n := offsetNow "0h" }}
-              {{ $dia := $n.YearDay }}
-              {{ $pct := div (mul (toFloat $dia) 100.0) 365.0 }}
-              <div class="flex justify-between"><span class="color-highlight">{{ $n.Year }}</span><span class="color-subdue">día {{ $dia }} · {{ printf "%.0f" $pct }} %</span></div>
-              <div style="height:6px;border-radius:3px;background:var(--ctp-surface0);margin-top:8px"><div style="height:100%;border-radius:3px;width:{{ printf "%.1f" $pct }}%;background:var(--ctp-yellow)"></div></div>
-
           - type: calendar
             title: Calendario
             first-day-of-week: monday
