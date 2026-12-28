@@ -377,7 +377,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jellyfin.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Jellyfin</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Seerr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -387,7 +387,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jellyseerr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Seerr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Sonarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -397,7 +397,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/sonarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Sonarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Radarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -407,7 +407,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/radarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Radarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Lidarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -417,7 +417,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/lidarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Lidarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Bazarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -427,7 +427,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bazarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Bazarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Prowlarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -437,7 +437,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prowlarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Prowlarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "qBittorrent" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -447,7 +447,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/qbittorrent.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">qBittorrent</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Mularr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -457,7 +457,7 @@ pages:
                 <img src="/assets/mularr.ico" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Mularr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Shelfmark" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -467,7 +467,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/shelfmark.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Shelfmark</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Romm" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -477,7 +477,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/romm.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Romm</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               </div>
 
@@ -505,7 +505,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/immich.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Immich</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Paperless-ngx" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -515,7 +515,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/paperless-ngx.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Paperless-ngx</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Calibre-Web" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -525,7 +525,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/calibre-web.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Calibre-Web</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Syncthing" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -535,7 +535,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/syncthing.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Syncthing</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Finextract" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -545,7 +545,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/firefly-iii.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Finextract</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Salud" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -555,7 +555,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/actual-budget.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Salud</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Agenda" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -565,7 +565,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/google-calendar.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Agenda</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               </div>
 
@@ -590,7 +590,7 @@ pages:
               <a href="${PROXMOX_URL}" class="flex items-center gap-10">
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Proxmox</span><span class="block size-h6 color-subdue"></span></span>
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "TrueNAS" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -599,7 +599,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/truenas-scale.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">TrueNAS</span><span class="block size-h6 color-subdue"></span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "OPNsense" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -608,7 +608,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/opnsense.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">OPNsense</span><span class="block size-h6 color-subdue"></span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "PBS" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -618,7 +618,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">PBS</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Portainer" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -628,7 +628,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/portainer.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Portainer</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Forgejo" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -638,7 +638,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/forgejo.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Forgejo</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Woodpecker" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -648,7 +648,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/woodpecker-ci.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Woodpecker</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "ntfy" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -658,7 +658,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/ntfy.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">ntfy</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               </div>
 
@@ -684,7 +684,7 @@ pages:
               <a href="${GRAFANA_URL}" class="flex items-center gap-10">
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grafana.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Grafana</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Prometheus" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -694,7 +694,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prometheus.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Prometheus</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Alertmanager" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -704,7 +704,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/alertmanager.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Alertmanager</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "vmalert" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -714,7 +714,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/victorialogs.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">vmalert</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "VictoriaLogs" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -724,7 +724,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/victorialogs.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">VictoriaLogs</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(gatus)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
@@ -732,7 +732,7 @@ pages:
               <a href="${GATUS_URL}" class="flex items-center gap-10">
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/gatus.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Gatus</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Beszel" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -742,7 +742,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/beszel.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Beszel</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ range $s }}{{ if eq (.String "metric.service") "Speedtest Tracker" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
@@ -752,7 +752,7 @@ pages:
                 <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/speedtest-tracker.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Speedtest</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
               {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(dozzle)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
@@ -760,7 +760,7 @@ pages:
               <a href="${DOZZLE_URL}" class="flex items-center gap-10">
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/dozzle.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">Dozzle</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
-                <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               </div>
 
