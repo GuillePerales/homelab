@@ -2,7 +2,7 @@
 
 Homelab personal gestionado íntegramente como Infraestructura como Código. Dos objetivos en paralelo: un stack self-hosted privado que sustituye servicios cloud, y un pipeline DevOps de nivel productivo construido con las mismas herramientas que se usan en entornos enterprise.
 
-**Versión:** 3.3 — Noviembre 2026
+**Versión:** 3.4 — Diciembre 2026
 **Estado:** Fases 0–4, 4b, 7 y 8 completadas  
 **Limitaciones conocidas:** [lo que la plataforma no resuelve](LIMITATIONS.md) (en inglés)
 
@@ -87,6 +87,7 @@ Proxmox VE ya está instalado. No estará encendido 24/7: se despierta por Wake-
 | ID | Dispositivo | Especificaciones | Rol |
 |---|---|---|---|
 | HW-WKS-01 | PC de sobremesa | 32GB DDR5, Ryzen 7 9700X | Estación de trabajo principal |
+| HW-HND-01 | Steam Deck | SteamOS | Consola portátil; llega al homelab por Tailscale y envía sus sesiones de juego a `playlog` |
 
 ---
 
@@ -232,6 +233,7 @@ En marcha en `docker-main` (y diun también en `docker-nas`):
 | mon-diun-01 | diun | docker-main, docker-nas | — | ✅ Operativo | Avisa a ntfy de versiones nuevas de las imágenes en uso (no actualiza). Renovate, lanzado por un cron de Woodpecker, abre las PR que actualizan los compose |
 | mon-homarr-01 | Homarr | docker-main | 7575 | ✅ Operativo | Dashboard del homelab |
 | mon-glance-01 | Glance | docker-main | 8080 | ✅ Operativo | Portada: agenda, tareas, salud, media y estado del homelab desde sus API y Prometheus; sustituye a Homarr |
+| app-tasks-01 | tareas | docker-nas | — | ✅ Operativo | API pequeña de solo lectura que sirve a Glance las tareas y la watchlist del vault de notas, con token |
 | mon-check-01 | homelab-check | K3s (k3s-01) | — | ✅ Operativo | Imagen propia (build → Trivy → registro de Forgejo) que comprueba URLs y avisa a ntfy |
 | mon-beszel-01 | Beszel (hub + agentes) | docker-main; agentes en cada nodo, el NAS y los LXC con Docker | 8090 | ✅ Operativo | Monitorización de hardware: CPU, RAM, carga, red, temperaturas, S.M.A.R.T. y uso por contenedor, con historial |
 | mon-speedtest-01 | Speedtest Tracker | docker-main | 80 | ✅ Operativo | Tests programados de velocidad a Internet (cada 6 h); adelantado de la fase 8 |
@@ -385,7 +387,7 @@ flowchart LR
 
 | ID | Servicio | Host | Tipo | Puerto | Estado | Función |
 |---|---|---|---|---|---|---|
-| bkp-pbs-01 | Proxmox Backup Server | nas-01 | Docker | 8007 | ✅ Operativo | Backups de VMs/LXCs al NAS (en retirada) |
+| bkp-pbs-01 | Proxmox Backup Server | nas-01 | Docker | 8007 | ✅ Operativo | Backups de la VM a demanda; el job diario de VM/LXC al NAS está desactivado (en retirada) |
 | bkp-pbs-02 | Proxmox Backup Server | pve-main | Nativo | 8007 | ✅ Operativo | Backups cifrados de VMs/LXCs, fuera del NAS |
 | bkp-lab-01 | Copia semanal | pve-lab | Script y timer | — | ✅ Operativo | El nodo a demanda se despierta, tira de las copias (solo lectura), las verifica y se apaga |
 
@@ -743,6 +745,100 @@ La CI (`sops-check`) falla si se sube algún `sops.env` sin cifrar.
 Prometheus guarda 30 días de métricas y Grafana las pinta con dashboards provisionados desde [el repo](infrastructure/ansible/roles/grafana/files/dashboards): se cambian con un commit, no en la interfaz. Alertmanager manda los avisos a ntfy, VictoriaLogs guarda los logs (con alertas propias vía vmalert) y, al lado, Gatus vigila la disponibilidad, Beszel el hardware y Dozzle enseña los logs en vivo.
 
 Las capturas son de datos reales. Algunas están recortadas para no publicar títulos de la biblioteca, consultas DNS ni el detalle de las imágenes vulnerables. No se muestran los dashboards de torrents, salud personal ni los del PC (juego, partidas y uso de Claude Code).
+
+Cómo llegan las métricas y los logs, y a dónde van los avisos:
+
+<!-- flujo:metricas:inicio (generated from the homelab inventory: do not edit by hand) -->
+```mermaid
+flowchart LR
+    subgraph g_origen["De dónde salen los datos"]
+        exp_nodos["node_exporter<br/>nodos Proxmox, hosts Docker, K3s, NAS y firewall"]
+        cont["cAdvisor<br/>contenedores"]
+        discos["smartctl_exporter<br/>discos"]
+        pve["Exporter de Proxmox"]
+        opn["Exporter de OPNsense"]
+        pbsx["Exporters de PBS"]
+        qb["Exporter de qBittorrent"]
+        agd["Exporter de AdGuard"]
+        bb["Blackbox"]
+    end
+    subgraph g_aux["docker-aux · monitorización"]
+        prom["Prometheus<br/>30 días de historial"]
+        am["Alertmanager"]
+        graf["Grafana<br/>15 dashboards"]
+        doz["Dozzle<br/>logs en vivo"]
+        vl["VictoriaLogs<br/>30 días"]
+        vma["vmalert<br/>alertas sobre logs"]
+    end
+
+    adg["AdGuard Home"]
+    cluster["Clúster Proxmox"]
+    fw["OPNsense"]
+    pbsrv["Proxmox Backup Server"]
+    qbit["qBittorrent"]
+    serv["Servicios web"]
+    gatus["Gatus"]
+    salud["API de salud"]
+    agentes["Agentes de Dozzle"]
+    ntfy["ntfy"]
+    fb["Fluent Bit<br/>hosts Docker y nodos Proxmox"]
+    sysl["Syslog<br/>firewall y NAS"]
+
+    exp_nodos -->|"métricas"| prom
+    cont -->|"métricas"| prom
+    discos -->|"métricas"| prom
+    pve -->|"métricas"| prom
+    opn -->|"métricas"| prom
+    pbsx -->|"métricas"| prom
+    qb -->|"métricas"| prom
+    agd -->|"métricas"| prom
+    bb -->|"métricas"| prom
+    prom -->|"reglas de alerta"| am
+    am -->|"aviso con prioridad"| ntfy
+    graf -.->|"consulta"| prom
+    graf -.->|"datos de salud"| salud
+    pve -.->|"API, solo lectura"| cluster
+    opn -.->|"API, solo lectura"| fw
+    pbsx -.->|"API, solo lectura"| pbsrv
+    qb -.->|"API, clave propia"| qbit
+    agd -.->|"API, solo lectura"| adg
+    bb -.->|"HTTP"| serv
+    gatus -.->|"su lista de servicios"| bb
+    doz -.->|"logs en vivo"| agentes
+    fb -->|"logs"| vl
+    sysl -->|"logs"| vl
+    vma -.->|"consulta"| vl
+    vma -->|"alertas"| am
+    graf -.->|"Explore"| vl
+
+    classDef vpn fill:#fef3c7,stroke:#d97706,color:#111827
+    class qbit vpn
+```
+<!-- flujo:metricas:fin -->
+
+El tiempo de juego se recoge aparte: cada equipo guarda su registro y un servicio pequeño en el NAS lo importa para Grafana.
+
+<!-- flujo:sesiones:inicio (generated from the homelab inventory: do not edit by hand) -->
+```mermaid
+flowchart LR
+    subgraph g_equipos["Equipos"]
+        pc["PC de gaming<br/>registro local"]
+        deck["Steam Deck<br/>registro local"]
+    end
+    subgraph g_nas["docker-nas"]
+        fichero[("Un fichero por equipo<br/>en el NAS")]
+        playlog["playlog"]
+    end
+    subgraph g_aux["docker-aux"]
+        grafana["Grafana"]
+    end
+
+    pc -->|"envía sus sesiones"| fichero
+    deck -->|"cada 15 minutos"| fichero
+    playlog -.->|"importa"| fichero
+    grafana -.->|"lee su API"| playlog
+```
+<!-- flujo:sesiones:fin -->
 
 ### 9.1 Visión global
 
