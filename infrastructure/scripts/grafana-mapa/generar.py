@@ -52,7 +52,7 @@ NAS = [
 DOCKER_MAIN = [
     ("portainer", "Portainer", "Portainer"), ("forgejo", "Forgejo", "Forgejo"),
     ("woodpecker-server", "Woodpecker", "Woodpecker"), ("woodpecker-agent", "WP agente", None),
-    ("homarr", "Homarr", "Homarr"), ("ntfy", "ntfy", "ntfy"),
+    ("glance", "Glance", "Glance"), ("ntfy", "ntfy", "ntfy"),
     ("gatus", "Gatus", None), ("diun", "diun", None),
     ("seerr", "Seerr", "Seerr"), ("agenda", "Agenda", "Agenda"),
     ("beszel", "Beszel", "Beszel"), ("speedtest-tracker", "Speedtest", "Speedtest Tracker"),
