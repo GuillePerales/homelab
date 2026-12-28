@@ -470,8 +470,8 @@ pages:
               {{ $total := $q.JSON.Float "data.result.0.value.1" }}
               {{ $bloq := $b.JSON.Float "data.result.0.value.1" }}
               <div class="flex justify-between text-center">
-                <div><div class="color-highlight size-h3">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
-                <div><div class="color-highlight size-h3">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
+                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
+                <div><div class="size-h3" style="color:hsl(0 70% 68%)">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
               </div>
 
           - type: custom-api
@@ -485,9 +485,9 @@ pages:
               {{ $s := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_upload_bits` | getResponse }}
               {{ $l := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_ping_ms` | getResponse }}
               <div class="flex justify-between text-center">
-                <div><div class="color-highlight size-h3">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
-                <div><div class="color-highlight size-h3">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
-                <div><div class="color-highlight size-h3">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
+                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
+                <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
+                <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
               </div>
 
           - type: custom-api
