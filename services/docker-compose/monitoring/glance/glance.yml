@@ -220,13 +220,13 @@ pages:
                 collapse-after: 6
               - type: reddit
                 show-thumbnails: true
-                title: r/homelab
+                title: r/DataHoarder
                 subreddit: DataHoarder
                 limit: 10
                 collapse-after: 6
               - type: reddit
                 show-thumbnails: true
-                title: r/homelab
+                title: r/HomeServer
                 subreddit: HomeServer
                 limit: 10
                 collapse-after: 6
