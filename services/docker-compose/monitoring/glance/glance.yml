@@ -1776,3 +1776,28 @@ pages:
                       <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0 color-highlight">{{ printf "%.0f" (div (.Float "value.1") 1048576.0) }} MiB</span></li>
                     {{ end }}
                   </ul>
+
+          - type: custom-api
+            title: Quién sube más · 24 h
+            cache: 10m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(6, sum by (name,host) (increase(container_network_transmit_bytes_total{name!="",interface=~"eth.*",name!~"gluetun.*|beszel-agent|node-exporter"}[24h])))` | getResponse }}
+              {{ if eq $a.Response.StatusCode 200 }}
+                {{ $filas := sortByFloat "value.1" "desc" ($a.JSON.Array "data.result") }}
+                {{ $max := 0.0 }}{{ range $filas }}{{ if gt (.Float "value.1") $max }}{{ $max = .Float "value.1" }}{{ end }}{{ end }}
+                <ul class="list list-gap-10">
+                  {{ range $filas }}
+                    {{ $v := .Float "value.1" }}
+                    <li>
+                      <div class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.name" }} <span class="color-subdue size-h6">{{ .String "metric.host" }}</span></span><span class="shrink-0 color-highlight">{{ if ge $v 1000000000.0 }}{{ printf "%.1f GB" (div $v 1000000000.0) }}{{ else }}{{ printf "%.0f MB" (div $v 1000000.0) }}{{ end }}</span></div>
+                      <div style="height:3px;border-radius:2px;background:var(--ctp-blue);opacity:.7;width:{{ printf "%.1f" (div (mul $v 100.0) $max) }}%"></div>
+                    </li>
+                  {{ end }}
+                </ul>
+                <div class="size-h6 color-subdue margin-top-10">Enviado por cada contenedor, dentro y fuera de casa</div>
+              {{ else }}
+                <div style="color:var(--ctp-red)">Prometheus no responde</div>
+              {{ end }}
