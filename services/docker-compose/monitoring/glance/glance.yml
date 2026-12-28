@@ -267,6 +267,38 @@ pages:
               - symbol: ^IBEX
                 name: IBEX 35
 
+          - type: custom-api
+            title: Gratis en Epic
+            cache: 1h
+            url: https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=es-ES&country=ES&allowCountries=ES
+            template: |
+              <ul class="list list-gap-10">
+              {{ range .JSON.Array "data.Catalog.searchStore.elements" }}
+                {{ if eq (.String "promotions.promotionalOffers.0.promotionalOffers.0.discountSetting.discountPercentage") "0" }}
+                  {{ $slug := .String "catalogNs.mappings.0.pageSlug" }}{{ if eq $slug "" }}{{ $slug = .String "productSlug" }}{{ end }}
+                  <li class="flex items-center gap-10">
+                    <img src="{{ .String "keyImages.#(type==\"OfferImageWide\").url" }}?w=240&resize=1" alt="" style="width:80px;aspect-ratio:16/9;object-fit:cover;border-radius:5px">
+                    <div class="min-width-0">
+                      {{ if and (ne $slug "") (ne $slug "[]") }}<a class="block text-truncate color-highlight" href="https://store.epicgames.com/es-ES/p/{{ $slug }}" target="_blank" rel="noreferrer">{{ .String "title" }}</a>{{ else }}<span class="block text-truncate color-highlight">{{ .String "title" }}</span>{{ end }}
+                      <span class="size-h6" style="color:var(--ctp-green)">gratis hasta el {{ .String "promotions.promotionalOffers.0.promotionalOffers.0.endDate" | parseTime "rfc3339" | formatTime "02/01" }}</span>
+                    </div>
+                  </li>
+                {{ end }}
+              {{ end }}
+              {{ range .JSON.Array "data.Catalog.searchStore.elements" }}
+                {{ if eq (.String "promotions.upcomingPromotionalOffers.0.promotionalOffers.0.discountSetting.discountPercentage") "0" }}
+                  {{ $slug := .String "catalogNs.mappings.0.pageSlug" }}{{ if eq $slug "" }}{{ $slug = .String "productSlug" }}{{ end }}
+                  <li class="flex items-center gap-10">
+                    <img src="{{ .String "keyImages.#(type==\"OfferImageWide\").url" }}?w=240&resize=1" alt="" style="width:80px;aspect-ratio:16/9;object-fit:cover;border-radius:5px">
+                    <div class="min-width-0">
+                      {{ if and (ne $slug "") (ne $slug "[]") }}<a class="block text-truncate color-highlight" href="https://store.epicgames.com/es-ES/p/{{ $slug }}" target="_blank" rel="noreferrer">{{ .String "title" }}</a>{{ else }}<span class="block text-truncate color-highlight">{{ .String "title" }}</span>{{ end }}
+                      <span class="size-h6" style="color:var(--ctp-overlay0)">a partir del {{ .String "promotions.upcomingPromotionalOffers.0.promotionalOffers.0.startDate" | parseTime "rfc3339" | formatTime "02/01" }}</span>
+                    </div>
+                  </li>
+                {{ end }}
+              {{ end }}
+              </ul>
+
       - size: full
         widgets:
           - type: search
@@ -927,38 +959,6 @@ pages:
               {{ end }}
 
           - $include: marcadores.yml
-
-          - type: custom-api
-            title: Gratis en Epic
-            cache: 1h
-            url: https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=es-ES&country=ES&allowCountries=ES
-            template: |
-              <ul class="list list-gap-10">
-              {{ range .JSON.Array "data.Catalog.searchStore.elements" }}
-                {{ if eq (.String "promotions.promotionalOffers.0.promotionalOffers.0.discountSetting.discountPercentage") "0" }}
-                  {{ $slug := .String "catalogNs.mappings.0.pageSlug" }}{{ if eq $slug "" }}{{ $slug = .String "productSlug" }}{{ end }}
-                  <li class="flex items-center gap-10">
-                    <img src="{{ .String "keyImages.#(type==\"OfferImageWide\").url" }}?w=240&resize=1" alt="" style="width:80px;aspect-ratio:16/9;object-fit:cover;border-radius:5px">
-                    <div class="min-width-0">
-                      {{ if and (ne $slug "") (ne $slug "[]") }}<a class="block text-truncate color-highlight" href="https://store.epicgames.com/es-ES/p/{{ $slug }}" target="_blank" rel="noreferrer">{{ .String "title" }}</a>{{ else }}<span class="block text-truncate color-highlight">{{ .String "title" }}</span>{{ end }}
-                      <span class="size-h6" style="color:var(--ctp-green)">gratis hasta el {{ .String "promotions.promotionalOffers.0.promotionalOffers.0.endDate" | parseTime "rfc3339" | formatTime "02/01" }}</span>
-                    </div>
-                  </li>
-                {{ end }}
-              {{ end }}
-              {{ range .JSON.Array "data.Catalog.searchStore.elements" }}
-                {{ if eq (.String "promotions.upcomingPromotionalOffers.0.promotionalOffers.0.discountSetting.discountPercentage") "0" }}
-                  {{ $slug := .String "catalogNs.mappings.0.pageSlug" }}{{ if eq $slug "" }}{{ $slug = .String "productSlug" }}{{ end }}
-                  <li class="flex items-center gap-10">
-                    <img src="{{ .String "keyImages.#(type==\"OfferImageWide\").url" }}?w=240&resize=1" alt="" style="width:80px;aspect-ratio:16/9;object-fit:cover;border-radius:5px">
-                    <div class="min-width-0">
-                      {{ if and (ne $slug "") (ne $slug "[]") }}<a class="block text-truncate color-highlight" href="https://store.epicgames.com/es-ES/p/{{ $slug }}" target="_blank" rel="noreferrer">{{ .String "title" }}</a>{{ else }}<span class="block text-truncate color-highlight">{{ .String "title" }}</span>{{ end }}
-                      <span class="size-h6" style="color:var(--ctp-overlay0)">a partir del {{ .String "promotions.upcomingPromotionalOffers.0.promotionalOffers.0.startDate" | parseTime "rfc3339" | formatTime "02/01" }}</span>
-                    </div>
-                  </li>
-                {{ end }}
-              {{ end }}
-              </ul>
 
   - name: Medios
     width: wide
