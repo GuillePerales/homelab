@@ -231,8 +231,7 @@ En marcha en `docker-main` (y diun también en `docker-nas`):
 | mon-ntfy-01 | ntfy | docker-main | 80 | ✅ Operativo | Canal único de alertas (Proxmox, PBS, TrueNAS, scripts y servicios) |
 | mon-gatus-01 | Gatus | docker-main | 8080 | ✅ Operativo | Disponibilidad de los servicios con avisos a ntfy |
 | mon-diun-01 | diun | docker-main, docker-nas | — | ✅ Operativo | Avisa a ntfy de versiones nuevas de las imágenes en uso (no actualiza). Renovate, lanzado por un cron de Woodpecker, abre las PR que actualizan los compose |
-| mon-homarr-01 | Homarr | docker-main | 7575 | ✅ Operativo | Dashboard del homelab |
-| mon-glance-01 | Glance | docker-main | 8080 | ✅ Operativo | Portada: agenda, tareas, salud, media y estado del homelab desde sus API y Prometheus; sustituye a Homarr |
+| mon-glance-01 | Glance | docker-main | 8080 | ✅ Operativo | Portada: agenda, tareas, salud, media y estado del homelab desde sus API y Prometheus |
 | app-tasks-01 | tareas | docker-nas | — | ✅ Operativo | API pequeña de solo lectura que sirve a Glance las tareas y la watchlist del vault de notas, con token |
 | mon-check-01 | homelab-check | K3s (k3s-01) | — | ✅ Operativo | Imagen propia (build → Trivy → registro de Forgejo) que comprueba URLs y avisa a ntfy |
 | mon-beszel-01 | Beszel (hub + agentes) | docker-main; agentes en cada nodo, el NAS y los LXC con Docker | 8090 | ✅ Operativo | Monitorización de hardware: CPU, RAM, carga, red, temperaturas, S.M.A.R.T. y uso por contenedor, con historial |
@@ -251,7 +250,7 @@ Phase 8 — stack de métricas en `docker-aux`, desplegado con roles de Ansible 
 | mon-blackbox-01 | Blackbox Exporter | docker-aux | 9115 | ✅ Operativo | Sondas HTTP de los mismos servicios que vigila Gatus (los objetivos se leen de su configuración, así que no hay direcciones en el repo): disponibilidad, latencia y caducidad de certificados en un dashboard; Gatus sigue dando los avisos de caída |
 | mon-qbit-01 | Exporter de qBittorrent | docker-aux | 8090 | ✅ Operativo | Torrents, velocidades, ratio global y conectividad, leídos con una clave de API; subida y ratio por tracker de forma aproximada (etiquetas de tracker recortadas al dominio), con dashboard y alertas por no ser conectable, tener torrents en cola o un bucle de reinicios de la VPN (los reinicios de Gluetun se cuentan en sus logs) |
 | mon-dozzle-01 | Dozzle (hub + agentes) | docker-aux; agentes en los demás hosts Docker | 8080 | ✅ Operativo | Logs de contenedores en vivo de todos los hosts Docker en una sola web, detrás de un login; no guarda nada (el historial lo guarda VictoriaLogs) |
-| mon-socketproxy-01 | socket-proxy | Hosts Docker | — | ✅ Operativo | API de Docker en solo lectura, en una red interna, para diun, Dozzle y Homarr: ninguno monta el socket de Docker |
+| mon-socketproxy-01 | socket-proxy | Hosts Docker | — | ✅ Operativo | API de Docker en solo lectura, en una red interna, para diun y Dozzle: ninguno monta el socket de Docker |
 | mon-vlogs-01 | VictoriaLogs | docker-aux | 9428 | ✅ Operativo | Historial de logs de 30 días con búsqueda desde Grafana, con autenticación; recibe los de los hosts Docker, los nodos Proxmox y el firewall |
 | mon-fluentbit-01 | Fluent Bit | Hosts Docker, nodos Proxmox | — | ✅ Operativo | Envía el journal y los logs de contenedor a VictoriaLogs (contenedor en los hosts Docker, paquete en los nodos Proxmox) sin montar el socket de Docker; un filtro Lua con pruebas excluye las aplicaciones con datos personales y enmascara claves antes de que salgan del host |
 | mon-vmalert-01 | vmalert | docker-aux | 8880 | ✅ Operativo | Alertas sobre los logs (logins fallidos, SSH de root inesperado, cambios de configuración del firewall, un equipo que calla) enviadas a Alertmanager; los eventos puntuales no mandan aviso de «resuelto» |
@@ -414,7 +413,7 @@ Los datos salen cada noche con restic a una segunda máquina y a la nube; las im
 - `ai-openclaw-01` (LXC, 4GB) — Agente IA *(Phase 9)*
 
 **pve-main (16GB)**
-- `docker-main` (LXC, 6GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Glance, Agenda, Salud, Finextract, Paperless-ngx, Beszel, Speedtest Tracker
+- `docker-main` (LXC, 6GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Glance, Agenda, Salud, Finextract, Paperless-ngx, Beszel, Speedtest Tracker
 
 **pve-lab (32GB, a demanda y fuera del clúster)**
 - `k3s-01` (VM, 4GB, apagable) ✅ — K3s de un nodo: ArgoCD, Vault, cert-manager, Trivy Operator, homelab-check

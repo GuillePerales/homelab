@@ -6,7 +6,7 @@
 # con ruta relativa (./fichero) también se enlazan: Compose los busca junto al enlace.
 # Despliegue:
 #   cd /opt/appdata/<svc>/compose && docker compose -p <svc> up -d
-# Los servicios del rol compose_copia (diun, gatus, homarr, seerr…) no van aquí: su compose es una copia.
+# Los servicios del rol compose_copia (diun, gatus, glance, seerr…) no van aquí: su compose es una copia.
 # Forgejo tiene aún un docker-compose.yml propio; Portainer vive en /opt/portainer.
 # Una imagen construida aquí (build: .) necesita el Dockerfile como fichero normal, no enlace:
 # BuildKit no lee un Dockerfile enlazado fuera del contexto. Se copia a mano (cambia poco).

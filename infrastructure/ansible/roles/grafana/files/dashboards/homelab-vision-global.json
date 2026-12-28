@@ -8007,7 +8007,7 @@
                 },
                 {
                   "type": "rectangle",
-                  "name": "docker-main/homarr",
+                  "name": "docker-main/glance",
                   "config": {
                     "color": {
                       "fixed": "#e6edf3"
@@ -8017,7 +8017,7 @@
                     "valign": "middle",
                     "text": {
                       "mode": "fixed",
-                      "fixed": "Homarr"
+                      "fixed": "Glance"
                     }
                   },
                   "constraint": {
@@ -8038,7 +8038,7 @@
                   "border": {
                     "color": {
                       "fixed": "#4b5563",
-                      "field": "ct:docker-main/homarr"
+                      "field": "ct:docker-main/glance"
                     },
                     "width": 2,
                     "radius": 5
@@ -8046,7 +8046,7 @@
                 },
                 {
                   "type": "ellipse",
-                  "name": "web docker-main/homarr",
+                  "name": "web docker-main/glance",
                   "config": {
                     "text": {
                       "mode": "fixed",
@@ -8069,7 +8069,7 @@
                   "background": {
                     "color": {
                       "fixed": "#6e7681",
-                      "field": "svc:Homarr"
+                      "field": "svc:Glance"
                     }
                   },
                   "border": {

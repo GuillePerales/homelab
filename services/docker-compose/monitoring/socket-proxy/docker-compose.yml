@@ -1,6 +1,6 @@
 ---
 # socket-proxy — da la API de Docker en solo lectura a quien solo necesita leerla (diun, Dozzle y
-# sus agentes, Homarr), para que ninguno monte docker.sock. Uno por host Docker. Lo despliega el rol
+# sus agentes), para que ninguno monte docker.sock. Uno por host Docker. Lo despliega el rol
 # socket_proxy de Ansible (en el NAS, a mano) y tiene que arrancar antes que sus consumidores: es
 # quien crea la red socket-net.
 #
@@ -27,7 +27,7 @@ services:
       - TZ=Europe/Madrid
       # Con info registra cada petición: sirve para ver los 403
       - LOG_LEVEL=${SOCKET_PROXY_LOG_LEVEL:-warning}
-      # Lectura: lo que piden diun, Dozzle y Homarr
+      # Lectura: lo que piden diun y Dozzle
       - CONTAINERS=1
       - ALLOW_LOGS=1
       - IMAGES=1
