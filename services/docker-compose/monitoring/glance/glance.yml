@@ -675,7 +675,7 @@ pages:
                   <div class="flex justify-between text-center">
                     <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ $r.JSON.Int "photos" | formatNumber }}</div><div class="size-h6">FOTOS</div></div>
                     <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ $r.JSON.Int "videos" | formatNumber }}</div><div class="size-h6">VÍDEOS</div></div>
-                    <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" (div ($r.JSON.Float "usage") 1073741824.0) }}</div><div class="size-h6">GiB</div></div>
+                    <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" (div ($r.JSON.Float "usage") 1073741824.0) }}</div><div class="size-h6">GiB ORIGINALES</div></div>
                   </div>
                 {{ else }}
                   <div class="color-subdue">Immich responde {{ $r.Response.StatusCode }}</div>
