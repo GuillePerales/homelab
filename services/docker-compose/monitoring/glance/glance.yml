@@ -234,6 +234,20 @@ pages:
                     title: TLDR AI
                   - url: https://tldr.tech/api/rss/devops
                     title: TLDR DevOps
+              - type: rss
+                title: Videojuegos
+                limit: 20
+                collapse-after: 6
+                cache: 30m
+                feeds:
+                  - url: https://www.eurogamer.es/feed
+                    title: Eurogamer
+                  - url: https://www.3djuegos.com/feedburner.xml
+                    title: 3DJuegos
+                  - url: https://www.vidaextra.com/feedburner.xml
+                    title: Vida Extra
+                  - url: https://www.anaitgames.com/feed
+                    title: AnaitGames
 
           - type: custom-api
             title: Multimedia
