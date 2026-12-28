@@ -59,10 +59,10 @@ pages:
                 icon: di:qbittorrent
               - title: Mularr
                 url: ${MULARR_URL}
-                icon: di:emule
+                icon: ${MULARR_URL}/favicon.ico
               - title: Shelfmark
                 url: ${SHELFMARK_URL}
-                icon: di:shelfmark
+                icon: sh:shelfmark
           - type: monitor
             title: Archivos
             cache: 1m
