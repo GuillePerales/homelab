@@ -108,6 +108,34 @@ pages:
             title: Calendario
             first-day-of-week: monday
 
+          - type: custom-api
+            title: Agenda
+            cache: 10m
+            url: ${AGENDA_URL}/proximos?dias=14
+            template: |
+              {{ define "dia" }}{{ if eq . "Mon" }}lun{{ else if eq . "Tue" }}mar{{ else if eq . "Wed" }}mié{{ else if eq . "Thu" }}jue{{ else if eq . "Fri" }}vie{{ else if eq . "Sat" }}sáb{{ else }}dom{{ end }}{{ end }}
+              {{ $hoy := now | formatTime "2006-01-02" }}
+              {{ $manana := offsetNow "24h" | formatTime "2006-01-02" }}
+              {{ $previo := "" }}
+              <ul class="list list-gap-4 collapsible-container" data-collapse-after="10">
+                {{ range .JSON.Array "eventos" }}
+                  {{ $f := .String "fecha" }}
+                  {{ if lt $f $hoy }}{{ $f = $hoy }}{{ end }}
+                  <li>
+                    {{ if ne $f $previo }}
+                      <div class="size-h6 margin-top-10" style="color:hsl(43 75% 65%)">{{ if eq $f $hoy }}HOY{{ else if eq $f $manana }}MAÑANA{{ else }}{{ template "dia" ($f | parseTime "2006-01-02" | formatTime "Mon") }} {{ $f | parseTime "2006-01-02" | formatTime "02/01" }}{{ end }}</div>
+                      {{ $previo = $f }}
+                    {{ end }}
+                    <div class="flex gap-10">
+                      <span class="shrink-0 color-subdue" style="width:5ch">{{ if .String "inicio" }}{{ .String "inicio" }}{{ else }}día{{ end }}</span>
+                      <span class="text-truncate color-highlight" title="{{ .String "calendario" }}">{{ if .String "titulo" }}{{ .String "titulo" }}{{ else }}(sin título){{ end }}</span>
+                    </div>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">{{ if eq .Response.StatusCode 200 }}Sin citas en 14 días{{ else }}La agenda no responde{{ end }}</li>
+                {{ end }}
+              </ul>
+
       - size: full
         widgets:
           - type: search
