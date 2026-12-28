@@ -485,6 +485,12 @@ pages:
               </a>
               </div>
 
+          - type: videos
+            title: Vídeos
+            cache: 1h
+            limit: 20
+            channels: ${YOUTUBE_CANALES}
+
           - type: group
             widgets:
               - type: reddit
