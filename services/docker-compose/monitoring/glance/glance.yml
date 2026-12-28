@@ -1488,6 +1488,14 @@ pages:
             cache: 1m
             options:
               prom: ${PROMETHEUS_URL}
+              sonarr_url: ${SONARR_URL}
+              sonarr_clave: ${SONARR_API_KEY}
+              radarr_url: ${RADARR_URL}
+              radarr_clave: ${RADARR_API_KEY}
+              prowlarr_url: ${PROWLARR_URL}
+              prowlarr_clave: ${PROWLARR_API_KEY}
+              lidarr_url: ${LIDARR_URL}
+              lidarr_clave: ${LIDARR_API_KEY}
             template: |
               {{ $p := .Options.StringOr "prom" "" }}
               {{ $al := newRequest (concat $p "/api/v1/query") | withParameter "query" `ALERTS{alertstate="firing"}` | getResponse }}
@@ -1499,16 +1507,33 @@ pages:
               {{ $rs := newRequest "${GATUS_URL}/api/v1/endpoints/copias_copia-semanal-pve-lab/statuses" | getResponse }}
               {{ $ult := "" }}{{ $bien := false }}{{ range $rs.JSON.Array "results" }}{{ $ult = .String "timestamp" }}{{ $bien = .Bool "success" }}{{ end }}
               {{ $restic := false }}{{ if ne $ult "" }}{{ if or (not $bien) ((parseTime "rfc3339" $ult).Before (offsetNow "-192h")) }}{{ $restic = true }}{{ end }}{{ end }}
+              {{ $na := 0 }}
+              {{ $so := newRequest (concat (.Options.StringOr "sonarr_url" "") "/api/v3/health") | withHeader "X-Api-Key" (.Options.StringOr "sonarr_clave" "") | getResponse }}
+              {{ if ne $so.Response.StatusCode 200 }}{{ $na = add $na 1 }}{{ end }}{{ range $so.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}{{ $na = add $na 1 }}{{ end }}{{ end }}
+              {{ $ra := newRequest (concat (.Options.StringOr "radarr_url" "") "/api/v3/health") | withHeader "X-Api-Key" (.Options.StringOr "radarr_clave" "") | getResponse }}
+              {{ if ne $ra.Response.StatusCode 200 }}{{ $na = add $na 1 }}{{ end }}{{ range $ra.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}{{ $na = add $na 1 }}{{ end }}{{ end }}
+              {{ $pr := newRequest (concat (.Options.StringOr "prowlarr_url" "") "/api/v1/health") | withHeader "X-Api-Key" (.Options.StringOr "prowlarr_clave" "") | getResponse }}
+              {{ if ne $pr.Response.StatusCode 200 }}{{ $na = add $na 1 }}{{ end }}{{ range $pr.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}{{ $na = add $na 1 }}{{ end }}{{ end }}
+              {{ $li := newRequest (concat (.Options.StringOr "lidarr_url" "") "/api/v1/health") | withHeader "X-Api-Key" (.Options.StringOr "lidarr_clave" "") | getResponse }}
+              {{ if ne $li.Response.StatusCode 200 }}{{ $na = add $na 1 }}{{ end }}{{ range $li.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}{{ $na = add $na 1 }}{{ end }}{{ end }}
               {{ if or (ne $al.Response.StatusCode 200) (ne $ca.Response.StatusCode 200) (ne $di.Response.StatusCode 200) (ne $co.Response.StatusCode 200) (ne $sc.Response.StatusCode 200) (ne $vpn.Response.StatusCode 200) }}
                 <div style="color:var(--ctp-red)">Prometheus no responde: no se puede comprobar.</div>
               {{ else }}
                 {{ $n := add (add (add (len ($al.JSON.Array "data.result")) (len ($ca.JSON.Array "data.result"))) (add (len ($di.JSON.Array "data.result")) (len ($co.JSON.Array "data.result")))) (add (len ($sc.JSON.Array "data.result")) (len ($vpn.JSON.Array "data.result"))) }}
-                {{ if and (eq $n 0) (not $restic) }}
+                {{ if and (eq $n 0) (not $restic) (eq $na 0) }}
                   <div style="color:var(--ctp-green)">✓ Nada pendiente</div>
                   <div class="size-h6 color-subdue">Sin alertas, caídas, discos por encima del 85 % ni copias atrasadas</div>
                 {{ else }}
                   <ul class="list list-gap-4">
                     {{ if $restic }}<li><span style="color:var(--ctp-red)">● Copia</span> Restic semanal <span class="color-subdue">{{ if not $bien }}falló{{ else }}más de 8 días sin hacerse{{ end }}</span></li>{{ end }}
+                    {{ if ne $so.Response.StatusCode 200 }}<li><span style="color:var(--ctp-yellow)">● Sonarr</span> <span class="color-subdue">no se pueden leer sus avisos</span></li>{{ end }}
+                    {{ range $so.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}<li><span style="color:var(--ctp-{{ if eq (.String "type") "error" }}red{{ else }}yellow{{ end }})">● Sonarr</span> {{ .String "message" }}</li>{{ end }}{{ end }}
+                    {{ if ne $ra.Response.StatusCode 200 }}<li><span style="color:var(--ctp-yellow)">● Radarr</span> <span class="color-subdue">no se pueden leer sus avisos</span></li>{{ end }}
+                    {{ range $ra.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}<li><span style="color:var(--ctp-{{ if eq (.String "type") "error" }}red{{ else }}yellow{{ end }})">● Radarr</span> {{ .String "message" }}</li>{{ end }}{{ end }}
+                    {{ if ne $pr.Response.StatusCode 200 }}<li><span style="color:var(--ctp-yellow)">● Prowlarr</span> <span class="color-subdue">no se pueden leer sus avisos</span></li>{{ end }}
+                    {{ range $pr.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}<li><span style="color:var(--ctp-{{ if eq (.String "type") "error" }}red{{ else }}yellow{{ end }})">● Prowlarr</span> {{ .String "message" }}</li>{{ end }}{{ end }}
+                    {{ if ne $li.Response.StatusCode 200 }}<li><span style="color:var(--ctp-yellow)">● Lidarr</span> <span class="color-subdue">no se pueden leer sus avisos</span></li>{{ end }}
+                    {{ range $li.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}<li><span style="color:var(--ctp-{{ if eq (.String "type") "error" }}red{{ else }}yellow{{ end }})">● Lidarr</span> {{ .String "message" }}</li>{{ end }}{{ end }}
                     {{ range $ca.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● Caído</span> {{ .String "metric.instance" }}</li>{{ end }}
                     {{ range $al.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● Alerta</span> {{ .String "metric.alertname" }} <span class="color-subdue">{{ .String "metric.host" }}</span></li>{{ end }}
                     {{ range $vpn.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● VPN</span> Proton sin conexión</li>{{ end }}
