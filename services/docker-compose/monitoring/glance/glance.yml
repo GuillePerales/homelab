@@ -1,0 +1,143 @@
+# Portada del homelab. Las direcciones van en variables: el repo es público.
+server:
+  port: 8080
+
+theme:
+  background-color: 240 8 9
+  primary-color: 43 50 70
+  negative-color: 0 70 70
+  contrast-multiplier: 1.1
+
+pages:
+  - name: Inicio
+    width: wide
+    hide-desktop-navigation: true
+    columns:
+      - size: small
+        widgets:
+          - type: weather
+            location: ${GLANCE_CIUDAD}
+            units: metric
+            hour-format: 24h
+          - type: clock
+            hour-format: 24h
+          - type: calendar
+            first-day-of-week: monday
+
+      - size: full
+        widgets:
+          - type: search
+            search-engine: google
+            autofocus: true
+          - type: monitor
+            title: Multimedia
+            cache: 1m
+            sites:
+              - title: Jellyfin
+                url: ${JELLYFIN_URL}
+                icon: di:jellyfin
+              - title: Seerr
+                url: ${SEERR_URL}
+                icon: di:jellyseerr
+              - title: Sonarr
+                url: ${SONARR_URL}
+                icon: di:sonarr
+              - title: Radarr
+                url: ${RADARR_URL}
+                icon: di:radarr
+              - title: Lidarr
+                url: ${LIDARR_URL}
+                icon: di:lidarr
+              - title: Bazarr
+                url: ${BAZARR_URL}
+                icon: di:bazarr
+              - title: Prowlarr
+                url: ${PROWLARR_URL}
+                icon: di:prowlarr
+              - title: qBittorrent
+                url: ${QBITTORRENT_URL}
+                icon: di:qbittorrent
+              - title: Mularr
+                url: ${MULARR_URL}
+                icon: di:emule
+              - title: Shelfmark
+                url: ${SHELFMARK_URL}
+                icon: di:shelfmark
+          - type: monitor
+            title: Archivos
+            cache: 1m
+            sites:
+              - title: Immich
+                url: ${IMMICH_URL}
+                icon: di:immich
+              - title: Paperless-ngx
+                url: ${PAPERLESS_URL}
+                icon: di:paperless-ngx
+              - title: Calibre-Web
+                url: ${CWA_URL}
+                icon: di:calibre-web
+              - title: Syncthing
+                url: ${SYNCTHING_URL}
+                icon: di:syncthing
+          - type: monitor
+            title: Infraestructura
+            cache: 1m
+            sites:
+              - title: Proxmox
+                url: ${PROXMOX_URL}
+                icon: di:proxmox
+                allow-insecure: true
+              - title: TrueNAS
+                url: ${TRUENAS_URL}
+                icon: di:truenas-scale
+                allow-insecure: true
+              - title: OPNsense
+                url: ${OPNSENSE_URL}
+                icon: di:opnsense
+                allow-insecure: true
+              - title: PBS
+                url: ${PBS_URL}
+                icon: di:proxmox
+                allow-insecure: true
+              - title: Portainer
+                url: ${PORTAINER_URL}
+                icon: di:portainer
+                allow-insecure: true
+              - title: Grafana
+                url: ${GRAFANA_URL}
+                icon: di:grafana
+              - title: Gatus
+                url: ${GATUS_URL}
+                icon: di:gatus
+              - title: ntfy
+                url: ${NTFY_URL}
+                icon: di:ntfy
+          - type: monitor
+            title: DevOps
+            cache: 1m
+            sites:
+              - title: Forgejo
+                url: ${FORGEJO_URL}
+                icon: di:forgejo
+              - title: Woodpecker
+                url: ${WOODPECKER_URL}
+                icon: di:woodpecker-ci
+
+      - size: small
+        widgets:
+          - type: bookmarks
+            groups:
+              - links:
+                  - title: Encender pve-lab
+                    url: ${OPNSENSE_WOL}
+          - type: releases
+            cache: 12h
+            collapse-after: 6
+            repositories:
+              - jellyfin/jellyfin
+              - immich-app/immich
+              - paperless-ngx/paperless-ngx
+              - seerr-team/seerr
+              - Sonarr/Sonarr
+              - Radarr/Radarr
+              - glanceapp/glance
