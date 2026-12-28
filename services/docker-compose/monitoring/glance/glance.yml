@@ -20,11 +20,75 @@ pages:
     columns:
       - size: small
         widgets:
-          - type: weather
+          - type: custom-api
             title: Tiempo
-            location: ${GLANCE_CIUDAD}
-            units: metric
-            hour-format: 24h
+            cache: 15m
+            url: https://api.open-meteo.com/v1/forecast?latitude=${GLANCE_LAT}&longitude=${GLANCE_LON}&current=temperature_2m,apparent_temperature,weather_code&hourly=temperature_2m,weather_code&forecast_hours=10&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=Europe%2FMadrid
+            template: |
+              {{ define "ic" }}{{ if eq . 0 }}☀️{{ else if le . 2 }}🌤️{{ else if eq . 3 }}☁️{{ else if le . 48 }}🌫️{{ else if le . 67 }}🌧️{{ else if le . 77 }}❄️{{ else if le . 82 }}🌧️{{ else if le . 86 }}❄️{{ else }}⛈️{{ end }}{{ end }}
+              {{ define "txt" }}{{ if eq . 0 }}Despejado{{ else if eq . 1 }}Casi despejado{{ else if eq . 2 }}Parcialmente nublado{{ else if eq . 3 }}Cubierto{{ else if le . 48 }}Niebla{{ else if le . 57 }}Llovizna{{ else if le . 67 }}Lluvia{{ else if le . 77 }}Nieve{{ else if le . 82 }}Chubascos{{ else if le . 86 }}Nevadas{{ else }}Tormenta{{ end }}{{ end }}
+              {{ define "dia" }}{{ if eq . "Mon" }}LUN{{ else if eq . "Tue" }}MAR{{ else if eq . "Wed" }}MIÉ{{ else if eq . "Thu" }}JUE{{ else if eq . "Fri" }}VIE{{ else if eq . "Sat" }}SÁB{{ else }}DOM{{ end }}{{ end }}
+              {{ $j := .JSON }}
+              <div class="flex items-center gap-15">
+                <span style="font-size:3.2rem">{{ template "ic" ($j.Int "current.weather_code") }}</span>
+                <span class="color-highlight" style="font-size:3rem">{{ printf "%.0f" ($j.Float "current.temperature_2m") }}°</span>
+                <div class="min-width-0"><div class="color-highlight">{{ template "txt" ($j.Int "current.weather_code") }}</div><div class="size-h6 color-subdue">Sensación de {{ printf "%.0f" ($j.Float "current.apparent_temperature") }}°</div></div>
+              </div>
+              <div class="flex justify-between text-center margin-top-15" style="border-block:1px solid hsl(240 8% 20%);padding:10px 4px">
+                <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.2") }}</div><div>{{ template "ic" ($j.Int "hourly.weather_code.2") }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.2") }}°</div></div>
+                <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.4") }}</div><div>{{ template "ic" ($j.Int "hourly.weather_code.4") }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.4") }}°</div></div>
+                <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.6") }}</div><div>{{ template "ic" ($j.Int "hourly.weather_code.6") }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.6") }}°</div></div>
+                <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.8") }}</div><div>{{ template "ic" ($j.Int "hourly.weather_code.8") }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.8") }}°</div></div>
+              </div>
+              {{ $lo := $j.Float "daily.temperature_2m_min.0" }}{{ $hi := $j.Float "daily.temperature_2m_max.0" }}
+              {{ if lt ($j.Float "daily.temperature_2m_min.1") $lo }}{{ $lo = $j.Float "daily.temperature_2m_min.1" }}{{ end }}{{ if gt ($j.Float "daily.temperature_2m_max.1") $hi }}{{ $hi = $j.Float "daily.temperature_2m_max.1" }}{{ end }}
+              {{ if lt ($j.Float "daily.temperature_2m_min.2") $lo }}{{ $lo = $j.Float "daily.temperature_2m_min.2" }}{{ end }}{{ if gt ($j.Float "daily.temperature_2m_max.2") $hi }}{{ $hi = $j.Float "daily.temperature_2m_max.2" }}{{ end }}
+              {{ if lt ($j.Float "daily.temperature_2m_min.3") $lo }}{{ $lo = $j.Float "daily.temperature_2m_min.3" }}{{ end }}{{ if gt ($j.Float "daily.temperature_2m_max.3") $hi }}{{ $hi = $j.Float "daily.temperature_2m_max.3" }}{{ end }}
+              {{ if lt ($j.Float "daily.temperature_2m_min.4") $lo }}{{ $lo = $j.Float "daily.temperature_2m_min.4" }}{{ end }}{{ if gt ($j.Float "daily.temperature_2m_max.4") $hi }}{{ $hi = $j.Float "daily.temperature_2m_max.4" }}{{ end }}
+              {{ $amp := sub $hi $lo }}{{ if le $amp 0.0 }}{{ $amp = 1.0 }}{{ end }}
+              <ul class="list list-gap-4 margin-top-15">
+                {{ $mn := $j.Float "daily.temperature_2m_min.0" }}{{ $mx := $j.Float "daily.temperature_2m_max.0" }}
+                <li class="flex items-center gap-10">
+                  <span class="size-h6" style="width:3.5ch">HOY</span>
+                  <span>{{ template "ic" ($j.Int "daily.weather_code.0") }}</span>
+                  <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:hsl(240 8% 20%)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,hsl(190 65% 55%),hsl(43 80% 60%))"></span></span>
+                  <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
+                </li>
+                {{ $mn := $j.Float "daily.temperature_2m_min.1" }}{{ $mx := $j.Float "daily.temperature_2m_max.1" }}
+                <li class="flex items-center gap-10">
+                  <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.1" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
+                  <span>{{ template "ic" ($j.Int "daily.weather_code.1") }}</span>
+                  <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:hsl(240 8% 20%)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,hsl(190 65% 55%),hsl(43 80% 60%))"></span></span>
+                  <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
+                </li>
+                {{ $mn := $j.Float "daily.temperature_2m_min.2" }}{{ $mx := $j.Float "daily.temperature_2m_max.2" }}
+                <li class="flex items-center gap-10">
+                  <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.2" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
+                  <span>{{ template "ic" ($j.Int "daily.weather_code.2") }}</span>
+                  <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:hsl(240 8% 20%)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,hsl(190 65% 55%),hsl(43 80% 60%))"></span></span>
+                  <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
+                </li>
+                {{ $mn := $j.Float "daily.temperature_2m_min.3" }}{{ $mx := $j.Float "daily.temperature_2m_max.3" }}
+                <li class="flex items-center gap-10">
+                  <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.3" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
+                  <span>{{ template "ic" ($j.Int "daily.weather_code.3") }}</span>
+                  <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:hsl(240 8% 20%)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,hsl(190 65% 55%),hsl(43 80% 60%))"></span></span>
+                  <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
+                </li>
+                {{ $mn := $j.Float "daily.temperature_2m_min.4" }}{{ $mx := $j.Float "daily.temperature_2m_max.4" }}
+                <li class="flex items-center gap-10">
+                  <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.4" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
+                  <span>{{ template "ic" ($j.Int "daily.weather_code.4") }}</span>
+                  <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:hsl(240 8% 20%)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,hsl(190 65% 55%),hsl(43 80% 60%))"></span></span>
+                  <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
+                </li>
+              </ul>
+
           - type: clock
             title: Reloj
             hour-format: 24h
