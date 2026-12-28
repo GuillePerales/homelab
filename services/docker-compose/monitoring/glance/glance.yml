@@ -1097,6 +1097,107 @@ pages:
                     </ul>
                   {{ end }}
 
+          - type: custom-api
+            title: Sonarr · descargado
+            cache: 10m
+            options:
+              base: ${SONARR_URL}
+              clave: ${SONARR_API_KEY}
+            template: |
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              {{ if eq $clave "" }}
+                <span class="color-subdue">Falta la clave de API de Sonarr</span>
+              {{ else }}
+                {{ $r := newRequest (concat $base "/api/v3/history") | withHeader "X-Api-Key" $clave | withParameter "page" "1" | withParameter "pageSize" "10" | withParameter "sortKey" "date" | withParameter "sortDirection" "descending" | withParameter "eventType" "3" | withParameter "includeSeries" "true" | withParameter "includeEpisode" "true" | getResponse }}
+                {{ if eq $r.Response.StatusCode 200 }}
+                  <ul class="list list-gap-14 collapsible-container" data-collapse-after="3">
+                    {{ range $r.JSON.Array "records" }}
+                      <li class="flex gap-10">
+                        <img src="{{ .String `series.images.#(coverType=="poster").remoteUrl` }}" alt="" style="width:52px;aspect-ratio:2/3;object-fit:cover;border-radius:5px;flex-shrink:0">
+                        <div class="min-width-0">
+                          <div class="color-primary text-truncate">{{ .String "series.title" }}</div>
+                          <div class="size-h6 text-truncate">{{ .String "episode.title" }}</div>
+                          <div class="size-h6">T{{ .Int "episode.seasonNumber" }}E{{ .Int "episode.episodeNumber" }} · Descargado {{ .String "date" | parseTime "rfc3339" | formatTime "02/01" }}</div>
+                          <div class="size-h6 color-subdue text-truncate" title="{{ .String "episode.overview" }}">{{ .String "episode.overview" }}</div>
+                        </div>
+                      </li>
+                    {{ else }}
+                      <li class="color-subdue">Nada descargado todavía</li>
+                    {{ end }}
+                  </ul>
+                {{ else }}
+                  <div class="color-subdue">Sonarr responde {{ $r.Response.StatusCode }}</div>
+                {{ end }}
+              {{ end }}
+
+          - type: custom-api
+            title: Radarr · descargado
+            cache: 10m
+            options:
+              base: ${RADARR_URL}
+              clave: ${RADARR_API_KEY}
+            template: |
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              {{ if eq $clave "" }}
+                <span class="color-subdue">Falta la clave de API de Radarr</span>
+              {{ else }}
+                {{ $r := newRequest (concat $base "/api/v3/history") | withHeader "X-Api-Key" $clave | withParameter "page" "1" | withParameter "pageSize" "10" | withParameter "sortKey" "date" | withParameter "sortDirection" "descending" | withParameter "eventType" "3" | withParameter "includeMovie" "true" | getResponse }}
+                {{ if eq $r.Response.StatusCode 200 }}
+                  <ul class="list list-gap-14 collapsible-container" data-collapse-after="3">
+                    {{ range $r.JSON.Array "records" }}
+                      <li class="flex gap-10">
+                        <img src="{{ .String `movie.images.#(coverType=="poster").remoteUrl` }}" alt="" style="width:52px;aspect-ratio:2/3;object-fit:cover;border-radius:5px;flex-shrink:0">
+                        <div class="min-width-0">
+                          <div class="color-primary text-truncate">{{ .String "movie.title" }}</div>
+                          <div class="size-h6">{{ .Int "movie.year" }} · Descargado {{ .String "date" | parseTime "rfc3339" | formatTime "02/01" }}</div>
+                          <div class="size-h6 color-subdue text-truncate" title="{{ .String "movie.overview" }}">{{ .String "movie.overview" }}</div>
+                        </div>
+                      </li>
+                    {{ else }}
+                      <li class="color-subdue">Nada descargado todavía</li>
+                    {{ end }}
+                  </ul>
+                {{ else }}
+                  <div class="color-subdue">Radarr responde {{ $r.Response.StatusCode }}</div>
+                {{ end }}
+              {{ end }}
+
+          - type: custom-api
+            title: Lidarr · descargado
+            cache: 10m
+            options:
+              base: ${LIDARR_URL}
+              clave: ${LIDARR_API_KEY}
+            template: |
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              {{ if eq $clave "" }}
+                <span class="color-subdue">Falta la clave de API de Lidarr</span>
+              {{ else }}
+                {{ $r := newRequest (concat $base "/api/v1/history") | withHeader "X-Api-Key" $clave | withParameter "page" "1" | withParameter "pageSize" "10" | withParameter "sortKey" "date" | withParameter "sortDirection" "descending" | withParameter "eventType" "8" | withParameter "includeArtist" "true" | withParameter "includeAlbum" "true" | getResponse }}
+                {{ if eq $r.Response.StatusCode 200 }}
+                  <ul class="list list-gap-14 collapsible-container" data-collapse-after="3">
+                    {{ range $r.JSON.Array "records" }}
+                      <li class="flex gap-10">
+                        <img src="{{ .String `album.images.#(coverType=="cover").remoteUrl` }}" alt="" style="width:52px;aspect-ratio:1/1;object-fit:cover;border-radius:5px;flex-shrink:0">
+                        <div class="min-width-0">
+                          <div class="color-primary text-truncate">{{ .String "artist.artistName" }}</div>
+                          <div class="size-h6 text-truncate">{{ .String "album.title" }}</div>
+                          <div class="size-h6">Descargado {{ .String "date" | parseTime "rfc3339" | formatTime "02/01" }}</div>
+                          <div class="size-h6 color-subdue text-truncate" title="{{ .String "album.overview" }}">{{ .String "album.overview" }}</div>
+                        </div>
+                      </li>
+                    {{ else }}
+                      <li class="color-subdue">Nada descargado todavía</li>
+                    {{ end }}
+                  </ul>
+                {{ else }}
+                  <div class="color-subdue">Lidarr responde {{ $r.Response.StatusCode }}</div>
+                {{ end }}
+              {{ end }}
+
   - name: Infraestructura
     width: wide
     head-widgets:
