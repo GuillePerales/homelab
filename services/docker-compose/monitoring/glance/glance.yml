@@ -1383,6 +1383,38 @@ pages:
 
       - size: full
         widgets:
+          - type: custom-api
+            title: Por hacer
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $al := newRequest (concat $p "/api/v1/query") | withParameter "query" `ALERTS{alertstate="firing"}` | getResponse }}
+              {{ $ca := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_success == 0` | getResponse }}
+              {{ $di := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * max by (host,pool) (homelab_storage_pool_used_bytes) / max by (host,pool) (homelab_storage_pool_size_bytes) >= 85 or label_replace(100 * (1 - max by (host) (node_filesystem_avail_bytes{host=~"fw-01|docker-main|docker-aux",mountpoint="/"}) / max by (host) (node_filesystem_size_bytes{host=~"fw-01|docker-main|docker-aux",mountpoint="/"})) >= 85, "pool", "/", "host", ".*")` | getResponse }}
+              {{ $co := newRequest (concat $p "/api/v1/query") | withParameter "query" `(time() - pbs_snapshot_vm_last_timestamp{pbs="pve-main"}) / 3600 > 30` | getResponse }}
+              {{ $sc := newRequest (concat $p "/api/v1/query") | withParameter "query" `pve_not_backed_up_info * on(id) group_left(name) pve_guest_info{template="0"}` | getResponse }}
+              {{ $vpn := newRequest (concat $p "/api/v1/query") | withParameter "query" `time() - max(opnsense_wireguard_peer_last_handshake_seconds{peer_name="protonvpn-peer"}) > 300` | getResponse }}
+              {{ if or (ne $al.Response.StatusCode 200) (ne $ca.Response.StatusCode 200) (ne $di.Response.StatusCode 200) (ne $co.Response.StatusCode 200) (ne $sc.Response.StatusCode 200) (ne $vpn.Response.StatusCode 200) }}
+                <div style="color:var(--ctp-red)">Prometheus no responde: no se puede comprobar.</div>
+              {{ else }}
+                {{ $n := add (add (add (len ($al.JSON.Array "data.result")) (len ($ca.JSON.Array "data.result"))) (add (len ($di.JSON.Array "data.result")) (len ($co.JSON.Array "data.result")))) (add (len ($sc.JSON.Array "data.result")) (len ($vpn.JSON.Array "data.result"))) }}
+                {{ if eq $n 0 }}
+                  <div style="color:var(--ctp-green)">✓ Nada pendiente</div>
+                  <div class="size-h6 color-subdue">Sin alertas, caídas, discos por encima del 85 % ni copias atrasadas</div>
+                {{ else }}
+                  <ul class="list list-gap-4">
+                    {{ range $ca.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● Caído</span> {{ .String "metric.instance" }}</li>{{ end }}
+                    {{ range $al.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● Alerta</span> {{ .String "metric.alertname" }} <span class="color-subdue">{{ .String "metric.host" }}</span></li>{{ end }}
+                    {{ range $vpn.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● VPN</span> Proton sin conexión</li>{{ end }}
+                    {{ range $co.JSON.Array "data.result" }}<li><span style="color:var(--ctp-yellow)">● Copia</span> {{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }} <span class="color-subdue">hace {{ printf "%.0f h" (.Float "value.1") }}</span></li>{{ end }}
+                    {{ range $sc.JSON.Array "data.result" }}<li><span style="color:var(--ctp-yellow)">● Copia</span> {{ .String "metric.name" }} <span class="color-subdue">sin tarea</span></li>{{ end }}
+                    {{ range $di.JSON.Array "data.result" }}<li><span style="color:var(--ctp-yellow)">● Disco</span> {{ .String "metric.pool" }} en {{ .String "metric.host" }} <span class="color-subdue">{{ printf "%.0f %%" (.Float "value.1") }}</span></li>{{ end }}
+                  </ul>
+                {{ end }}
+              {{ end }}
+
           - type: split-column
             max-columns: 2
             widgets:
