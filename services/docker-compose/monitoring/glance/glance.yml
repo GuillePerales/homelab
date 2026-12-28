@@ -642,6 +642,24 @@ pages:
       - size: small
         widgets:
           - type: custom-api
+            title: Biblioteca
+            cache: 30m
+            url: ${JELLYFIN_URL}/Items/Counts
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            template: |
+              {{ if eq .Response.StatusCode 200 }}
+                <div class="flex justify-between text-center">
+                  <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ .JSON.Int "MovieCount" | formatNumber }}</div><div class="size-h6">PELÍCULAS</div></div>
+                  <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ .JSON.Int "SeriesCount" | formatNumber }}</div><div class="size-h6">SERIES</div></div>
+                  <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ .JSON.Int "EpisodeCount" | formatNumber }}</div><div class="size-h6">EPISODIOS</div></div>
+                  <div><div class="size-h3" style="color:hsl(0 70% 68%)">{{ .JSON.Int "SongCount" | formatNumber }}</div><div class="size-h6">CANCIONES</div></div>
+                </div>
+              {{ else }}
+                <div class="color-subdue">Jellyfin no responde</div>
+              {{ end }}
+
+          - type: custom-api
             title: Reproduciendo
             cache: 30s
             url: ${JELLYFIN_URL}/Sessions?activeWithinSeconds=60
