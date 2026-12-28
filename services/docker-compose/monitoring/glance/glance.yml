@@ -1,6 +1,7 @@
 # Portada del homelab. Las direcciones van en variables: el repo es público.
 server:
   port: 8080
+  assets-path: ${GLANCE_ASSETS}
 
 theme:
   background-color: 240 8 9
@@ -59,7 +60,7 @@ pages:
                 icon: di:qbittorrent
               - title: Mularr
                 url: ${MULARR_URL}
-                icon: ${MULARR_URL}/favicon.ico
+                icon: /assets/mularr.ico
               - title: Shelfmark
                 url: ${SHELFMARK_URL}
                 icon: sh:shelfmark
