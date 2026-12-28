@@ -1,18 +1,23 @@
 /* Fondo de cielo nocturno hecho con degradados (sin imagen) y tarjetas translúcidas.
    Para volver al aspecto de fábrica, quitar custom-css-file en glance.yml. */
+:root {
+  --ctp-base: #1e1e2e; --ctp-mantle: #181825; --ctp-surface0: #313244; --ctp-surface1: #45475a;
+  --ctp-overlay0: #6c7086; --ctp-mauve: #cba6f7; --ctp-blue: #89b4fa; --ctp-sky: #89dceb;
+  --ctp-green: #a6e3a1; --ctp-yellow: #f9e2af; --ctp-peach: #fab387; --ctp-red: #f38ba8;
+}
 body {
   background:
-    radial-gradient(1px 1px at 20px 30px, hsl(0 0% 100% / .35), transparent) 0 0 / 190px 170px,
-    radial-gradient(1px 1px at 90px 110px, hsl(0 0% 100% / .22), transparent) 0 0 / 260px 230px,
-    radial-gradient(1.5px 1.5px at 150px 60px, hsl(210 80% 80% / .25), transparent) 0 0 / 330px 310px,
-    radial-gradient(900px 600px at 15% 0%, hsl(220 55% 22% / .55), transparent 70%),
-    radial-gradient(900px 700px at 90% 35%, hsl(265 40% 22% / .45), transparent 70%),
-    radial-gradient(1100px 600px at 50% 100%, hsl(195 45% 18% / .45), transparent 70%),
+    radial-gradient(1px 1px at 20px 30px, hsl(226 64% 88% / .35), transparent) 0 0 / 190px 170px,
+    radial-gradient(1px 1px at 90px 110px, hsl(226 64% 88% / .22), transparent) 0 0 / 260px 230px,
+    radial-gradient(1.5px 1.5px at 150px 60px, hsl(217 92% 76% / .3), transparent) 0 0 / 330px 310px,
+    radial-gradient(900px 600px at 15% 0%, hsl(217 92% 76% / .12), transparent 70%),
+    radial-gradient(900px 700px at 90% 35%, hsl(267 84% 81% / .12), transparent 70%),
+    radial-gradient(1100px 600px at 50% 100%, hsl(170 57% 73% / .09), transparent 70%),
     var(--color-background);
   background-attachment: fixed;
 }
 .widget-content:not(.widget-content-frameless), .widget-content-frame {
-  background: hsl(235 16% 16% / .5);
+  background: hsl(237 16% 23% / .45);
   backdrop-filter: blur(10px);
   border: 1px solid hsl(0 0% 100% / .09);
   border-top-color: hsl(0 0% 100% / .18);

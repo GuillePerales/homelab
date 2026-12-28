@@ -9,10 +9,12 @@ document:
 
 theme:
   custom-css-file: /assets/estilo.css
-  background-color: 240 8 9
-  primary-color: 43 50 70
-  negative-color: 0 70 70
-  contrast-multiplier: 1.1
+  # Catppuccin Mocha, el tema del escritorio; los colores de las tarjetas salen de estilo.css
+  background-color: 240 21 15
+  primary-color: 267 84 81
+  positive-color: 115 54 76
+  negative-color: 343 81 75
+  contrast-multiplier: 1.2
 
 pages:
   - name: Inicio
@@ -34,7 +36,7 @@ pages:
                 <span class="color-highlight" style="font-size:3rem">{{ printf "%.0f" ($j.Float "current.temperature_2m") }}°</span>
                 <div class="min-width-0"><div class="color-highlight">{{ template "txt" ($j.Int "current.weather_code") }}</div><div class="size-h6 color-subdue">Sensación de {{ printf "%.0f" ($j.Float "current.apparent_temperature") }}°</div></div>
               </div>
-              <div class="flex justify-between text-center margin-top-15" style="border-block:1px solid hsl(240 8% 20%);padding:10px 4px">
+              <div class="flex justify-between text-center margin-top-15" style="border-block:1px solid var(--ctp-surface0);padding:10px 4px">
                 <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.2") }}</div><div>{{ if and (eq ($j.Int "hourly.is_day.2") 0) (le ($j.Int "hourly.weather_code.2") 2) }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ if eq ($j.Int "hourly.weather_code.2") 0 }}clear-night{{ else }}partly-cloudy-night{{ end }}.svg" alt="" width="32" height="32">{{ else }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "hourly.weather_code.2") }}.svg" alt="" width="32" height="32">{{ end }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.2") }}°</div></div>
                 <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.4") }}</div><div>{{ if and (eq ($j.Int "hourly.is_day.4") 0) (le ($j.Int "hourly.weather_code.4") 2) }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ if eq ($j.Int "hourly.weather_code.4") 0 }}clear-night{{ else }}partly-cloudy-night{{ end }}.svg" alt="" width="32" height="32">{{ else }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "hourly.weather_code.4") }}.svg" alt="" width="32" height="32">{{ end }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.4") }}°</div></div>
                 <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.6") }}</div><div>{{ if and (eq ($j.Int "hourly.is_day.6") 0) (le ($j.Int "hourly.weather_code.6") 2) }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ if eq ($j.Int "hourly.weather_code.6") 0 }}clear-night{{ else }}partly-cloudy-night{{ end }}.svg" alt="" width="32" height="32">{{ else }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "hourly.weather_code.6") }}.svg" alt="" width="32" height="32">{{ end }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.6") }}°</div></div>
@@ -52,7 +54,7 @@ pages:
                   <span class="size-h6" style="width:3.5ch">HOY</span>
                   <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "daily.weather_code.0") }}.svg" alt="" width="26" height="26">
                   <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
-                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:hsl(240 8% 20%)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,hsl(190 65% 55%),hsl(43 80% 60%))"></span></span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:var(--ctp-surface0)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,var(--ctp-sky),var(--ctp-peach))"></span></span>
                   <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
                 </li>
                 {{ $mn := $j.Float "daily.temperature_2m_min.1" }}{{ $mx := $j.Float "daily.temperature_2m_max.1" }}
@@ -60,7 +62,7 @@ pages:
                   <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.1" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
                   <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "daily.weather_code.1") }}.svg" alt="" width="26" height="26">
                   <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
-                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:hsl(240 8% 20%)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,hsl(190 65% 55%),hsl(43 80% 60%))"></span></span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:var(--ctp-surface0)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,var(--ctp-sky),var(--ctp-peach))"></span></span>
                   <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
                 </li>
                 {{ $mn := $j.Float "daily.temperature_2m_min.2" }}{{ $mx := $j.Float "daily.temperature_2m_max.2" }}
@@ -68,7 +70,7 @@ pages:
                   <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.2" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
                   <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "daily.weather_code.2") }}.svg" alt="" width="26" height="26">
                   <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
-                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:hsl(240 8% 20%)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,hsl(190 65% 55%),hsl(43 80% 60%))"></span></span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:var(--ctp-surface0)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,var(--ctp-sky),var(--ctp-peach))"></span></span>
                   <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
                 </li>
                 {{ $mn := $j.Float "daily.temperature_2m_min.3" }}{{ $mx := $j.Float "daily.temperature_2m_max.3" }}
@@ -76,7 +78,7 @@ pages:
                   <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.3" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
                   <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "daily.weather_code.3") }}.svg" alt="" width="26" height="26">
                   <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
-                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:hsl(240 8% 20%)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,hsl(190 65% 55%),hsl(43 80% 60%))"></span></span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:var(--ctp-surface0)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,var(--ctp-sky),var(--ctp-peach))"></span></span>
                   <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
                 </li>
                 {{ $mn := $j.Float "daily.temperature_2m_min.4" }}{{ $mx := $j.Float "daily.temperature_2m_max.4" }}
@@ -84,7 +86,7 @@ pages:
                   <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.4" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
                   <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "daily.weather_code.4") }}.svg" alt="" width="26" height="26">
                   <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
-                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:hsl(240 8% 20%)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,hsl(190 65% 55%),hsl(43 80% 60%))"></span></span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:var(--ctp-surface0)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,var(--ctp-sky),var(--ctp-peach))"></span></span>
                   <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
                 </li>
               </ul>
@@ -102,7 +104,7 @@ pages:
               {{ $dia := $n.YearDay }}
               {{ $pct := div (mul (toFloat $dia) 100.0) 365.0 }}
               <div class="flex justify-between"><span class="color-highlight">{{ $n.Year }}</span><span class="color-subdue">día {{ $dia }} · {{ printf "%.0f" $pct }} %</span></div>
-              <div style="height:6px;border-radius:3px;background:hsl(240 8% 24%);margin-top:8px"><div style="height:100%;border-radius:3px;width:{{ printf "%.1f" $pct }}%;background:hsl(43 75% 65%)"></div></div>
+              <div style="height:6px;border-radius:3px;background:var(--ctp-surface0);margin-top:8px"><div style="height:100%;border-radius:3px;width:{{ printf "%.1f" $pct }}%;background:var(--ctp-yellow)"></div></div>
 
           - type: calendar
             title: Calendario
@@ -123,7 +125,7 @@ pages:
                   {{ if lt $f $hoy }}{{ $f = $hoy }}{{ end }}
                   <li>
                     {{ if ne $f $previo }}
-                      <div class="size-h6 margin-top-10" style="color:hsl(43 75% 65%)">{{ if eq $f $hoy }}HOY{{ else if eq $f $manana }}MAÑANA{{ else }}{{ template "dia" ($f | parseTime "2006-01-02" | formatTime "Mon") }} {{ $f | parseTime "2006-01-02" | formatTime "02/01" }}{{ end }}</div>
+                      <div class="size-h6 margin-top-10" style="color:var(--ctp-yellow)">{{ if eq $f $hoy }}HOY{{ else if eq $f $manana }}MAÑANA{{ else }}{{ template "dia" ($f | parseTime "2006-01-02" | formatTime "Mon") }} {{ $f | parseTime "2006-01-02" | formatTime "02/01" }}{{ end }}</div>
                       {{ $previo = $f }}
                     {{ end }}
                     <div class="flex gap-10">
@@ -587,11 +589,11 @@ pages:
             template: |
               {{ $r := . }}
               {{ with $r.JSON.Array "vencidas" }}
-                <div class="size-h6 margin-top-10" style="color:hsl(0 70% 68%)">VENCIDAS · {{ len . }}</div>
+                <div class="size-h6 margin-top-10" style="color:var(--ctp-red)">VENCIDAS · {{ len . }}</div>
                 <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
                   {{ range . }}
                     <li class="flex gap-10">
-                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}hsl(0 70% 68%){{ else if eq (.String "prioridad") "P2" }}hsl(43 75% 65%){{ else }}hsl(240 8% 45%){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
                       <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
                       <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
                     </li>
@@ -599,11 +601,11 @@ pages:
                 </ul>
               {{ end }}
               {{ with $r.JSON.Array "hoy" }}
-                <div class="size-h6 margin-top-10" style="color:hsl(43 75% 65%)">HOY · {{ len . }}</div>
+                <div class="size-h6 margin-top-10" style="color:var(--ctp-yellow)">HOY · {{ len . }}</div>
                 <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
                   {{ range . }}
                     <li class="flex gap-10">
-                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}hsl(0 70% 68%){{ else if eq (.String "prioridad") "P2" }}hsl(43 75% 65%){{ else }}hsl(240 8% 45%){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
                       <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
                       <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
                     </li>
@@ -611,11 +613,11 @@ pages:
                 </ul>
               {{ end }}
               {{ with $r.JSON.Array "proximas" }}
-                <div class="size-h6 margin-top-10" style="color:hsl(210 80% 68%)">PRÓXIMOS 14 DÍAS · {{ len . }}</div>
+                <div class="size-h6 margin-top-10" style="color:var(--ctp-blue)">PRÓXIMOS 14 DÍAS · {{ len . }}</div>
                 <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
                   {{ range . }}
                     <li class="flex gap-10">
-                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}hsl(0 70% 68%){{ else if eq (.String "prioridad") "P2" }}hsl(43 75% 65%){{ else }}hsl(240 8% 45%){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
                       <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
                       <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
                     </li>
@@ -638,9 +640,9 @@ pages:
               {{ $md := newRequest (concat $p "/api/v1/query") | withParameter "query" `avg_over_time(max(speedtest_tracker_download_bits)[7d:1h])` | getResponse }}
               {{ $med := $md.JSON.Float "data.result.0.value.1" }}
               <div class="flex justify-between text-center">
-                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
-                <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
-                <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-blue)">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-green)">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
               </div>
               {{ if gt $med 0.0 }}<div class="size-h6 color-subdue text-center margin-top-10">bajada {{ printf "%+.0f" (mul (sub (div ($d.JSON.Float "data.result.0.value.1") $med) 1.0) 100.0) }} % frente a la media de 7 días</div>{{ end }}
 
@@ -656,8 +658,8 @@ pages:
               {{ $total := $q.JSON.Float "data.result.0.value.1" }}
               {{ $bloq := $b.JSON.Float "data.result.0.value.1" }}
               <div class="flex justify-between text-center">
-                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
-                <div><div class="size-h3" style="color:hsl(0 70% 68%)">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-blue)">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-red)">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
               </div>
               {{ $top := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(5, sum by (domain)(adguard_top_blocked_domains))` | getResponse }}
               <ul class="list list-gap-4 size-h6 margin-top-15">
@@ -682,7 +684,7 @@ pages:
                 {{ $d := newRequest "https://api.tailscale.com/api/v2/tailnet/-/devices" | withHeader "Authorization" (concat "Bearer " ($t.JSON.String "access_token")) | getResponse }}
                 <ul class="list list-gap-4">
                   {{ range $d.JSON.Array "devices" }}{{ if .Bool "connectedToControl" }}
-                    <li class="flex justify-between gap-10"><span class="text-truncate color-highlight">{{ .String "name" | findMatch "^[^.]+" }}</span><span class="shrink-0" style="color:hsl(130 45% 62%)">conectado</span></li>
+                    <li class="flex justify-between gap-10"><span class="text-truncate color-highlight">{{ .String "name" | findMatch "^[^.]+" }}</span><span class="shrink-0" style="color:var(--ctp-green)">conectado</span></li>
                   {{ end }}{{ end }}
                   {{ range $d.JSON.Array "devices" }}{{ if not (.Bool "connectedToControl") }}
                     <li class="flex justify-between gap-10"><span class="text-truncate color-subdue">{{ .String "name" | findMatch "^[^.]+" }}</span><span class="shrink-0 color-subdue" {{ .String "lastSeen" | parseTime "rfc3339" | toRelativeTime }}></span></li>
@@ -726,9 +728,9 @@ pages:
             template: |
               {{ if eq .Response.StatusCode 200 }}
                 <div class="flex justify-between text-center">
-                  <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ .JSON.Int "MovieCount" | formatNumber }}</div><div class="size-h6">PELÍCULAS</div></div>
-                  <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ .JSON.Int "SeriesCount" | formatNumber }}</div><div class="size-h6">SERIES</div></div>
-                  <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ .JSON.Int "EpisodeCount" | formatNumber }}</div><div class="size-h6">EPISODIOS</div></div>
+                  <div><div class="size-h3" style="color:var(--ctp-blue)">{{ .JSON.Int "MovieCount" | formatNumber }}</div><div class="size-h6">PELÍCULAS</div></div>
+                  <div><div class="size-h3" style="color:var(--ctp-green)">{{ .JSON.Int "SeriesCount" | formatNumber }}</div><div class="size-h6">SERIES</div></div>
+                  <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ .JSON.Int "EpisodeCount" | formatNumber }}</div><div class="size-h6">EPISODIOS</div></div>
                 </div>
               {{ else }}
                 <div class="color-subdue">Jellyfin no responde</div>
@@ -749,9 +751,9 @@ pages:
                 {{ $r := newRequest (concat $base "/api/server/statistics") | withHeader "x-api-key" $clave | getResponse }}
                 {{ if eq $r.Response.StatusCode 200 }}
                   <div class="flex justify-between text-center">
-                    <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ $r.JSON.Int "photos" | formatNumber }}</div><div class="size-h6">FOTOS</div></div>
-                    <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ $r.JSON.Int "videos" | formatNumber }}</div><div class="size-h6">VÍDEOS</div></div>
-                    <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" (div ($r.JSON.Float "usage") 1073741824.0) }}</div><div class="size-h6">GiB ORIGINALES</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-blue)">{{ $r.JSON.Int "photos" | formatNumber }}</div><div class="size-h6">FOTOS</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-green)">{{ $r.JSON.Int "videos" | formatNumber }}</div><div class="size-h6">VÍDEOS</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ printf "%.0f" (div ($r.JSON.Float "usage") 1073741824.0) }}</div><div class="size-h6">GiB ORIGINALES</div></div>
                   </div>
                 {{ else }}
                   <div class="color-subdue">Immich responde {{ $r.Response.StatusCode }}</div>
@@ -791,7 +793,7 @@ pages:
                     <div class="grow min-width-0">
                       <div class="text-truncate color-highlight">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
                       <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}T{{ .Int "ParentIndexNumber" }}E{{ .Int "IndexNumber" }} · {{ .String "Name" }}{{ else if gt (.Int "ProductionYear") 0 }}{{ .Int "ProductionYear" }}{{ end }}</div>
-                      <div style="height:4px;margin-top:8px;border-radius:2px;background:hsl(240 8% 20%)"><div style="height:4px;border-radius:2px;width:{{ printf "%.0f" (.Float "UserData.PlayedPercentage") }}%;background:hsl(43 75% 65%)"></div></div>
+                      <div style="height:4px;margin-top:8px;border-radius:2px;background:var(--ctp-surface0)"><div style="height:4px;border-radius:2px;width:{{ printf "%.0f" (.Float "UserData.PlayedPercentage") }}%;background:var(--ctp-yellow)"></div></div>
                     </div>
                   </li>
                 {{ else }}
@@ -843,7 +845,7 @@ pages:
               <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px">
                 {{ range .JSON.Array "" }}
                   <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ if .String "SeriesName" }}{{ .String "SeriesName" }} · {{ end }}{{ .String "Name" }}">
-                    {{ if or (.String "SeriesId") (.String "ImageTags.Primary") }}<img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">{{ else }}<div class="size-h6 color-subdue text-center" style="aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;border:1px dashed hsl(240 8% 30%);border-radius:6px">sin carátula</div>{{ end }}
+                    {{ if or (.String "SeriesId") (.String "ImageTags.Primary") }}<img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">{{ else }}<div class="size-h6 color-subdue text-center" style="aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;border:1px dashed var(--ctp-surface1);border-radius:6px">sin carátula</div>{{ end }}
                     <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
                   </a>
                 {{ end }}
@@ -870,7 +872,7 @@ pages:
                     <a href="{{ $s }}/{{ .String "mediaType" }}/{{ .Int "id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ $titulo }}">
                       <img src="https://image.tmdb.org/t/p/w342{{ .String "posterPath" }}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
                       <div class="text-truncate">{{ $titulo }}</div>
-                      <div class="size-h6 text-truncate color-subdue">{{ findMatch `^[0-9]{4}` $fecha }} · {{ if eq $estado 5 }}<span style="color:hsl(130 45% 62%)">la tienes</span>{{ else if ge $estado 2 }}<span style="color:hsl(43 75% 65%)">pedida</span>{{ else if eq (.String "mediaType") "tv" }}serie{{ else }}película{{ end }}</div>
+                      <div class="size-h6 text-truncate color-subdue">{{ findMatch `^[0-9]{4}` $fecha }} · {{ if eq $estado 5 }}<span style="color:var(--ctp-green)">la tienes</span>{{ else if ge $estado 2 }}<span style="color:var(--ctp-yellow)">pedida</span>{{ else if eq (.String "mediaType") "tv" }}serie{{ else }}película{{ end }}</div>
                     </a>
                   {{ end }}
                 {{ end }}
@@ -891,10 +893,10 @@ pages:
               {{ $tot := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(qbittorrent_torrent_info)` | getResponse }}
               {{ $libre := newRequest (concat $p "/api/v1/query") | withParameter "query" `max(qbittorrent_global_free_space_on_disk_bytes)` | getResponse }}
               <div class="flex justify-between text-center margin-bottom-15">
-                <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.1f" (div ($down.JSON.Float "data.result.0.value.1") 1048576.0) }}</div><div class="size-h6">↓ MiB/S</div></div>
-                <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ printf "%.1f" (div ($up.JSON.Float "data.result.0.value.1") 1048576.0) }}</div><div class="size-h6">↑ MiB/S</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-blue)">{{ printf "%.1f" (div ($down.JSON.Float "data.result.0.value.1") 1048576.0) }}</div><div class="size-h6">↓ MiB/S</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-green)">{{ printf "%.1f" (div ($up.JSON.Float "data.result.0.value.1") 1048576.0) }}</div><div class="size-h6">↑ MiB/S</div></div>
                 <div><div class="size-h3 color-highlight">{{ $tot.JSON.Int "data.result.0.value.1" }}</div><div class="size-h6">TORRENTS</div></div>
-                <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" (div ($libre.JSON.Float "data.result.0.value.1") 1073741824.0) }}</div><div class="size-h6">LIBRE GiB</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ printf "%.0f" (div ($libre.JSON.Float "data.result.0.value.1") 1073741824.0) }}</div><div class="size-h6">LIBRE GiB</div></div>
               </div>
               <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
                 {{ range $a.JSON.Array "data.result" }}
@@ -953,9 +955,9 @@ pages:
                     X-Api-Key: ${SONARR_API_KEY}
                 template: |
                   <div class="flex justify-between text-center">
-                    <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ len (.JSON.Array "") }}</div><div class="size-h6">SERIES</div></div>
-                    <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
-                    <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-blue)">{{ len (.JSON.Array "") }}</div><div class="size-h6">SERIES</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-green)">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
                   </div>
               - type: custom-api
                 title: Radarr
@@ -974,9 +976,9 @@ pages:
                     X-Api-Key: ${RADARR_API_KEY}
                 template: |
                   <div class="flex justify-between text-center">
-                    <div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ len (.JSON.Array "") }}</div><div class="size-h6">PELÍCULAS</div></div>
-                    <div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
-                    <div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-blue)">{{ len (.JSON.Array "") }}</div><div class="size-h6">PELÍCULAS</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-green)">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
                   </div>
               - type: custom-api
                 title: Indexadores
@@ -997,7 +999,7 @@ pages:
                         {{ if $x.Bool "enable" }}
                           {{ $mal := false }}
                           {{ range $f.JSON.Array "" }}{{ if eq (.Int "indexerId") ($x.Int "id") }}{{ $mal = true }}{{ end }}{{ end }}
-                          <li class="flex justify-between gap-10"><span class="text-truncate">{{ $x.String "name" }}</span><span class="shrink-0 {{ if $mal }}color-negative{{ end }}" {{ if not $mal }}style="color:hsl(130 45% 62%)"{{ end }}>{{ if $mal }}fallando{{ else }}ok{{ end }}</span></li>
+                          <li class="flex justify-between gap-10"><span class="text-truncate">{{ $x.String "name" }}</span><span class="shrink-0 {{ if $mal }}color-negative{{ end }}" {{ if not $mal }}style="color:var(--ctp-green)"{{ end }}>{{ if $mal }}fallando{{ else }}ok{{ end }}</span></li>
                         {{ end }}
                       {{ end }}
                     </ul>
@@ -1031,12 +1033,12 @@ pages:
           {{ $cav := $ca.JSON.Float "data.result.0.value.1" }}
           <style>.cifras{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}@media(max-width:700px){.cifras{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
           <div class="cifras">
-          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">CPU</div><div class="size-h3" style="color:hsl(210 80% 68%)">{{ printf "%.0f" $cpuv }} %</div><div class="size-h6 color-subdue text-truncate">de media</div></div>
-          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">RAM</div><div class="size-h3" style="color:hsl(130 45% 62%)">{{ if gt $totv 0.0 }}{{ printf "%.0f" (div (mul $usov 100.0) $totv) }} %{{ end }}</div><div class="size-h6 color-subdue text-truncate">{{ printf "%.0f / %.0f GiB" (div $usov 1073741824.0) (div $totv 1073741824.0) }}</div></div>
-          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">TEMPERATURA</div><div class="size-h3" style="color:hsl(43 75% 65%)">{{ printf "%.0f" $tempv }} °C</div><div class="size-h6 color-subdue text-truncate">{{ $temp.JSON.String "data.result.0.metric.host" }}</div></div>
-          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">INTERNET</div><div class="size-h3" style="color:hsl(210 80% 68%)">↓ {{ printf "%.1f" (div $rxv 1000000.0) }}</div><div class="size-h6 color-subdue text-truncate">↑ {{ printf "%.1f" (div $txv 1000000.0) }} Mb/s</div></div>
-          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">ALERTAS</div><div class="size-h3" style="color:{{ if gt $alv 0.0 }}hsl(0 70% 68%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $alv }}</div><div class="size-h6 color-subdue text-truncate">activas ahora</div></div>
-          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">CAÍDOS</div><div class="size-h3" style="color:{{ if gt $cav 0.0 }}hsl(0 70% 68%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $cav }}</div><div class="size-h6 color-subdue text-truncate">sin responder</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">CPU</div><div class="size-h3" style="color:var(--ctp-blue)">{{ printf "%.0f" $cpuv }} %</div><div class="size-h6 color-subdue text-truncate">de media</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">RAM</div><div class="size-h3" style="color:var(--ctp-green)">{{ if gt $totv 0.0 }}{{ printf "%.0f" (div (mul $usov 100.0) $totv) }} %{{ end }}</div><div class="size-h6 color-subdue text-truncate">{{ printf "%.0f / %.0f GiB" (div $usov 1073741824.0) (div $totv 1073741824.0) }}</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">TEMPERATURA</div><div class="size-h3" style="color:var(--ctp-yellow)">{{ printf "%.0f" $tempv }} °C</div><div class="size-h6 color-subdue text-truncate">{{ $temp.JSON.String "data.result.0.metric.host" }}</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">INTERNET</div><div class="size-h3" style="color:var(--ctp-blue)">↓ {{ printf "%.1f" (div $rxv 1000000.0) }}</div><div class="size-h6 color-subdue text-truncate">↑ {{ printf "%.1f" (div $txv 1000000.0) }} Mb/s</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">ALERTAS</div><div class="size-h3" style="color:{{ if gt $alv 0.0 }}var(--ctp-red){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $alv }}</div><div class="size-h6 color-subdue text-truncate">activas ahora</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">CAÍDOS</div><div class="size-h3" style="color:{{ if gt $cav 0.0 }}var(--ctp-red){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $cav }}</div><div class="size-h6 color-subdue text-truncate">sin responder</div></div>
           </div>
 
 
@@ -1057,9 +1059,9 @@ pages:
                 {{ range $n := $c.JSON.Array "data.result" }}
                   {{ $ram := "" }}
                   {{ range $m.JSON.Array "data.result" }}{{ if eq (.String "metric.id") ($n.String "metric.id") }}{{ $ram = printf "%.0f" (.Float "value.1") }}{{ end }}{{ end }}
-                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ trimPrefix "node/" ($n.String "metric.id") }}</span><span class="shrink-0"><span style="color:hsl(210 80% 68%)">CPU {{ printf "%.0f" ($n.Float "value.1") }} %</span> · <span style="color:hsl(130 45% 62%)">RAM {{ $ram }} %</span></span></li>
+                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ trimPrefix "node/" ($n.String "metric.id") }}</span><span class="shrink-0"><span style="color:var(--ctp-blue)">CPU {{ printf "%.0f" ($n.Float "value.1") }} %</span> · <span style="color:var(--ctp-green)">RAM {{ $ram }} %</span></span></li>
                 {{ end }}
-                <li class="flex justify-between gap-10"><span class="text-truncate">VM y LXC en marcha</span><span class="shrink-0"><span style="color:hsl(43 75% 65%)">{{ $g.JSON.String "data.result.0.value.1" }}</span></span></li>
+                <li class="flex justify-between gap-10"><span class="text-truncate">VM y LXC en marcha</span><span class="shrink-0"><span style="color:var(--ctp-yellow)">{{ $g.JSON.String "data.result.0.value.1" }}</span></span></li>
               </ul>
 
           - type: custom-api
@@ -1074,8 +1076,8 @@ pages:
               {{ $r := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(rate(opnsense_wireguard_peer_received_bytes_total{peer_name="protonvpn-peer"}[5m]))` | getResponse }}
               {{ $t := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(rate(opnsense_wireguard_peer_transmitted_bytes_total{peer_name="protonvpn-peer"}[5m]))` | getResponse }}
               {{ $arriba := and (eq ($e.JSON.Float "data.result.0.value.1") 1.0) (lt ($h.JSON.Float "data.result.0.value.1") 300.0) }}
-              <div class="flex justify-between"><span>Túnel</span>{{ if $arriba }}<span style="color:hsl(130 45% 62%)">conectado</span>{{ else }}<span style="color:hsl(0 70% 68%)">caído</span>{{ end }}</div>
-              <div class="flex justify-between"><span>Tráfico</span><span><span style="color:hsl(210 80% 68%)">↓ {{ printf "%.1f" (div ($r.JSON.Float "data.result.0.value.1") 1048576.0) }}</span> · <span style="color:hsl(130 45% 62%)">↑ {{ printf "%.1f" (div ($t.JSON.Float "data.result.0.value.1") 1048576.0) }} MiB/s</span></span></div>
+              <div class="flex justify-between"><span>Túnel</span>{{ if $arriba }}<span style="color:var(--ctp-green)">conectado</span>{{ else }}<span style="color:var(--ctp-red)">caído</span>{{ end }}</div>
+              <div class="flex justify-between"><span>Tráfico</span><span><span style="color:var(--ctp-blue)">↓ {{ printf "%.1f" (div ($r.JSON.Float "data.result.0.value.1") 1048576.0) }}</span> · <span style="color:var(--ctp-green)">↑ {{ printf "%.1f" (div ($t.JSON.Float "data.result.0.value.1") 1048576.0) }} MiB/s</span></span></div>
 
           - type: custom-api
             title: Copias de seguridad
@@ -1098,12 +1100,12 @@ pages:
                   {{ $h := .Float "value.1" }}
                   <li class="flex justify-between gap-10">
                     <span class="text-truncate">{{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }}</span>
-                    <span class="shrink-0" style="color:{{ if lt $h 30.0 }}hsl(130 45% 62%){{ else }}hsl(0 70% 68%){{ end }}">hace {{ if lt $h 48.0 }}{{ printf "%.0f h" $h }}{{ else }}{{ printf "%.0f d" (div $h 24.0) }}{{ end }}</span>
+                    <span class="shrink-0" style="color:{{ if lt $h 30.0 }}var(--ctp-green){{ else }}var(--ctp-red){{ end }}">hace {{ if lt $h 48.0 }}{{ printf "%.0f h" $h }}{{ else }}{{ printf "%.0f d" (div $h 24.0) }}{{ end }}</span>
                   </li>
                 {{ end }}{{ end }}
                 {{ end }}
                 {{ range $n.JSON.Array "data.result" }}
-                  <li class="flex justify-between gap-10 margin-top-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0" style="color:hsl(43 75% 65%)">sin tarea de copia</span></li>
+                  <li class="flex justify-between gap-10 margin-top-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0" style="color:var(--ctp-yellow)">sin tarea de copia</span></li>
                 {{ end }}
               </ul>
 
@@ -1267,7 +1269,7 @@ pages:
                   <li>
                     <div class="flex justify-between gap-10">
                       <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
-                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}hsl(0 70% 68%){{ else if ge $temp $aviso }}hsl(43 75% 65%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}var(--ctp-red){{ else if ge $temp $aviso }}var(--ctp-yellow){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $temp }} °C</span>
                     </div>
                     <div class="flex justify-between gap-10 size-h6">
                       <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
@@ -1288,7 +1290,7 @@ pages:
                   <li>
                     <div class="flex justify-between gap-10">
                       <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
-                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}hsl(0 70% 68%){{ else if ge $temp $aviso }}hsl(43 75% 65%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}var(--ctp-red){{ else if ge $temp $aviso }}var(--ctp-yellow){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $temp }} °C</span>
                     </div>
                     <div class="flex justify-between gap-10 size-h6">
                       <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
@@ -1309,7 +1311,7 @@ pages:
                   <li>
                     <div class="flex justify-between gap-10">
                       <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
-                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}hsl(0 70% 68%){{ else if ge $temp $aviso }}hsl(43 75% 65%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}var(--ctp-red){{ else if ge $temp $aviso }}var(--ctp-yellow){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $temp }} °C</span>
                     </div>
                     <div class="flex justify-between gap-10 size-h6">
                       <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
@@ -1330,7 +1332,7 @@ pages:
                   <li>
                     <div class="flex justify-between gap-10">
                       <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
-                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}hsl(0 70% 68%){{ else if ge $temp $aviso }}hsl(43 75% 65%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}var(--ctp-red){{ else if ge $temp $aviso }}var(--ctp-yellow){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $temp }} °C</span>
                     </div>
                     <div class="flex justify-between gap-10 size-h6">
                       <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
@@ -1351,7 +1353,7 @@ pages:
                   <li>
                     <div class="flex justify-between gap-10">
                       <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
-                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}hsl(0 70% 68%){{ else if ge $temp $aviso }}hsl(43 75% 65%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}var(--ctp-red){{ else if ge $temp $aviso }}var(--ctp-yellow){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $temp }} °C</span>
                     </div>
                     <div class="flex justify-between gap-10 size-h6">
                       <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
