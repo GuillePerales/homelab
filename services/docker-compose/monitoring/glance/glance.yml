@@ -780,6 +780,29 @@ pages:
               {{ end }}
               </ul>
 
+          - type: custom-api
+            title: Nuevos complementos de Glance
+            cache: 6h
+            url: https://api.github.com/repos/glanceapp/community-widgets/pulls?state=closed&sort=updated&direction=desc&per_page=30
+            template: |
+              {{ if eq .Response.StatusCode 200 }}
+                <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                  {{ range .JSON.Array "" }}
+                    {{ if and (.String "merged_at") (ne (findMatch `^(?i)add ` (.String "title")) "") }}
+                      <li>
+                        <a class="block text-truncate color-highlight" href="{{ .String "html_url" }}" target="_blank" rel="noreferrer" title="{{ .String "title" }}">{{ .String "title" | replaceMatches `(?i)^add | widget$` "" }}</a>
+                        <ul class="list-horizontal-text">
+                          <li {{ .String "merged_at" | parseTime "rfc3339" | toRelativeTime }}></li>
+                          <li>{{ .String "user.login" }}</li>
+                        </ul>
+                      </li>
+                    {{ end }}
+                  {{ end }}
+                </ul>
+              {{ else }}
+                <div class="color-subdue">GitHub no responde ({{ .Response.StatusCode }})</div>
+              {{ end }}
+
   - name: Medios
     width: wide
     columns:
