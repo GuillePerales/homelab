@@ -43,6 +43,7 @@ MANUALES = {
     "syncthing": ("storage/syncthing", "syncthing"),
     "qbittorrent": ("media/qbittorrent", "qbittorrent"),
     "mularr": ("media/mularr", "mularr"),
+    "tareas": ("cloud/tareas", "tareas"),
     "romm": ("gaming/romm", "romm/compose", "romm/.env"),
     "pbs": ("devops/pbs", "pbs"),
     "portainer-agent": ("devops/portainer/docker-nas", "portainer-agent"),

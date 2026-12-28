@@ -7,9 +7,11 @@ Lee dos formatos: líneas `- [ ] #task … 📅 AAAA-MM-DD` (plugin Tasks) y not
 tag `tarea` (TaskNotes: seguimiento, fecha-limite o scheduled, prioridad).
 La watchlist son las series `seguimiento: en-curso` y las filas marcadas ✅ (en casa) de las
 tablas de `Peliculas.md` y `Series.md` que no tengan ya nota vista.
-Variables: VAULT (carpeta), OBSIDIAN_VAULT (nombre para los enlaces), PUERTO, HOST.
+Todo salvo /health exige `Authorization: Bearer <TOKEN>`: sirve datos personales a la VLAN.
+Variables: TOKEN (obligatorio), VAULT (carpeta), OBSIDIAN_VAULT (nombre para los enlaces), PUERTO, HOST.
 """
 import datetime as dt
+import hmac
 import json
 import os
 import re
@@ -22,6 +24,7 @@ from zoneinfo import ZoneInfo
 TZ = ZoneInfo(os.environ.get("TZ", "Europe/Madrid"))
 VAULT = Path(os.environ.get("VAULT", "/vault"))
 NOMBRE = os.environ.get("OBSIDIAN_VAULT", "vault")
+TOKEN = os.environ.get("TOKEN", "")
 FUERA = {"900 Dev", "999 Archivo", "_Archivo", "Plantillas", "Claude"}
 
 LINEA = re.compile(r"^\s*[-*] \[[ /]\] (.*#task\b.*)$")
@@ -189,6 +192,8 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/health":
             ok = VAULT.is_dir()
             self._json(200 if ok else 500, {"ok": ok})
+        elif not hmac.compare_digest(self.headers.get("Authorization", "").encode(), f"Bearer {TOKEN}".encode()):
+            self._json(401, {"error": "falta el token"})
         elif url.path == "/tareas":
             try:
                 dias = int(parse_qs(url.query).get("dias", ["14"])[0])
@@ -216,4 +221,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if not TOKEN:
+        sys.exit("falta la variable TOKEN")
     ThreadingHTTPServer((os.environ.get("HOST", "0.0.0.0"), int(os.environ.get("PUERTO", "8080"))), Handler).serve_forever()

@@ -23,6 +23,15 @@ endpoints:
     alerts:
       - type: custom
 
+  - name: Glance
+    group: monitorizacion
+    url: "http://192.0.2.30:8080/api/healthz"
+    interval: 2m
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: custom
+
 # Trabajos que no se pueden sondear: empujan su resultado y Gatus avisa si dejan de hacerlo.
 # Copia semanal de pve-lab (scripts/copia-semanal).
 external-endpoints:

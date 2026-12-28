@@ -185,6 +185,7 @@
         mode: "0644"
       when: macvlan_shim is defined
       notify: Restart macvlan shim
+      tags: [macvlan_shim]
 
     - name: Enable and start the macvlan shim
       ansible.builtin.systemd:
@@ -193,6 +194,7 @@
         state: started
         daemon_reload: true
       when: macvlan_shim is defined
+      tags: [macvlan_shim]
 
     # --- Limpieza semanal de Docker ---
     # Las imágenes que se construyen o actualizan en el host (las propias, las

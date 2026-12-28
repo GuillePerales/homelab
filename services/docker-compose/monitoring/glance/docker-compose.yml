@@ -1,0 +1,36 @@
+# Glance — portada del homelab en docker-main. Toda la configuración es glance.yml; las direcciones y las claves
+# van en el .env. marcadores.yml (privado, fuera del repo) se deja a mano junto al compose.
+x-homelab:
+  hosts: [docker-main]
+
+networks:
+  srv-net:
+    external: true
+services:
+  glance:
+    container_name: glance
+    image: glanceapp/glance:v0.8.9@sha256:fc61df09f3fcd996df2a860687af6103556bcf88477c9b6a58b2754ef295a24a
+    restart: unless-stopped
+    user: "1000:1000"
+    mem_limit: 256m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      srv-net:
+        ipv4_address: ${CONTAINER_IP}
+    # Las variables de glance.yml llegan enteras desde el .env; los valores con $ van entre comillas simples
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./glance.yml:/app/config/glance.yml:ro
+      - ./marcadores.yml:/app/config/marcadores.yml:ro
+      - ./assets:/app/assets:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/healthz"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

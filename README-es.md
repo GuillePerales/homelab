@@ -231,6 +231,7 @@ En marcha en `docker-main` (y diun también en `docker-nas`):
 | mon-gatus-01 | Gatus | docker-main | 8080 | ✅ Operativo | Disponibilidad de los servicios con avisos a ntfy |
 | mon-diun-01 | diun | docker-main, docker-nas | — | ✅ Operativo | Avisa a ntfy de versiones nuevas de las imágenes en uso (no actualiza). Renovate, lanzado por un cron de Woodpecker, abre las PR que actualizan los compose |
 | mon-homarr-01 | Homarr | docker-main | 7575 | ✅ Operativo | Dashboard del homelab |
+| mon-glance-01 | Glance | docker-main | 8080 | ✅ Operativo | Portada: agenda, tareas, salud, media y estado del homelab desde sus API y Prometheus; sustituye a Homarr |
 | mon-check-01 | homelab-check | K3s (k3s-01) | — | ✅ Operativo | Imagen propia (build → Trivy → registro de Forgejo) que comprueba URLs y avisa a ntfy |
 | mon-beszel-01 | Beszel (hub + agentes) | docker-main; agentes en cada nodo, el NAS y los LXC con Docker | 8090 | ✅ Operativo | Monitorización de hardware: CPU, RAM, carga, red, temperaturas, S.M.A.R.T. y uso por contenedor, con historial |
 | mon-speedtest-01 | Speedtest Tracker | docker-main | 80 | ✅ Operativo | Tests programados de velocidad a Internet (cada 6 h); adelantado de la fase 8 |
@@ -274,6 +275,7 @@ Todavía planificado, fuera de la fase 8:
 | app-paperless-01 | Paperless-ngx | docker-main | Docker macvlan | ✅ Gestión documental con OCR y búsqueda en el texto; web solo en la red interna y con doble factor; documentos en el NAS (`documents/paperless`, bind NFS), base de datos en el disco del CT; exportación nocturna antes de la copia externa (timer de systemd); los datos de las facturas de luz, agua, calefacción e internet (importes, consumo, precios unitarios) se extraen a campos personalizados con un script pequeño sin dependencias (timer de systemd, sin LLM) |
 | app-agenda-01 | Agenda | docker-main | Docker macvlan | ✅ API propia para crear citas en el calendario de iCloud (CalDAV) desde Obsidian y la terminal |
 | app-salud-01 | Salud | docker-main | Docker macvlan | ✅ API propia que descarga a diario las métricas del Garmin (API personal de Garmin Connect) a SQLite para un panel de salud en Obsidian, con señales por reglas frente a la línea base propia y un informe mensual en PDF |
+| app-tareas-01 | Tareas | docker-nas | Docker macvlan | ✅ API pequeña de solo lectura que sirve a Glance las tareas con fecha, la watchlist y el entreno del vault de notas, con token |
 | app-finextract-01 | Finextract | docker-main | Docker macvlan | ✅ Herramienta propia que importa extractos bancarios (Excel/CSV que se dejan en una carpeta del NAS) a SQLite, sugiere categorías y concilia entre cuentas; web solo en la red interna y con una contraseña única; imagen construida en el host desde un repo privado, base de datos en el disco del CT; timers de systemd que importan los extractos nuevos y mandan por ntfy un recordatorio mensual y un aviso mensual del balance |
 | app-playlog-01 | playlog | docker-nas | Docker macvlan | ✅ API propia que importa a SQLite los ficheros de sesiones de juego que cada equipo deja en el NAS; Grafana la lee sin límite de retención |
 
@@ -410,7 +412,7 @@ Los datos salen cada noche con restic a una segunda máquina y a la nube; las im
 - `ai-openclaw-01` (LXC, 4GB) — Agente IA *(Phase 9)*
 
 **pve-main (16GB)**
-- `docker-main` (LXC, 6GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Agenda, Salud, Finextract, Paperless-ngx, Beszel, Speedtest Tracker
+- `docker-main` (LXC, 6GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Glance, Agenda, Salud, Finextract, Paperless-ngx, Beszel, Speedtest Tracker
 
 **pve-lab (32GB, a demanda y fuera del clúster)**
 - `k3s-01` (VM, 4GB, apagable) ✅ — K3s de un nodo: ArgoCD, Vault, cert-manager, Trivy Operator, homelab-check
