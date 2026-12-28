@@ -134,6 +134,38 @@
         compose_copia_datos: [data]
       tags: [homarr]
 
+- name: Deploy glance
+  hosts: docker-main
+  become: true
+  pre_tasks:
+    # marcadores.yml es privado y se pone a mano: sin él, Docker crearía una carpeta en su lugar
+    - name: Check the private bookmarks file
+      ansible.builtin.stat:
+        path: /opt/appdata/glance/compose/marcadores.yml
+      register: glance_marcadores
+      tags: [glance]
+    - name: Require the private bookmarks file
+      ansible.builtin.assert:
+        that: glance_marcadores.stat.isreg | default(false)
+        fail_msg: "Falta /opt/appdata/glance/compose/marcadores.yml"
+        quiet: true
+      tags: [glance]
+    - name: Create the assets directory
+      ansible.builtin.file:
+        path: /opt/appdata/glance/compose/assets
+        state: directory
+        mode: "0755"
+      tags: [glance]
+  roles:
+    - role: compose_copia
+      vars:
+        compose_copia_proyecto: glance
+        compose_copia_ruta: monitoring/glance
+        compose_copia_ficheros: [glance.yml, assets/es.js, assets/estilo.css, assets/mularr.ico]
+        compose_copia_puerto: 8080
+        compose_copia_salud: /api/healthz
+      tags: [glance]
+
 - name: Deploy seerr
   hosts: docker-main
   become: true

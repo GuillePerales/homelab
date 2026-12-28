@@ -1,0 +1,1881 @@
+# Portada del homelab. Las direcciones van en variables: el repo es público.
+server:
+  port: 8080
+  assets-path: ${GLANCE_ASSETS}
+
+# Contraseña del panel: el hash sale de `glance password:hash` y el secreto de `glance secret:make`
+auth:
+  secret-key: ${GLANCE_SECRET}
+  users:
+    ${GLANCE_USER}:
+      password-hash: ${GLANCE_HASH}
+
+document:
+  head: |
+    <script defer src="/assets/es.js"></script>
+
+theme:
+  custom-css-file: /assets/estilo.css
+  # Catppuccin Mocha, el tema del escritorio; los colores de las tarjetas salen de estilo.css
+  background-color: 240 21 15
+  primary-color: 267 84 81
+  positive-color: 115 54 76
+  negative-color: 343 81 75
+  contrast-multiplier: 1.2
+
+pages:
+  - name: Inicio
+    width: wide
+    columns:
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Tiempo
+            cache: 15m
+            url: https://api.open-meteo.com/v1/forecast?latitude=${GLANCE_LAT}&longitude=${GLANCE_LON}&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,weather_code,is_day&forecast_hours=10&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=Europe%2FMadrid
+            template: |
+              {{ define "ic" }}{{ if eq . 0 }}clear-day{{ else if le . 2 }}partly-cloudy-day{{ else if eq . 3 }}overcast{{ else if le . 48 }}fog{{ else if le . 57 }}drizzle{{ else if le . 67 }}rain{{ else if le . 77 }}snow{{ else if le . 82 }}rain{{ else if le . 86 }}snow{{ else }}thunderstorms{{ end }}{{ end }}
+              {{ define "txt" }}{{ if eq . 0 }}Despejado{{ else if eq . 1 }}Casi despejado{{ else if eq . 2 }}Parcialmente nublado{{ else if eq . 3 }}Cubierto{{ else if le . 48 }}Niebla{{ else if le . 57 }}Llovizna{{ else if le . 67 }}Lluvia{{ else if le . 77 }}Nieve{{ else if le . 82 }}Chubascos{{ else if le . 86 }}Nevadas{{ else }}Tormenta{{ end }}{{ end }}
+              {{ define "dia" }}{{ if eq . "Mon" }}LUN{{ else if eq . "Tue" }}MAR{{ else if eq . "Wed" }}MIÉ{{ else if eq . "Thu" }}JUE{{ else if eq . "Fri" }}VIE{{ else if eq . "Sat" }}SÁB{{ else }}DOM{{ end }}{{ end }}
+              {{ $j := .JSON }}
+              <div class="flex items-center gap-15">
+                <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ if and (eq ($j.Int "current.is_day") 0) (le ($j.Int "current.weather_code") 2) }}{{ if eq ($j.Int "current.weather_code") 0 }}clear-night{{ else }}partly-cloudy-night{{ end }}{{ else }}{{ template "ic" ($j.Int "current.weather_code") }}{{ end }}.svg" alt="" width="56" height="56">
+                <span class="color-highlight" style="font-size:3rem">{{ printf "%.0f" ($j.Float "current.temperature_2m") }}°</span>
+                <div class="min-width-0"><div class="color-highlight">{{ template "txt" ($j.Int "current.weather_code") }}</div><div class="size-h6 color-subdue">Sensación de {{ printf "%.0f" ($j.Float "current.apparent_temperature") }}°</div></div>
+              </div>
+              {{ $lo := $j.Float "daily.temperature_2m_min.0" }}{{ $hi := $j.Float "daily.temperature_2m_max.0" }}
+              {{ if lt ($j.Float "daily.temperature_2m_min.1") $lo }}{{ $lo = $j.Float "daily.temperature_2m_min.1" }}{{ end }}{{ if gt ($j.Float "daily.temperature_2m_max.1") $hi }}{{ $hi = $j.Float "daily.temperature_2m_max.1" }}{{ end }}
+              {{ if lt ($j.Float "daily.temperature_2m_min.2") $lo }}{{ $lo = $j.Float "daily.temperature_2m_min.2" }}{{ end }}{{ if gt ($j.Float "daily.temperature_2m_max.2") $hi }}{{ $hi = $j.Float "daily.temperature_2m_max.2" }}{{ end }}
+              {{ if lt ($j.Float "daily.temperature_2m_min.3") $lo }}{{ $lo = $j.Float "daily.temperature_2m_min.3" }}{{ end }}{{ if gt ($j.Float "daily.temperature_2m_max.3") $hi }}{{ $hi = $j.Float "daily.temperature_2m_max.3" }}{{ end }}
+              {{ if lt ($j.Float "daily.temperature_2m_min.4") $lo }}{{ $lo = $j.Float "daily.temperature_2m_min.4" }}{{ end }}{{ if gt ($j.Float "daily.temperature_2m_max.4") $hi }}{{ $hi = $j.Float "daily.temperature_2m_max.4" }}{{ end }}
+              {{ $amp := sub $hi $lo }}{{ if le $amp 0.0 }}{{ $amp = 1.0 }}{{ end }}
+              <ul class="list list-gap-4 margin-top-15 collapsible-container" data-collapse-after="0">
+                <li>
+              <div class="flex justify-between text-center margin-top-15" style="border-block:1px solid var(--ctp-surface0);padding:10px 4px">
+                <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.2") }}</div><div>{{ if and (eq ($j.Int "hourly.is_day.2") 0) (le ($j.Int "hourly.weather_code.2") 2) }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ if eq ($j.Int "hourly.weather_code.2") 0 }}clear-night{{ else }}partly-cloudy-night{{ end }}.svg" alt="" width="32" height="32">{{ else }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "hourly.weather_code.2") }}.svg" alt="" width="32" height="32">{{ end }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.2") }}°</div></div>
+                <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.4") }}</div><div>{{ if and (eq ($j.Int "hourly.is_day.4") 0) (le ($j.Int "hourly.weather_code.4") 2) }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ if eq ($j.Int "hourly.weather_code.4") 0 }}clear-night{{ else }}partly-cloudy-night{{ end }}.svg" alt="" width="32" height="32">{{ else }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "hourly.weather_code.4") }}.svg" alt="" width="32" height="32">{{ end }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.4") }}°</div></div>
+                <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.6") }}</div><div>{{ if and (eq ($j.Int "hourly.is_day.6") 0) (le ($j.Int "hourly.weather_code.6") 2) }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ if eq ($j.Int "hourly.weather_code.6") 0 }}clear-night{{ else }}partly-cloudy-night{{ end }}.svg" alt="" width="32" height="32">{{ else }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "hourly.weather_code.6") }}.svg" alt="" width="32" height="32">{{ end }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.6") }}°</div></div>
+                <div><div class="size-h6 color-subdue">{{ findMatch `[0-9]{2}:[0-9]{2}$` ($j.String "hourly.time.8") }}</div><div>{{ if and (eq ($j.Int "hourly.is_day.8") 0) (le ($j.Int "hourly.weather_code.8") 2) }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ if eq ($j.Int "hourly.weather_code.8") 0 }}clear-night{{ else }}partly-cloudy-night{{ end }}.svg" alt="" width="32" height="32">{{ else }}<img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "hourly.weather_code.8") }}.svg" alt="" width="32" height="32">{{ end }}</div><div class="color-highlight">{{ printf "%.0f" ($j.Float "hourly.temperature_2m.8") }}°</div></div>
+              </div>
+                </li>
+                {{ $mn := $j.Float "daily.temperature_2m_min.0" }}{{ $mx := $j.Float "daily.temperature_2m_max.0" }}
+                <li class="flex items-center gap-10">
+                  <span class="size-h6" style="width:3.5ch">HOY</span>
+                  <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "daily.weather_code.0") }}.svg" alt="" width="26" height="26">
+                  <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:var(--ctp-surface0)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,var(--ctp-sky),var(--ctp-peach))"></span></span>
+                  <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
+                </li>
+                {{ $mn := $j.Float "daily.temperature_2m_min.1" }}{{ $mx := $j.Float "daily.temperature_2m_max.1" }}
+                <li class="flex items-center gap-10">
+                  <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.1" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
+                  <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "daily.weather_code.1") }}.svg" alt="" width="26" height="26">
+                  <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:var(--ctp-surface0)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,var(--ctp-sky),var(--ctp-peach))"></span></span>
+                  <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
+                </li>
+                {{ $mn := $j.Float "daily.temperature_2m_min.2" }}{{ $mx := $j.Float "daily.temperature_2m_max.2" }}
+                <li class="flex items-center gap-10">
+                  <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.2" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
+                  <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "daily.weather_code.2") }}.svg" alt="" width="26" height="26">
+                  <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:var(--ctp-surface0)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,var(--ctp-sky),var(--ctp-peach))"></span></span>
+                  <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
+                </li>
+                {{ $mn := $j.Float "daily.temperature_2m_min.3" }}{{ $mx := $j.Float "daily.temperature_2m_max.3" }}
+                <li class="flex items-center gap-10">
+                  <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.3" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
+                  <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "daily.weather_code.3") }}.svg" alt="" width="26" height="26">
+                  <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:var(--ctp-surface0)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,var(--ctp-sky),var(--ctp-peach))"></span></span>
+                  <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
+                </li>
+                {{ $mn := $j.Float "daily.temperature_2m_min.4" }}{{ $mx := $j.Float "daily.temperature_2m_max.4" }}
+                <li class="flex items-center gap-10">
+                  <span class="size-h6" style="width:3.5ch">{{ template "dia" ($j.String "daily.time.4" | parseTime "2006-01-02" | formatTime "Mon") }}</span>
+                  <img src="https://cdn.jsdelivr.net/npm/@bybas/weather-icons@2.0.0/production/fill/all/{{ template "ic" ($j.Int "daily.weather_code.4") }}.svg" alt="" width="26" height="26">
+                  <span class="color-subdue text-right" style="width:3.5ch">{{ printf "%.0f" $mn }}°</span>
+                  <span class="grow" style="position:relative;height:6px;border-radius:3px;background:var(--ctp-surface0)"><span style="position:absolute;top:0;bottom:0;border-radius:3px;left:{{ printf "%.0f" (div (mul (sub $mn $lo) 100.0) $amp) }}%;width:{{ printf "%.0f" (div (mul (sub $mx $mn) 100.0) $amp) }}%;background:linear-gradient(90deg,var(--ctp-sky),var(--ctp-peach))"></span></span>
+                  <span class="color-highlight" style="width:3.5ch">{{ printf "%.0f" $mx }}°</span>
+                </li>
+              </ul>
+
+          - type: calendar
+            title: Calendario
+            first-day-of-week: monday
+
+          - type: custom-api
+            title: Agenda
+            cache: 10m
+            url: ${AGENDA_URL}/proximos?dias=7
+            template: |
+              {{ define "dia" }}{{ if eq . "Mon" }}lun{{ else if eq . "Tue" }}mar{{ else if eq . "Wed" }}mié{{ else if eq . "Thu" }}jue{{ else if eq . "Fri" }}vie{{ else if eq . "Sat" }}sáb{{ else }}dom{{ end }}{{ end }}
+              {{ $hoy := now | formatTime "2006-01-02" }}
+              {{ $manana := offsetNow "24h" | formatTime "2006-01-02" }}
+              {{ $previo := "" }}
+              {{ $d := now | formatTime "Mon" }}{{ $resto := "0h" }}
+              {{ if eq $d "Mon" }}{{ $resto = "144h" }}{{ else if eq $d "Tue" }}{{ $resto = "120h" }}{{ else if eq $d "Wed" }}{{ $resto = "96h" }}{{ else if eq $d "Thu" }}{{ $resto = "72h" }}{{ else if eq $d "Fri" }}{{ $resto = "48h" }}{{ else if eq $d "Sat" }}{{ $resto = "24h" }}{{ end }}
+              {{ $domingo := offsetNow $resto | formatTime "2006-01-02" }}
+              <ul class="list list-gap-4 collapsible-container" data-collapse-after="10">
+                {{ range .JSON.Array "eventos" }}
+                  {{ $f := .String "fecha" }}
+                  {{ if le $f $domingo }}
+                  {{ if lt $f $hoy }}{{ $f = $hoy }}{{ end }}
+                  <li>
+                    {{ if ne $f $previo }}
+                      <div class="size-h6 margin-top-10" style="color:var(--ctp-yellow)">{{ if eq $f $hoy }}HOY{{ else if eq $f $manana }}MAÑANA{{ else }}{{ template "dia" ($f | parseTime "2006-01-02" | formatTime "Mon") }} {{ $f | parseTime "2006-01-02" | formatTime "02/01" }}{{ end }}</div>
+                      {{ $previo = $f }}
+                    {{ end }}
+                    <div class="flex gap-10">
+                      <span class="shrink-0 color-subdue" style="width:5ch">{{ if .String "inicio" }}{{ .String "inicio" }}{{ else }}día{{ end }}</span>
+                      <span class="text-truncate color-highlight" title="{{ .String "calendario" }}">{{ if .String "titulo" }}{{ .String "titulo" }}{{ else }}(sin título){{ end }}</span>
+                    </div>
+                  </li>
+                  {{ end }}
+                {{ else }}
+                  <li class="color-subdue">{{ if eq .Response.StatusCode 200 }}Sin citas esta semana{{ else }}La agenda no responde{{ end }}</li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: Tareas
+            cache: 5m
+            url: ${TAREAS_URL}/tareas?dias=14
+            headers:
+              Authorization: Bearer ${TAREAS_TOKEN}
+            template: |
+              {{ $r := . }}
+              {{ with $r.JSON.Array "vencidas" }}
+                <div class="size-h6 margin-top-10" style="color:var(--ctp-red)">VENCIDAS · {{ len . }}</div>
+                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
+                  {{ range . }}
+                    <li class="flex gap-10">
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
+                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
+                    </li>
+                  {{ end }}
+                </ul>
+              {{ end }}
+              {{ with $r.JSON.Array "hoy" }}
+                <div class="size-h6 margin-top-10" style="color:var(--ctp-yellow)">HOY · {{ len . }}</div>
+                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
+                  {{ range . }}
+                    <li class="flex gap-10">
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
+                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
+                    </li>
+                  {{ end }}
+                </ul>
+              {{ end }}
+              {{ with $r.JSON.Array "proximas" }}
+                <div class="size-h6 margin-top-10" style="color:var(--ctp-blue)">PRÓXIMOS 14 DÍAS · {{ len . }}</div>
+                <ul class="list list-gap-4 collapsible-container" data-collapse-after="6">
+                  {{ range . }}
+                    <li class="flex gap-10">
+                      <span class="shrink-0" style="color:{{ if eq (.String "prioridad") "P1" }}var(--ctp-red){{ else if eq (.String "prioridad") "P2" }}var(--ctp-yellow){{ else }}var(--ctp-overlay0){{ end }}" title="{{ .String "prioridad" }}">●</span>
+                      <a class="grow min-width-0 text-truncate-2-lines color-highlight" href="{{ .String "url" | safeURL }}" title="{{ .String "titulo" }}">{{ .String "titulo" }}</a>
+                      <span class="shrink-0 color-subdue">{{ .String "fecha" | parseTime "2006-01-02" | formatTime "02/01" }}</span>
+                    </li>
+                  {{ end }}
+                </ul>
+              {{ end }}
+              {{ if ne .Response.StatusCode 200 }}<div class="color-subdue">El servicio de tareas no responde</div>
+              {{ else if and (not (.JSON.Array "vencidas")) (not (.JSON.Array "hoy")) (not (.JSON.Array "proximas")) }}<div class="color-subdue">Nada pendiente</div>{{ end }}
+
+          - type: custom-api
+            title: Salud
+            title-url: ${SALUD_URL}
+            cache: 15m
+            options:
+              salud: ${SALUD_URL}
+              tareas: ${TAREAS_URL}
+              token: ${TAREAS_TOKEN}
+            template: |
+              {{ $desde := (now.AddDate 0 0 -20).Format "2006-01-02" }}
+              {{ $d := newRequest (concat (.Options.StringOr "salud" "") "/dias") | withParameter "desde" $desde | getResponse }}
+              {{ $e := newRequest (concat (.Options.StringOr "tareas" "") "/entreno") | withHeader "Authorization" (concat "Bearer " (.Options.StringOr "token" "")) | getResponse }}
+              {{ if eq $e.Response.StatusCode 200 }}
+                {{ if $e.JSON.Bool "empezado" }}
+                  <div class="size-h6 color-subdue">HOY · SEMANA {{ $e.JSON.Int "semana" }} DE {{ $e.JSON.Int "total" }}</div>
+                {{ else }}
+                  <div class="size-h6 color-subdue">EL PLAN EMPIEZA EL {{ replaceMatches `^\d+-(\d\d)-(\d\d)$` `$2/$1` ($e.JSON.String "inicio") }}</div>
+                {{ end }}
+                <a class="color-highlight block" href="{{ $e.JSON.String "url" | safeURL }}">{{ $e.JSON.String "hoy.sesion" }}</a>
+                <div class="size-h6 color-subdue">{{ $e.JSON.String "hoy.hora" }}</div>
+              {{ else }}
+                <div class="color-subdue">Sin plan de entrenamiento</div>
+              {{ end }}
+              {{ if eq $d.Response.StatusCode 200 }}
+                {{ $fecha := "" }}{{ $pasos := 0 }}{{ $fc := 0 }}{{ $bb := 0 }}{{ $sueno := 0 }}{{ $nota := "" }}
+                {{ range $d.JSON.Array "dias" }}
+                  {{ $fecha = .String "fecha" }}
+                  {{ $pasos = .Int "actividad.pasos" }}{{ $fc = .Int "fc.reposo" }}{{ $bb = .Int "body_battery.max" }}
+                  {{ if gt (.Int "sueno.total_min") 0 }}{{ $sueno = .Int "sueno.total_min" }}{{ $nota = .String "fecha" }}{{ end }}
+                {{ end }}
+                {{ if eq $fecha "" }}
+                  <div class="color-subdue margin-top-10">Sin datos del reloj en 20 días</div>
+                {{ else }}
+                  <div class="flex justify-between margin-top-15 text-center">
+                    <div><div class="size-h3" style="color:var(--ctp-blue)">{{ $pasos | formatNumber }}</div><div class="size-h6">PASOS</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-red)">{{ $fc }}</div><div class="size-h6">FC REPOSO</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-green)">{{ $bb }}</div><div class="size-h6">BATERÍA</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ if gt $sueno 0 }}{{ div $sueno 60 }}h{{ printf "%02d" (sub $sueno (mul (div $sueno 60) 60)) }}{{ else }}–{{ end }}</div><div class="size-h6">SUEÑO</div></div>
+                  </div>
+                  <div class="size-h6 margin-top-10 {{ if lt $fecha ((now.AddDate 0 0 -1).Format "2006-01-02") }}color-negative{{ else }}color-subdue{{ end }}">Datos del {{ replaceMatches `^\d+-(\d\d)-(\d\d)$` `$2/$1` $fecha }}{{ if and (ne $nota "") (ne $nota $fecha) }} · sueño del {{ replaceMatches `^\d+-(\d\d)-(\d\d)$` `$2/$1` $nota }}{{ end }}</div>
+                {{ end }}
+              {{ else }}
+                <div class="color-subdue margin-top-10">El servicio de salud no responde</div>
+              {{ end }}
+
+          - type: custom-api
+            title: Precio de la luz · hoy
+            cache: 10m
+            template: |
+              {{ $hoy := now.Format "2006-01-02" }}
+              {{ $r := newRequest "https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real" | withParameter "start_date" (concat $hoy "T00:00") | withParameter "end_date" (concat $hoy "T23:59") | withParameter "time_trunc" "hour" | getResponse }}
+              {{ $v := $r.JSON.Array `included.#(type=="PVPC").attributes.values` }}
+              {{ if or (ne $r.Response.StatusCode 200) (eq (len $v) 0) }}
+                <div class="color-subdue">Red Eléctrica no responde</div>
+              {{ else }}
+                {{ $min := 100000.0 }}{{ $max := 0.0 }}{{ $hmin := "" }}{{ $hmax := "" }}{{ $ahora := 0.0 }}
+                {{ $marca := now.Format "2006-01-02T15" }}
+                {{ range $v }}
+                  {{ $p := .Float "value" }}{{ $h := findSubmatch `T(\d\d)` (.String "datetime") }}
+                  {{ if lt $p $min }}{{ $min = $p }}{{ $hmin = $h }}{{ end }}
+                  {{ if gt $p $max }}{{ $max = $p }}{{ $hmax = $h }}{{ end }}
+                  {{ if eq (findMatch `^\d{4}-\d\d-\d\dT\d\d` (.String "datetime")) $marca }}{{ $ahora = $p }}{{ end }}
+                {{ end }}
+                {{ $t := div (sub $max $min) 3.0 }}
+                <div class="flex justify-between text-center">
+                  <div><div class="size-h3 color-highlight">{{ printf "%.3f" (div $ahora 1000.0) }}</div><div class="size-h6">AHORA €/kWh</div></div>
+                  <div><div class="size-h3" style="color:var(--ctp-green)">{{ $hmin }}h</div><div class="size-h6">MÁS BARATA</div></div>
+                  <div><div class="size-h3" style="color:var(--ctp-red)">{{ $hmax }}h</div><div class="size-h6">MÁS CARA</div></div>
+                </div>
+                <div style="display:flex;align-items:flex-end;gap:2px;height:48px;margin-top:12px">
+                  {{ range $v }}
+                    {{ $p := .Float "value" }}
+                    <span title="{{ findSubmatch `T(\d\d)` (.String "datetime") }}h: {{ printf "%.3f" (div $p 1000.0) }} €/kWh" style="flex:1;border-radius:2px;height:{{ printf "%.0f" (div (mul $p 100.0) $max) }}%;background:var(--ctp-{{ if lt $p (add $min $t) }}green{{ else if lt $p (add $min (mul $t 2.0)) }}yellow{{ else }}red{{ end }});opacity:{{ if eq (findMatch `^\d{4}-\d\d-\d\dT\d\d` (.String "datetime")) $marca }}1{{ else }}.45{{ end }}"></span>
+                  {{ end }}
+                </div>
+                <div class="size-h6 color-subdue margin-top-10">Tarifa regulada (PVPC), sin impuestos ni potencia</div>
+              {{ end }}
+
+          - type: markets
+            title: Mercados
+            cache: 15m
+            markets:
+              - symbol: ^GSPC
+                name: S&P 500
+              - symbol: ^IXIC
+                name: Nasdaq
+              - symbol: ^DJI
+                name: Dow Jones
+              - symbol: ^990100-USD-STRD
+                name: MSCI World
+              - symbol: ^IBEX
+                name: IBEX 35
+
+          - type: custom-api
+            title: Gratis en Epic
+            cache: 1h
+            url: https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=es-ES&country=ES&allowCountries=ES
+            template: |
+              <ul class="list list-gap-10">
+              {{ range .JSON.Array "data.Catalog.searchStore.elements" }}
+                {{ if eq (.String "promotions.promotionalOffers.0.promotionalOffers.0.discountSetting.discountPercentage") "0" }}
+                  {{ $slug := .String "catalogNs.mappings.0.pageSlug" }}{{ if eq $slug "" }}{{ $slug = .String "productSlug" }}{{ end }}
+                  <li class="flex items-center gap-10">
+                    <img src="{{ .String "keyImages.#(type==\"OfferImageWide\").url" }}?w=240&resize=1" alt="" style="width:80px;aspect-ratio:16/9;object-fit:cover;border-radius:5px">
+                    <div class="min-width-0">
+                      {{ if and (ne $slug "") (ne $slug "[]") }}<a class="block text-truncate color-highlight" href="https://store.epicgames.com/es-ES/p/{{ $slug }}" target="_blank" rel="noreferrer">{{ .String "title" }}</a>{{ else }}<span class="block text-truncate color-highlight">{{ .String "title" }}</span>{{ end }}
+                      <span class="size-h6" style="color:var(--ctp-green)">gratis hasta el {{ .String "promotions.promotionalOffers.0.promotionalOffers.0.endDate" | parseTime "rfc3339" | formatTime "02/01" }}</span>
+                    </div>
+                  </li>
+                {{ end }}
+              {{ end }}
+              {{ range .JSON.Array "data.Catalog.searchStore.elements" }}
+                {{ if eq (.String "promotions.upcomingPromotionalOffers.0.promotionalOffers.0.discountSetting.discountPercentage") "0" }}
+                  {{ $slug := .String "catalogNs.mappings.0.pageSlug" }}{{ if eq $slug "" }}{{ $slug = .String "productSlug" }}{{ end }}
+                  <li class="flex items-center gap-10">
+                    <img src="{{ .String "keyImages.#(type==\"OfferImageWide\").url" }}?w=240&resize=1" alt="" style="width:80px;aspect-ratio:16/9;object-fit:cover;border-radius:5px">
+                    <div class="min-width-0">
+                      {{ if and (ne $slug "") (ne $slug "[]") }}<a class="block text-truncate color-highlight" href="https://store.epicgames.com/es-ES/p/{{ $slug }}" target="_blank" rel="noreferrer">{{ .String "title" }}</a>{{ else }}<span class="block text-truncate color-highlight">{{ .String "title" }}</span>{{ end }}
+                      <span class="size-h6" style="color:var(--ctp-overlay0)">a partir del {{ .String "promotions.upcomingPromotionalOffers.0.promotionalOffers.0.startDate" | parseTime "rfc3339" | formatTime "02/01" }}</span>
+                    </div>
+                  </li>
+                {{ end }}
+              {{ end }}
+              </ul>
+
+      - size: full
+        widgets:
+          - type: search
+            title: Buscar
+            placeholder: Escribe para buscar…
+            search-engine: google
+            autofocus: true
+
+          - type: videos
+            title: Vídeos
+            cache: 1h
+            limit: 20
+            channels: ${YOUTUBE_CANALES}
+
+          - type: group
+            widgets:
+              - type: reddit
+                show-thumbnails: true
+                title: r/selfhosted
+                subreddit: selfhosted
+                limit: 10
+                collapse-after: 6
+              - type: reddit
+                show-thumbnails: true
+                title: r/homelab
+                subreddit: homelab
+                limit: 10
+                collapse-after: 6
+              - type: reddit
+                show-thumbnails: true
+                title: r/DataHoarder
+                subreddit: DataHoarder
+                limit: 10
+                collapse-after: 6
+              - type: reddit
+                show-thumbnails: true
+                title: r/HomeServer
+                subreddit: HomeServer
+                limit: 10
+                collapse-after: 6
+              - type: hacker-news
+                title: Hacker News
+                limit: 10
+                collapse-after: 6
+              - type: rss
+                title: TLDR
+                limit: 24
+                collapse-after: 6
+                cache: 1h
+                feeds:
+                  - url: https://tldr.tech/api/rss/tech
+                    title: TLDR
+                  - url: https://tldr.tech/api/rss/ai
+                    title: TLDR AI
+                  - url: https://tldr.tech/api/rss/devops
+                    title: TLDR DevOps
+                  - url: https://tldr.tech/api/rss/data
+                    title: TLDR Data
+              - type: rss
+                title: Videojuegos
+                limit: 20
+                collapse-after: 6
+                cache: 30m
+                feeds:
+                  - url: https://www.eurogamer.es/feed
+                    title: Eurogamer
+                  - url: https://www.3djuegos.com/feedburner.xml
+                    title: 3DJuegos
+                  - url: https://www.vidaextra.com/feedburner.xml
+                    title: Vida Extra
+                  - url: https://www.anaitgames.com/feed
+                    title: AnaitGames
+              - type: rss
+                title: Actualidad
+                style: detailed-list
+                limit: 20
+                collapse-after: 5
+                cache: 30m
+                feeds:
+                  - url: https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada
+                    title: El País
+                  - url: https://www.eldiario.es/rss/
+                    title: elDiario.es
+                  - url: https://feeds.bbci.co.uk/mundo/rss.xml
+                    title: BBC Mundo
+
+          - type: custom-api
+            title: Multimedia
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_success` | getResponse }}
+              {{ $t := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_duration_seconds` | getResponse }}
+              {{ $d := $t.JSON.Array "data.result" }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum by (name) (container_memory_working_set_bytes{name!=""})` | getResponse }}
+              {{ $pve := newRequest (concat $p "/api/v1/query") | withParameter "query" `min(pve_up{job="pve",id=~"node/.*"})` | getResponse }}
+              {{ $gra := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="grafana"}` | getResponse }}
+              {{ $s := $a.JSON.Array "data.result" }}
+              {{ $r := $b.JSON.Array "data.result" }}
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:1.4rem 2.4rem">
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Jellyfin" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Jellyfin" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(jellyfin)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${JELLYFIN_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jellyfin.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Jellyfin</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Seerr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Seerr" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(seerr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SEERR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jellyseerr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Seerr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Sonarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Sonarr" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(sonarr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SONARR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/sonarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Sonarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Radarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Radarr" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(radarr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${RADARR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/radarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Radarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Lidarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Lidarr" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(lidarr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${LIDARR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/lidarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Lidarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Bazarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Bazarr" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(bazarr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${BAZARR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bazarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Bazarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Prowlarr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Prowlarr" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(prowlarr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${PROWLARR_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prowlarr.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Prowlarr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "qBittorrent" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "qBittorrent" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(qbittorrent|gluetun-qbittorrent)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${QBITTORRENT_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/qbittorrent.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">qBittorrent</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Mularr" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Mularr" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(mularr|gluetun-mularr)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${MULARR_URL}" class="flex items-center gap-10">
+                <img src="/assets/mularr.ico" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Mularr</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Shelfmark" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Shelfmark" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(shelfmark)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SHELFMARK_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/shelfmark.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Shelfmark</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Romm" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Romm" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(romm|romm-db)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${ROMM_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/romm.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Romm</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              <a href="${JDOWNLOADER_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jdownloader2.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">JDownloader</span></span>
+              </a>
+              </div>
+
+          - type: custom-api
+            title: Archivos y personal
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_success` | getResponse }}
+              {{ $t := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_duration_seconds` | getResponse }}
+              {{ $d := $t.JSON.Array "data.result" }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum by (name) (container_memory_working_set_bytes{name!=""})` | getResponse }}
+              {{ $pve := newRequest (concat $p "/api/v1/query") | withParameter "query" `min(pve_up{job="pve",id=~"node/.*"})` | getResponse }}
+              {{ $gra := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="grafana"}` | getResponse }}
+              {{ $s := $a.JSON.Array "data.result" }}
+              {{ $r := $b.JSON.Array "data.result" }}
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:1.4rem 2.4rem">
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Immich" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Immich" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(immich-.*)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${IMMICH_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/immich.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Immich</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Paperless-ngx" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Paperless-ngx" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(paperless-.*)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${PAPERLESS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/paperless-ngx.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Paperless-ngx</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Calibre-Web" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Calibre-Web" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(calibre-web-automated)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${CWA_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/calibre-web.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Calibre-Web</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Syncthing" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Syncthing" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(syncthing)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SYNCTHING_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/syncthing.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Syncthing</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Finextract" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Finextract" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(finextract)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${FINEXTRACT_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/firefly-iii.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Finextract</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Salud" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Salud" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(salud)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SALUD_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/actual-budget.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Salud</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Agenda" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Agenda" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(agenda)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${AGENDA_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/google-calendar.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Agenda</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              </div>
+
+          - type: custom-api
+            title: Infraestructura
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_success` | getResponse }}
+              {{ $t := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_duration_seconds` | getResponse }}
+              {{ $d := $t.JSON.Array "data.result" }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum by (name) (container_memory_working_set_bytes{name!=""})` | getResponse }}
+              {{ $pve := newRequest (concat $p "/api/v1/query") | withParameter "query" `min(pve_up{job="pve",id=~"node/.*"})` | getResponse }}
+              {{ $gra := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="grafana"}` | getResponse }}
+              {{ $s := $a.JSON.Array "data.result" }}
+              {{ $r := $b.JSON.Array "data.result" }}
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:1.4rem 2.4rem">
+              {{ $ok := -1 }}
+              {{ $ok = $pve.JSON.Int "data.result.0.value.1" }}
+              <a href="${PROXMOX_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">pve-main</span><span class="block size-h6 color-subdue"></span></span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "TrueNAS" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "TrueNAS" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              <a href="${TRUENAS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/truenas-scale.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">TrueNAS</span><span class="block size-h6 color-subdue"></span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "OPNsense" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "OPNsense" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              <a href="${OPNSENSE_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/opnsense.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">OPNsense</span><span class="block size-h6 color-subdue"></span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "PBS" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "PBS" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(pbs)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${PBS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">PBS</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Portainer" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Portainer" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(portainer)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${PORTAINER_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/portainer.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Portainer</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Forgejo" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Forgejo" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(forgejo)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${FORGEJO_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/forgejo.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Forgejo</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Woodpecker" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Woodpecker" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(woodpecker-server|woodpecker-agent)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${WOODPECKER_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/woodpecker-ci.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Woodpecker</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "ntfy" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "ntfy" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(ntfy)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${NTFY_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/ntfy.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">ntfy</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $n_pve_router := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="node",host="pve-router"}` | getResponse }}
+              <a href="${PVE_ROUTER_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">pve-router</span></span>
+                {{ if eq ($n_pve_router.JSON.String "data.result.0.value.1") "1" }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-green)">✓</span>{{ else }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-red)">✕</span>{{ end }}
+              </a>
+              {{ $n_pve_aux := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="node",host="pve-aux"}` | getResponse }}
+              <a href="${PVE_AUX_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">pve-aux</span></span>
+                {{ if eq ($n_pve_aux.JSON.String "data.result.0.value.1") "1" }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-green)">✓</span>{{ else }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-red)">✕</span>{{ end }}
+              </a>
+              {{ $n_pve_lab := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="node",host="pve-lab"}` | getResponse }}
+              <a href="${PVE_LAB_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">pve-lab</span></span>
+                {{ if eq ($n_pve_lab.JSON.String "data.result.0.value.1") "1" }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-green)">✓</span>{{ else }}<span class="shrink-0 size-h6 color-subdue">apagado</span>{{ end }}
+              </a>
+              {{ $ag := newRequest (concat $p "/api/v1/query") | withParameter "query" `adguard_running` | getResponse }}
+              <a href="${ADGUARD_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/adguard-home.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">AdGuard</span></span>
+                {{ if eq ($ag.JSON.String "data.result.0.value.1") "1" }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-green)">✓</span>{{ else }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-red)">✕</span>{{ end }}
+              </a>
+              <a href="${SWITCH_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tp-link.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Switch</span></span>
+              </a>
+              <a href="${TAILSCALE_ADMIN_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tailscale-light.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Tailscale</span></span>
+              </a>
+              <a href="${OPNSENSE_WOL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/opnsense.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Wake-on-LAN</span></span>
+              </a>
+              </div>
+
+          - type: custom-api
+            title: Monitorización
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_success` | getResponse }}
+              {{ $t := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_duration_seconds` | getResponse }}
+              {{ $d := $t.JSON.Array "data.result" }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum by (name) (container_memory_working_set_bytes{name!=""})` | getResponse }}
+              {{ $pve := newRequest (concat $p "/api/v1/query") | withParameter "query" `min(pve_up{job="pve",id=~"node/.*"})` | getResponse }}
+              {{ $gra := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="grafana"}` | getResponse }}
+              {{ $s := $a.JSON.Array "data.result" }}
+              {{ $r := $b.JSON.Array "data.result" }}
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:1.4rem 2.4rem">
+              {{ $ok := -1 }}
+              {{ $ok = $gra.JSON.Int "data.result.0.value.1" }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(grafana)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${GRAFANA_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grafana.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Grafana</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Prometheus" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Prometheus" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(prometheus)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${PROMETHEUS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prometheus.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Prometheus</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Alertmanager" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Alertmanager" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(alertmanager)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${ALERTMANAGER_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/alertmanager.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Alertmanager</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "vmalert" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "vmalert" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(vmalert)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${VMALERT_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/victorialogs.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">vmalert</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "VictoriaLogs" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "VictoriaLogs" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(victorialogs)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${VICTORIALOGS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/victorialogs.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">VictoriaLogs</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(gatus)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              {{ if gt $m 0.0 }}{{ $ok = 1 }}{{ else }}{{ $ok = 0 }}{{ end }}
+              <a href="${GATUS_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/gatus.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Gatus</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Beszel" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Beszel" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(beszel)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${BESZEL_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/beszel.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Beszel</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ range $s }}{{ if eq (.String "metric.service") "Speedtest Tracker" }}{{ $ok = .Int "value.1" }}{{ end }}{{ end }}
+              {{ $ms := -1.0 }}{{ range $d }}{{ if eq (.String "metric.service") "Speedtest Tracker" }}{{ $ms = mul (.Float "value.1") 1000.0 }}{{ end }}{{ end }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(speedtest-tracker)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              <a href="${SPEEDTEST_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/svg/speedtest-tracker.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Speedtest</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $ok := -1 }}
+              {{ $m := 0.0 }}{{ range $r }}{{ if ne (findMatch `^(dozzle)$` (.String "metric.name")) "" }}{{ $m = add $m (.Float "value.1") }}{{ end }}{{ end }}
+              {{ if gt $m 0.0 }}{{ $ok = 1 }}{{ else }}{{ $ok = 0 }}{{ end }}
+              <a href="${DOZZLE_URL}" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/dozzle.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Dozzle</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
+                <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              </div>
+
+          - type: split-column
+            max-columns: 2
+            widgets:
+              - type: custom-api
+                title: Tendencias en GitHub
+                cache: 1h
+                template: |
+                  {{ $desde := offsetNow "-168h" | formatTime "2006-01-02" }}
+                  {{ $r := newRequest "https://api.github.com/search/repositories" | withParameter "q" (concat "created:>" $desde) | withParameter "sort" "stars" | withParameter "order" "desc" | withParameter "per_page" "25" | getResponse }}
+                  {{ if eq $r.Response.StatusCode 200 }}
+                    <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                      {{ range $r.JSON.Array "items" }}
+                        {{ if and (.String "language") (eq (findMatch `(?i)nsfw` (concat (.String "full_name") " " (.String "description"))) "") }}
+                        <li>
+                          <div class="flex items-center gap-10">
+                            <a class="size-h4 text-truncate color-highlight" href="{{ .String "html_url" }}" target="_blank" rel="noreferrer" title="{{ .String "description" }}">{{ .String "full_name" }}</a>
+                            <svg class="shrink-0" viewBox="0 0 16 16" width="15" height="15" fill="currentColor" style="opacity:.5"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+                          </div>
+                          <ul class="list-horizontal-text">
+                            <li {{ .String "created_at" | parseTime "rfc3339" | toRelativeTime }}></li>
+                            <li>★ {{ .Int "stargazers_count" | formatNumber }}</li>
+                            {{ if .String "language" }}<li>{{ .String "language" }}</li>{{ end }}
+                          </ul>
+                        </li>
+                        {{ end }}
+                      {{ end }}
+                    </ul>
+                  {{ else }}
+                    <div class="color-subdue">GitHub no responde ({{ $r.Response.StatusCode }})</div>
+                  {{ end }}
+
+              - type: custom-api
+                title: Nuevos complementos de Glance
+                cache: 6h
+                url: https://api.github.com/repos/glanceapp/community-widgets/pulls?state=closed&sort=updated&direction=desc&per_page=30
+                template: |
+                  {{ if eq .Response.StatusCode 200 }}
+                    <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                      {{ range .JSON.Array "" }}
+                        {{ if and (.String "merged_at") (ne (findMatch `^(?i)add ` (.String "title")) "") }}
+                          <li>
+                            <a class="block text-truncate color-highlight" href="{{ .String "html_url" }}" target="_blank" rel="noreferrer" title="{{ .String "title" }}">{{ .String "title" | replaceMatches `(?i)^add | widget$` "" }}</a>
+                            <ul class="list-horizontal-text">
+                              <li {{ .String "merged_at" | parseTime "rfc3339" | toRelativeTime }}></li>
+                              <li>{{ .String "user.login" }}</li>
+                            </ul>
+                          </li>
+                        {{ end }}
+                      {{ end }}
+                    </ul>
+                  {{ else }}
+                    <div class="color-subdue">GitHub no responde ({{ .Response.StatusCode }})</div>
+                  {{ end }}
+
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Speed test
+            cache: 10m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $d := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_download_bits` | getResponse }}
+              {{ $s := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_upload_bits` | getResponse }}
+              {{ $l := newRequest (concat $p "/api/v1/query") | withParameter "query" `speedtest_tracker_ping_ms` | getResponse }}
+              {{ $md := newRequest (concat $p "/api/v1/query") | withParameter "query" `avg_over_time(max(speedtest_tracker_download_bits)[7d:1h])` | getResponse }}
+              {{ $med := $md.JSON.Float "data.result.0.value.1" }}
+              <div class="flex justify-between text-center">
+                <div><div class="size-h3" style="color:var(--ctp-blue)">{{ printf "%.0f" (div ($d.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">BAJADA Mb</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-green)">{{ printf "%.0f" (div ($s.JSON.Float "data.result.0.value.1") 1000000.0) }}</div><div class="size-h6">SUBIDA Mb</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ printf "%.0f" ($l.JSON.Float "data.result.0.value.1") }}</div><div class="size-h6">PING ms</div></div>
+              </div>
+              {{ if gt $med 0.0 }}<div class="size-h6 color-subdue text-center margin-top-10">bajada {{ printf "%+.0f" (mul (sub (div ($d.JSON.Float "data.result.0.value.1") $med) 1.0) 100.0) }} % frente a la media de 7 días</div>{{ end }}
+
+          - type: custom-api
+            title: DNS · AdGuard
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $q := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries)` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(adguard_queries_blocked)` | getResponse }}
+              {{ $total := $q.JSON.Float "data.result.0.value.1" }}
+              {{ $bloq := $b.JSON.Float "data.result.0.value.1" }}
+              <div class="flex justify-between text-center">
+                <div><div class="size-h3" style="color:var(--ctp-blue)">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-red)">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
+              </div>
+              {{ $top := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(10, sum by (domain)(adguard_top_blocked_domains))` | getResponse }}
+              <ul class="list list-gap-4 size-h6 margin-top-15 collapsible-container" data-collapse-after="0">
+                {{ range $top.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.domain" }}</span><span class="shrink-0 color-subdue">{{ .Int "value.1" }}</span></li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: Tailscale
+            cache: 2m
+            options:
+              id: ${TAILSCALE_CLIENT_ID}
+              secreto: ${TAILSCALE_CLIENT_SECRET}
+            template: |
+              {{ $id := .Options.StringOr "id" "" }}
+              {{ $secreto := .Options.StringOr "secreto" "" }}
+              {{ if or (eq $id "") (eq $secreto "") }}
+                <span class="color-subdue">Falta el cliente OAuth de Tailscale</span>
+              {{ else }}
+                {{ $t := newRequest "https://api.tailscale.com/api/v2/oauth/token" | withHeader "Content-Type" "application/x-www-form-urlencoded" | withStringBody "grant_type=client_credentials" | withBasicAuth $id $secreto | getResponse }}
+                {{ $d := newRequest "https://api.tailscale.com/api/v2/tailnet/-/devices" | withHeader "Authorization" (concat "Bearer " ($t.JSON.String "access_token")) | getResponse }}
+                <ul class="list list-gap-4">
+                  {{ range $d.JSON.Array "devices" }}{{ if .Bool "connectedToControl" }}
+                    <li class="flex justify-between gap-10"><span class="text-truncate color-highlight">{{ .String "name" | findMatch "^[^.]+" }}</span><span class="shrink-0" style="color:var(--ctp-green)">conectado</span></li>
+                  {{ end }}{{ end }}
+                  {{ range $d.JSON.Array "devices" }}{{ if not (.Bool "connectedToControl") }}
+                    <li class="flex justify-between gap-10"><span class="text-truncate color-subdue">{{ .String "name" | findMatch "^[^.]+" }}</span><span class="shrink-0 color-subdue" {{ .String "lastSeen" | parseTime "rfc3339" | toRelativeTime }}></span></li>
+                  {{ end }}{{ end }}
+                  {{ if eq (len ($d.JSON.Array "devices")) 0 }}<li class="color-subdue">Sin respuesta de Tailscale</li>{{ end }}
+                </ul>
+              {{ end }}
+
+          - $include: marcadores.yml
+
+  - name: Medios
+    width: wide
+    columns:
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Biblioteca
+            cache: 30m
+            url: ${JELLYFIN_URL}/Items/Counts
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            template: |
+              {{ if eq .Response.StatusCode 200 }}
+                <div class="flex justify-between text-center">
+                  <div><div class="size-h3" style="color:var(--ctp-blue)">{{ .JSON.Int "MovieCount" | formatNumber }}</div><div class="size-h6">PELÍCULAS</div></div>
+                  <div><div class="size-h3" style="color:var(--ctp-green)">{{ .JSON.Int "SeriesCount" | formatNumber }}</div><div class="size-h6">SERIES</div></div>
+                  <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ .JSON.Int "EpisodeCount" | formatNumber }}</div><div class="size-h6">EPISODIOS</div></div>
+                </div>
+              {{ else }}
+                <div class="color-subdue">Jellyfin no responde</div>
+              {{ end }}
+
+          - type: custom-api
+            title: Fotos · Immich
+            cache: 30m
+            options:
+              base: ${IMMICH_URL}
+              clave: ${IMMICH_API_KEY}
+            template: |
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              {{ if eq $clave "" }}
+                <span class="color-subdue">Falta la clave de API de Immich</span>
+              {{ else }}
+                {{ $r := newRequest (concat $base "/api/server/statistics") | withHeader "x-api-key" $clave | getResponse }}
+                {{ if eq $r.Response.StatusCode 200 }}
+                  <div class="flex justify-between text-center">
+                    <div><div class="size-h3" style="color:var(--ctp-blue)">{{ $r.JSON.Int "photos" | formatNumber }}</div><div class="size-h6">FOTOS</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-green)">{{ $r.JSON.Int "videos" | formatNumber }}</div><div class="size-h6">VÍDEOS</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ printf "%.0f" (div ($r.JSON.Float "usage") 1073741824.0) }}</div><div class="size-h6">GiB SEGÚN IMMICH</div></div>
+                  </div>
+                {{ else }}
+                  <div class="color-subdue">Immich responde {{ $r.Response.StatusCode }}</div>
+                {{ end }}
+              {{ end }}
+
+          - type: custom-api
+            title: Libros · Calibre
+            cache: 30m
+            options:
+              base: ${CWA_URL}
+              usuario: "${CWA_USER}"
+              clave: "${CWA_PASSWORD}"
+            template: |
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $usuario := .Options.StringOr "usuario" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              {{ if or (eq $usuario "") (eq $clave "") }}
+                <span class="color-subdue">Falta el usuario de Calibre-Web</span>
+              {{ else }}
+                {{ $r := newRequest (concat $base "/opds/stats") | withBasicAuth $usuario $clave | getResponse }}
+                {{ if eq $r.Response.StatusCode 200 }}
+                  <div class="flex justify-between text-center">
+                    <div><div class="size-h3" style="color:var(--ctp-blue)">{{ $r.JSON.Int "books" | formatNumber }}</div><div class="size-h6">LIBROS</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-green)">{{ $r.JSON.Int "authors" | formatNumber }}</div><div class="size-h6">AUTORES</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ $r.JSON.Int "series" | formatNumber }}</div><div class="size-h6">SERIES</div></div>
+                  </div>
+                {{ else }}
+                  <div class="color-subdue">Calibre-Web responde {{ $r.Response.StatusCode }}</div>
+                {{ end }}
+              {{ end }}
+
+          - type: custom-api
+            title: Reproduciendo
+            cache: 30s
+            url: ${JELLYFIN_URL}/Sessions?activeWithinSeconds=60
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            template: |
+              {{ $n := 0 }}
+              {{ range .JSON.Array "" }}
+                {{ if .Exists "NowPlayingItem" }}
+                  {{ $n = add $n 1 }}
+                  <p><span class="color-primary">{{ .String "UserName" }}</span> · {{ with .String "NowPlayingItem.SeriesName" }}{{ . }} · {{ end }}{{ .String "NowPlayingItem.Name" }}{{ if .Bool "PlayState.IsPaused" }} (en pausa){{ end }}</p>
+                {{ end }}
+              {{ end }}
+              {{ if eq $n 0 }}<p class="color-subdue">Nada en reproducción</p>{{ end }}
+
+          - type: custom-api
+            title: Seguir viendo
+            cache: 2m
+            url: ${JELLYFIN_URL}/UserItems/Resume?userId=${JELLYFIN_USER_ID}&limit=4&mediaTypes=Video&includeItemTypes=Movie,Episode
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            options:
+              jf: ${JELLYFIN_URL}
+            template: |
+              {{ $u := .Options.StringOr "jf" "" }}
+              <ul class="list list-gap-10">
+                {{ range .JSON.Array "Items" }}
+                  <li class="flex gap-10">
+                    <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" style="flex:none"><img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" style="width:44px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;display:block"></a>
+                    <div class="grow min-width-0">
+                      <div class="text-truncate color-highlight">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
+                      <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}T{{ .Int "ParentIndexNumber" }}E{{ .Int "IndexNumber" }} · {{ .String "Name" }}{{ else if gt (.Int "ProductionYear") 0 }}{{ .Int "ProductionYear" }}{{ end }}</div>
+                      <div style="height:4px;margin-top:8px;border-radius:2px;background:var(--ctp-surface0)"><div style="height:4px;border-radius:2px;width:{{ printf "%.0f" (.Float "UserData.PlayedPercentage") }}%;background:var(--ctp-yellow)"></div></div>
+                    </div>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">Nada a medias</li>
+                {{ end }}
+              </ul>
+
+      - size: full
+        widgets:
+          - type: search
+            title: Buscar para pedir
+            search-engine: ${SEERR_URL}/search?query={QUERY}
+            placeholder: Película o serie en Seerr…
+            new-tab: true
+
+          - type: custom-api
+            title: Novedades en Jellyfin
+            cache: 10m
+            url: ${JELLYFIN_URL}/Items/Latest?userId=${JELLYFIN_USER_ID}&includeItemTypes=Movie,Episode&groupItems=true&limit=14
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            options:
+              jf: ${JELLYFIN_URL}
+            template: |
+              {{ $u := .Options.StringOr "jf" "" }}
+              <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px">
+                {{ range .JSON.Array "" }}
+                  <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ if .String "SeriesName" }}{{ .String "SeriesName" }} · {{ end }}{{ .String "Name" }}">
+                    {{ if or (.String "SeriesId") (.String "ImageTags.Primary") }}<img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">{{ else }}<div class="size-h6 color-subdue text-center" style="aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;border:1px dashed var(--ctp-surface1);border-radius:6px">sin carátula</div>{{ end }}
+                    <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
+                  </a>
+                {{ end }}
+              </div>
+
+          - type: group
+            widgets:
+            - type: custom-api
+              title: Viendo
+              cache: 30m
+              url: ${TAREAS_URL}/watchlist
+              headers:
+                Authorization: Bearer ${TAREAS_TOKEN}
+              template: |
+                <style>.wl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}.wl img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block}@media(max-width:700px){.wl{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+                {{ if ne .Response.StatusCode 200 }}
+                  <div class="color-subdue">El servicio de la watchlist no responde ({{ .Response.StatusCode }})</div>
+                {{ else }}
+                  <div class="wl">
+                    {{ range .JSON.Array "viendo" }}
+                      <a href="{{ .String "url" | safeURL }}" class="min-width-0" title="{{ .String "titulo" }}">
+                        <img src="{{ .String "portada" }}" alt="">
+                        <div class="text-truncate">{{ .String "titulo" }}</div>
+                      </a>
+                    {{ end }}
+                  </div>
+                {{ end }}
+            - type: custom-api
+              title: Pelis por ver
+              cache: 30m
+              url: ${TAREAS_URL}/watchlist
+              headers:
+                Authorization: Bearer ${TAREAS_TOKEN}
+              options:
+                base: ${SEERR_URL}
+                clave: ${SEERR_API_KEY}
+              template: |
+                {{ $base := .Options.StringOr "base" "" }}
+                {{ $k := .Options.StringOr "clave" "" }}
+                <style>.wl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}.wl img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block}@media(max-width:700px){.wl{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+                {{ if ne .Response.StatusCode 200 }}
+                  <div class="color-subdue">El servicio de la watchlist no responde ({{ .Response.StatusCode }})</div>
+                {{ else }}
+                  {{ $n := 0 }}
+                  <div class="wl">
+                    {{ range .JSON.Array "peliculas.lista" }}
+                      {{ if lt $n 14 }}
+                        {{ $n = add $n 1 }}
+                        {{ $ruta := concat "/" (.String "tipo") "/" (.String "id") }}
+                        {{ $f := newRequest (concat $base "/api/v1" $ruta "?language=es") | withHeader "X-Api-Key" $k | getResponse }}
+                        <a href="{{ concat $base $ruta }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ .String "titulo" }}">
+                          <img src="https://image.tmdb.org/t/p/w342{{ $f.JSON.String "posterPath" }}" alt="">
+                          <div class="text-truncate">{{ .String "titulo" }}</div>
+                        </a>
+                      {{ end }}
+                    {{ end }}
+                  </div>
+                  <div class="size-h6 color-subdue margin-top-10">{{ .JSON.Int "peliculas.en_casa" }} en casa de {{ .JSON.Int "peliculas.apuntadas" }} apuntadas</div>
+                {{ end }}
+            - type: custom-api
+              title: Series por ver
+              cache: 30m
+              url: ${TAREAS_URL}/watchlist
+              headers:
+                Authorization: Bearer ${TAREAS_TOKEN}
+              options:
+                base: ${SEERR_URL}
+                clave: ${SEERR_API_KEY}
+              template: |
+                {{ $base := .Options.StringOr "base" "" }}
+                {{ $k := .Options.StringOr "clave" "" }}
+                <style>.wl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}.wl img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block}@media(max-width:700px){.wl{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+                {{ if ne .Response.StatusCode 200 }}
+                  <div class="color-subdue">El servicio de la watchlist no responde ({{ .Response.StatusCode }})</div>
+                {{ else }}
+                  {{ $n := 0 }}
+                  <div class="wl">
+                    {{ range .JSON.Array "series.lista" }}
+                      {{ if lt $n 14 }}
+                        {{ $n = add $n 1 }}
+                        {{ $ruta := concat "/" (.String "tipo") "/" (.String "id") }}
+                        {{ $f := newRequest (concat $base "/api/v1" $ruta "?language=es") | withHeader "X-Api-Key" $k | getResponse }}
+                        <a href="{{ concat $base $ruta }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ .String "titulo" }}">
+                          <img src="https://image.tmdb.org/t/p/w342{{ $f.JSON.String "posterPath" }}" alt="">
+                          <div class="text-truncate">{{ .String "titulo" }}</div>
+                        </a>
+                      {{ end }}
+                    {{ end }}
+                  </div>
+                  <div class="size-h6 color-subdue margin-top-10">{{ .JSON.Int "series.en_casa" }} en casa de {{ .JSON.Int "series.apuntadas" }} apuntadas</div>
+                {{ end }}
+
+          - type: custom-api
+            title: Tendencias
+            title-url: ${SEERR_URL}
+            cache: 3h
+            url: ${SEERR_URL}/api/v1/discover/trending?language=es
+            headers:
+              X-Api-Key: ${SEERR_API_KEY}
+            options:
+              seerr: ${SEERR_URL}
+            template: |
+              {{ $s := .Options.StringOr "seerr" "" }}
+              <style>.tend{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}.tend>a:nth-child(n+15){display:none}@media(max-width:700px){.tend{grid-template-columns:repeat(3,minmax(0,1fr))}.tend>a:nth-child(n+7){display:none}}</style>
+              <div class="tend">
+                {{ range .JSON.Array "results" }}
+                  {{ if and (ne (.String "mediaType") "person") (.String "posterPath") }}
+                    {{ $titulo := .String "title" }}{{ if not $titulo }}{{ $titulo = .String "name" }}{{ end }}
+                    {{ $fecha := .String "releaseDate" }}{{ if not $fecha }}{{ $fecha = .String "firstAirDate" }}{{ end }}
+                    {{ $estado := .Int "mediaInfo.status" }}
+                    <a href="{{ $s }}/{{ .String "mediaType" }}/{{ .Int "id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ $titulo }}">
+                      <img src="https://image.tmdb.org/t/p/w342{{ .String "posterPath" }}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
+                      <div class="text-truncate">{{ $titulo }}</div>
+                      <div class="size-h6 text-truncate color-subdue">{{ findMatch `^[0-9]{4}` $fecha }} · {{ if eq $estado 5 }}<span style="color:var(--ctp-green)">la tienes</span>{{ else if ge $estado 2 }}<span style="color:var(--ctp-yellow)">pedida</span>{{ else if eq (.String "mediaType") "tv" }}serie{{ else }}película{{ end }}</div>
+                    </a>
+                  {{ end }}
+                {{ end }}
+              </div>
+
+          - type: group
+            widgets:
+            - type: custom-api
+              title: Próximamente · cine
+              cache: 6h
+              url: ${SEERR_URL}/api/v1/discover/movies/upcoming?language=es
+              headers:
+                X-Api-Key: ${SEERR_API_KEY}
+              options:
+                seerr: ${SEERR_URL}
+              template: |
+                {{ $s := .Options.StringOr "seerr" "" }}
+                {{ $hoy := now.Format "2006-01-02" }}
+                {{ $n := 0 }}
+                <style>.prox{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}@media(max-width:700px){.prox{grid-template-columns:repeat(3,minmax(0,1fr))}.prox>a:nth-child(n+7){display:none}}</style>
+                <div class="prox">
+                  {{ range sortByString "releaseDate" "asc" (.JSON.Array "results") }}
+                    {{ $titulo := .String "title" }}
+                    {{ $fecha := .String "releaseDate" }}
+                    {{ if and (lt $n 14) (.String "posterPath") (ge $fecha $hoy) (ne (findMatch `[A-Za-z]` $titulo) "") }}
+                      {{ $n = add $n 1 }}
+                      {{ $estado := .Int "mediaInfo.status" }}
+                      <a href="{{ $s }}/movie/{{ .Int "id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ $titulo }}">
+                        <img src="https://image.tmdb.org/t/p/w342{{ .String "posterPath" }}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
+                        <div class="text-truncate">{{ $titulo }}</div>
+                        <div class="size-h6 text-truncate color-subdue">{{ replaceMatches `^\d\d(\d\d)-(\d\d)-(\d\d)$` `$3/$2/$1` $fecha }}{{ if eq $estado 5 }} · <span style="color:var(--ctp-green)">la tienes</span>{{ else if ge $estado 2 }} · <span style="color:var(--ctp-yellow)">pedida</span>{{ end }}</div>
+                      </a>
+                    {{ end }}
+                  {{ end }}
+                </div>
+            - type: custom-api
+              title: Próximamente · series
+              cache: 6h
+              url: ${SEERR_URL}/api/v1/discover/tv/upcoming?language=es
+              headers:
+                X-Api-Key: ${SEERR_API_KEY}
+              options:
+                seerr: ${SEERR_URL}
+              template: |
+                {{ $s := .Options.StringOr "seerr" "" }}
+                {{ $hoy := now.Format "2006-01-02" }}
+                {{ $n := 0 }}
+                <style>.prox{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}@media(max-width:700px){.prox{grid-template-columns:repeat(3,minmax(0,1fr))}.prox>a:nth-child(n+7){display:none}}</style>
+                <div class="prox">
+                  {{ range sortByString "firstAirDate" "asc" (.JSON.Array "results") }}
+                    {{ $titulo := .String "name" }}
+                    {{ $fecha := .String "firstAirDate" }}
+                    {{ if and (lt $n 14) (.String "posterPath") (ge $fecha $hoy) (ne (findMatch `[A-Za-z]` $titulo) "") }}
+                      {{ $n = add $n 1 }}
+                      {{ $estado := .Int "mediaInfo.status" }}
+                      <a href="{{ $s }}/tv/{{ .Int "id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ $titulo }}">
+                        <img src="https://image.tmdb.org/t/p/w342{{ .String "posterPath" }}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
+                        <div class="text-truncate">{{ $titulo }}</div>
+                        <div class="size-h6 text-truncate color-subdue">{{ replaceMatches `^\d\d(\d\d)-(\d\d)-(\d\d)$` `$3/$2/$1` $fecha }}{{ if eq $estado 5 }} · <span style="color:var(--ctp-green)">la tienes</span>{{ else if ge $estado 2 }} · <span style="color:var(--ctp-yellow)">pedida</span>{{ end }}</div>
+                      </a>
+                    {{ end }}
+                  {{ end }}
+                </div>
+
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Descargas · qBittorrent
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `qbittorrent_torrent_progress * on(name,tracker) group_left(state) qbittorrent_torrent_info{state=~"downloading|stalledDL|forcedDL|metaDL|queuedDL"}` | getResponse }}
+              {{ $down := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(qbittorrent_global_download_speed_bytes)` | getResponse }}
+              {{ $up := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(qbittorrent_global_upload_speed_bytes)` | getResponse }}
+              {{ $tot := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(qbittorrent_torrent_info)` | getResponse }}
+              {{ $libre := newRequest (concat $p "/api/v1/query") | withParameter "query" `max(qbittorrent_global_free_space_on_disk_bytes)` | getResponse }}
+              <div class="flex justify-between text-center margin-bottom-15">
+                <div><div class="size-h3" style="color:var(--ctp-blue)">{{ printf "%.1f" (div ($down.JSON.Float "data.result.0.value.1") 1048576.0) }}</div><div class="size-h6">↓ MiB/S</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-green)">{{ printf "%.1f" (div ($up.JSON.Float "data.result.0.value.1") 1048576.0) }}</div><div class="size-h6">↑ MiB/S</div></div>
+                <div><div class="size-h3 color-highlight">{{ $tot.JSON.Int "data.result.0.value.1" }}</div><div class="size-h6">TORRENTS</div></div>
+                <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ printf "%.0f" (div ($libre.JSON.Float "data.result.0.value.1") 1073741824.0) }}</div><div class="size-h6">LIBRE GiB</div></div>
+              </div>
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $a.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ .String "metric.name" }}</span>
+                    <span class="shrink-0 {{ if eq (.String "metric.state") "downloading" }}color-primary{{ else }}color-subdue{{ end }}">{{ printf "%.0f" (mul (.Float "value.1") 100.0) }} %</span>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">Nada descargando</li>
+                {{ end }}
+              </ul>
+
+          - type: group
+            widgets:
+              - type: custom-api
+                title: Sonarr
+                cache: 5m
+                url: ${SONARR_URL}/api/v3/series
+                headers:
+                  X-Api-Key: ${SONARR_API_KEY}
+                subrequests:
+                  faltan:
+                    url: ${SONARR_URL}/api/v3/wanted/missing?pageSize=1
+                    headers:
+                    X-Api-Key: ${SONARR_API_KEY}
+                  cola:
+                    url: ${SONARR_URL}/api/v3/queue?pageSize=1
+                    headers:
+                    X-Api-Key: ${SONARR_API_KEY}
+                template: |
+                  <div class="flex justify-between text-center">
+                    <div><div class="size-h3" style="color:var(--ctp-blue)">{{ len (.JSON.Array "") }}</div><div class="size-h6">SERIES</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-green)">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
+                  </div>
+              - type: custom-api
+                title: Radarr
+                cache: 5m
+                url: ${RADARR_URL}/api/v3/movie
+                headers:
+                  X-Api-Key: ${RADARR_API_KEY}
+                subrequests:
+                  faltan:
+                    url: ${RADARR_URL}/api/v3/wanted/missing?pageSize=1
+                    headers:
+                    X-Api-Key: ${RADARR_API_KEY}
+                  cola:
+                    url: ${RADARR_URL}/api/v3/queue?pageSize=1
+                    headers:
+                    X-Api-Key: ${RADARR_API_KEY}
+                template: |
+                  <div class="flex justify-between text-center">
+                    <div><div class="size-h3" style="color:var(--ctp-blue)">{{ len (.JSON.Array "") }}</div><div class="size-h6">PELÍCULAS</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ (.Subrequest "faltan").JSON.Int "totalRecords" }}</div><div class="size-h6">FALTAN</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-green)">{{ (.Subrequest "cola").JSON.Int "totalRecords" }}</div><div class="size-h6">EN COLA</div></div>
+                  </div>
+              - type: custom-api
+                title: Indexadores
+                cache: 5m
+                options:
+                  url: ${PROWLARR_URL}
+                  clave: ${PROWLARR_API_KEY}
+                template: |
+                  {{ $u := .Options.StringOr "url" "" }}
+                  {{ $k := .Options.StringOr "clave" "" }}
+                  {{ $i := newRequest (concat $u "/api/v1/indexer") | withHeader "X-Api-Key" $k | getResponse }}
+                  {{ $f := newRequest (concat $u "/api/v1/indexerstatus") | withHeader "X-Api-Key" $k | getResponse }}
+                  {{ if ne $i.Response.StatusCode 200 }}
+                    <p class="color-negative">Prowlarr no responde</p>
+                  {{ else }}
+                    <ul class="list list-gap-4">
+                      {{ range $x := $i.JSON.Array "" }}
+                        {{ if $x.Bool "enable" }}
+                          {{ $mal := false }}
+                          {{ range $f.JSON.Array "" }}{{ if eq (.Int "indexerId") ($x.Int "id") }}{{ $mal = true }}{{ end }}{{ end }}
+                          <li class="flex justify-between gap-10"><span class="text-truncate">{{ $x.String "name" }}</span><span class="shrink-0 {{ if $mal }}color-negative{{ end }}" {{ if not $mal }}style="color:var(--ctp-green)"{{ end }}>{{ if $mal }}fallando{{ else }}ok{{ end }}</span></li>
+                        {{ end }}
+                      {{ end }}
+                    </ul>
+                  {{ end }}
+
+  - name: Infraestructura
+    width: wide
+    head-widgets:
+      - type: custom-api
+        title: Homelab
+        cache: 30s
+        options:
+          prom: ${PROMETHEUS_URL}
+        template: |
+          {{ $p := .Options.StringOr "prom" "" }}
+          {{ $cpu := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",host=~"pve-.*|nas-.*|wks-.*"}[5m])))` | getResponse }}
+          {{ $cpuv := $cpu.JSON.Float "data.result.0.value.1" }}
+          {{ $uso := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(node_memory_MemTotal_bytes{host=~"pve-.*|nas-.*|wks-.*"} - node_memory_MemAvailable_bytes{host=~"pve-.*|nas-.*|wks-.*"})` | getResponse }}
+          {{ $usov := $uso.JSON.Float "data.result.0.value.1" }}
+          {{ $tot := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(node_memory_MemTotal_bytes{host=~"pve-.*|nas-.*|wks-.*"})` | getResponse }}
+          {{ $totv := $tot.JSON.Float "data.result.0.value.1" }}
+          {{ $temp := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(1, max by (host) (node_hwmon_temp_celsius{chip=~".*coretemp.*|pci0000:00_0000:00:18_3",host!=""}))` | getResponse }}
+          {{ $tempv := $temp.JSON.Float "data.result.0.value.1" }}
+          {{ $rx := newRequest (concat $p "/api/v1/query") | withParameter "query" `8 * rate(node_network_receive_bytes_total{host="fw-01",device="vtnet0"}[5m])` | getResponse }}
+          {{ $rxv := $rx.JSON.Float "data.result.0.value.1" }}
+          {{ $tx := newRequest (concat $p "/api/v1/query") | withParameter "query" `8 * rate(node_network_transmit_bytes_total{host="fw-01",device="vtnet0"}[5m])` | getResponse }}
+          {{ $txv := $tx.JSON.Float "data.result.0.value.1" }}
+          {{ $al := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(ALERTS{alertstate="firing"}) or vector(0)` | getResponse }}
+          {{ $alv := $al.JSON.Float "data.result.0.value.1" }}
+          {{ $ca := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(probe_success == 0) or vector(0)` | getResponse }}
+          {{ $cav := $ca.JSON.Float "data.result.0.value.1" }}
+          <style>.cifras{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}@media(max-width:700px){.cifras{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+          <div class="cifras">
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">CPU</div><div class="size-h3" style="color:var(--ctp-blue)">{{ printf "%.0f" $cpuv }} %</div><div class="size-h6 color-subdue text-truncate">de media</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">RAM</div><div class="size-h3" style="color:var(--ctp-green)">{{ if gt $totv 0.0 }}{{ printf "%.0f" (div (mul $usov 100.0) $totv) }} %{{ end }}</div><div class="size-h6 color-subdue text-truncate">{{ printf "%.0f / %.0f GiB" (div $usov 1073741824.0) (div $totv 1073741824.0) }}</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">TEMPERATURA</div><div class="size-h3" style="color:var(--ctp-yellow)">{{ printf "%.0f" $tempv }} °C</div><div class="size-h6 color-subdue text-truncate">{{ $temp.JSON.String "data.result.0.metric.host" }}</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">INTERNET</div><div class="size-h3" style="color:var(--ctp-blue)">↓ {{ printf "%.1f" (div $rxv 1000000.0) }}</div><div class="size-h6 color-subdue text-truncate">↑ {{ printf "%.1f" (div $txv 1000000.0) }} Mb/s</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">ALERTAS</div><div class="size-h3" style="color:{{ if gt $alv 0.0 }}var(--ctp-red){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $alv }}</div><div class="size-h6 color-subdue text-truncate">activas ahora</div></div>
+          <div style="border:1px solid hsl(0 0% 100% / .08);border-radius:6px;padding:10px 8px" class="min-width-0"><div class="size-h6 color-subdue">CAÍDOS</div><div class="size-h3" style="color:{{ if gt $cav 0.0 }}var(--ctp-red){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $cav }}</div><div class="size-h6 color-subdue text-truncate">sin responder</div></div>
+          </div>
+
+
+    columns:
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Proxmox
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $c := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * pve_cpu_usage_ratio{job="pve",id=~"node/.*"}` | getResponse }}
+              {{ $m := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * pve_memory_usage_bytes{job="pve",id=~"node/.*"} / pve_memory_size_bytes{job="pve",id=~"node/.*"}` | getResponse }}
+              {{ $g := newRequest (concat $p "/api/v1/query") | withParameter "query" `count(pve_up{job="pve",id=~"(qemu|lxc)/.*"} == 1)` | getResponse }}
+              <ul class="list list-gap-4">
+                {{ range $n := $c.JSON.Array "data.result" }}
+                  {{ $ram := "" }}
+                  {{ range $m.JSON.Array "data.result" }}{{ if eq (.String "metric.id") ($n.String "metric.id") }}{{ $ram = printf "%.0f" (.Float "value.1") }}{{ end }}{{ end }}
+                  <li class="flex justify-between gap-10"><span class="text-truncate">{{ trimPrefix "node/" ($n.String "metric.id") }}</span><span class="shrink-0"><span style="color:var(--ctp-blue)">CPU {{ printf "%.0f" ($n.Float "value.1") }} %</span> · <span style="color:var(--ctp-green)">RAM {{ $ram }} %</span></span></li>
+                {{ end }}
+                <li class="flex justify-between gap-10"><span class="text-truncate">VM y LXC en marcha</span><span class="shrink-0"><span style="color:var(--ctp-yellow)">{{ $g.JSON.String "data.result.0.value.1" }}</span></span></li>
+              </ul>
+
+          - type: custom-api
+            title: VPN · Proton
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $e := newRequest (concat $p "/api/v1/query") | withParameter "query" `max(opnsense_wireguard_peer_status{peer_name="protonvpn-peer"})` | getResponse }}
+              {{ $h := newRequest (concat $p "/api/v1/query") | withParameter "query" `time() - max(opnsense_wireguard_peer_last_handshake_seconds{peer_name="protonvpn-peer"})` | getResponse }}
+              {{ $r := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(rate(opnsense_wireguard_peer_received_bytes_total{peer_name="protonvpn-peer"}[5m]))` | getResponse }}
+              {{ $t := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum(rate(opnsense_wireguard_peer_transmitted_bytes_total{peer_name="protonvpn-peer"}[5m]))` | getResponse }}
+              {{ $arriba := and (eq ($e.JSON.Float "data.result.0.value.1") 1.0) (lt ($h.JSON.Float "data.result.0.value.1") 300.0) }}
+              <div class="flex justify-between"><span>Túnel</span>{{ if $arriba }}<span style="color:var(--ctp-green)">conectado</span>{{ else }}<span style="color:var(--ctp-red)">caído</span>{{ end }}</div>
+              <div class="flex justify-between"><span>Tráfico</span><span><span style="color:var(--ctp-blue)">↓ {{ printf "%.1f" (div ($r.JSON.Float "data.result.0.value.1") 1048576.0) }}</span> · <span style="color:var(--ctp-green)">↑ {{ printf "%.1f" (div ($t.JSON.Float "data.result.0.value.1") 1048576.0) }} MiB/s</span></span></div>
+
+          - type: custom-api
+            title: Copias de seguridad
+            cache: 5m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `(time() - pbs_snapshot_vm_last_timestamp) / 3600` | getResponse }}
+              {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * max by (pbs) (pbs_used) / max by (pbs) (pbs_size)` | getResponse }}
+              {{ $n := newRequest (concat $p "/api/v1/query") | withParameter "query" `pve_not_backed_up_info * on(id) group_left(name) pve_guest_info{template="0"}` | getResponse }}
+              {{ $t := $a.JSON.Array "data.result" }}
+              {{ $u := $b.JSON.Array "data.result" }}
+              {{ $rs := newRequest "${GATUS_URL}/api/v1/endpoints/copias_copia-semanal-pve-lab/statuses" | getResponse }}
+              <ul class="list list-gap-4">
+                {{ $hay := false }}{{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ $hay = true }}{{ end }}{{ end }}
+                {{ if $hay }}
+                <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">PBS en pve-main</span>
+                  <span class="color-subdue">{{ range $u }}{{ if eq (.String "metric.pbs") "pve-main" }}{{ printf "%.0f" (.Float "value.1") }} % ocupado{{ end }}{{ end }}</span></li>
+                {{ range $t }}{{ if eq (.String "metric.pbs") "pve-main" }}
+                  {{ $h := .Float "value.1" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }}</span>
+                    <span class="shrink-0" style="color:{{ if lt $h 30.0 }}var(--ctp-green){{ else }}var(--ctp-red){{ end }}">hace {{ if lt $h 48.0 }}{{ printf "%.0f h" $h }}{{ else }}{{ printf "%.0f d" (div $h 24.0) }}{{ end }}</span>
+                  </li>
+                {{ end }}{{ end }}
+                {{ end }}
+                {{ range $n.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10 margin-top-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0" style="color:var(--ctp-yellow)">sin tarea de copia</span></li>
+                {{ end }}
+                <li class="flex justify-between gap-10 margin-top-10"><span class="color-highlight">Restic a pve-lab</span><span class="color-subdue">semanal</span></li>
+                <li class="flex justify-between gap-10">
+                  {{ $ult := "" }}{{ $bien := false }}{{ range $rs.JSON.Array "results" }}{{ $ult = .String "timestamp" }}{{ $bien = .Bool "success" }}{{ end }}
+                  {{ if or (ne $rs.Response.StatusCode 200) (eq $ult "") }}<span class="color-subdue">sin datos de Gatus</span>
+                  {{ else }}
+                    <span class="text-truncate">última copia</span>
+                    <span class="shrink-0" style="color:{{ if and $bien ((parseTime "rfc3339" $ult).After (offsetNow "-192h")) }}var(--ctp-green){{ else }}var(--ctp-red){{ end }}">{{ if not $bien }}falló {{ end }}hace <span {{ $ult | parseTime "rfc3339" | toRelativeTime }}></span></span>
+                  {{ end }}
+                </li>
+              </ul>
+
+      - size: full
+        widgets:
+          - type: custom-api
+            title: Por hacer
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+              sonarr_url: ${SONARR_URL}
+              sonarr_clave: ${SONARR_API_KEY}
+              radarr_url: ${RADARR_URL}
+              radarr_clave: ${RADARR_API_KEY}
+              prowlarr_url: ${PROWLARR_URL}
+              prowlarr_clave: ${PROWLARR_API_KEY}
+              lidarr_url: ${LIDARR_URL}
+              lidarr_clave: ${LIDARR_API_KEY}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $al := newRequest (concat $p "/api/v1/query") | withParameter "query" `ALERTS{alertstate="firing"}` | getResponse }}
+              {{ $ca := newRequest (concat $p "/api/v1/query") | withParameter "query" `probe_success == 0` | getResponse }}
+              {{ $di := newRequest (concat $p "/api/v1/query") | withParameter "query" `100 * max by (host,pool) (homelab_storage_pool_used_bytes) / max by (host,pool) (homelab_storage_pool_size_bytes) >= 85 or label_replace(100 * (1 - max by (host) (node_filesystem_avail_bytes{host=~"fw-01|docker-main|docker-aux",mountpoint="/"}) / max by (host) (node_filesystem_size_bytes{host=~"fw-01|docker-main|docker-aux",mountpoint="/"})) >= 85, "pool", "/", "host", ".*")` | getResponse }}
+              {{ $co := newRequest (concat $p "/api/v1/query") | withParameter "query" `(time() - pbs_snapshot_vm_last_timestamp{pbs="pve-main"}) / 3600 > 30` | getResponse }}
+              {{ $sc := newRequest (concat $p "/api/v1/query") | withParameter "query" `pve_not_backed_up_info * on(id) group_left(name) pve_guest_info{template="0"}` | getResponse }}
+              {{ $vpn := newRequest (concat $p "/api/v1/query") | withParameter "query" `time() - max(opnsense_wireguard_peer_last_handshake_seconds{peer_name="protonvpn-peer"}) > 300` | getResponse }}
+              {{ $rs := newRequest "${GATUS_URL}/api/v1/endpoints/copias_copia-semanal-pve-lab/statuses" | getResponse }}
+              {{ $ult := "" }}{{ $bien := false }}{{ range $rs.JSON.Array "results" }}{{ $ult = .String "timestamp" }}{{ $bien = .Bool "success" }}{{ end }}
+              {{ $restic := false }}{{ if ne $ult "" }}{{ if or (not $bien) ((parseTime "rfc3339" $ult).Before (offsetNow "-192h")) }}{{ $restic = true }}{{ end }}{{ end }}
+              {{ $na := 0 }}
+              {{ $so := newRequest (concat (.Options.StringOr "sonarr_url" "") "/api/v3/health") | withHeader "X-Api-Key" (.Options.StringOr "sonarr_clave" "") | getResponse }}
+              {{ if ne $so.Response.StatusCode 200 }}{{ $na = add $na 1 }}{{ end }}{{ range $so.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}{{ $na = add $na 1 }}{{ end }}{{ end }}
+              {{ $ra := newRequest (concat (.Options.StringOr "radarr_url" "") "/api/v3/health") | withHeader "X-Api-Key" (.Options.StringOr "radarr_clave" "") | getResponse }}
+              {{ if ne $ra.Response.StatusCode 200 }}{{ $na = add $na 1 }}{{ end }}{{ range $ra.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}{{ $na = add $na 1 }}{{ end }}{{ end }}
+              {{ $pr := newRequest (concat (.Options.StringOr "prowlarr_url" "") "/api/v1/health") | withHeader "X-Api-Key" (.Options.StringOr "prowlarr_clave" "") | getResponse }}
+              {{ if ne $pr.Response.StatusCode 200 }}{{ $na = add $na 1 }}{{ end }}{{ range $pr.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}{{ $na = add $na 1 }}{{ end }}{{ end }}
+              {{ $li := newRequest (concat (.Options.StringOr "lidarr_url" "") "/api/v1/health") | withHeader "X-Api-Key" (.Options.StringOr "lidarr_clave" "") | getResponse }}
+              {{ if ne $li.Response.StatusCode 200 }}{{ $na = add $na 1 }}{{ end }}{{ range $li.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}{{ $na = add $na 1 }}{{ end }}{{ end }}
+              {{ if or (ne $al.Response.StatusCode 200) (ne $ca.Response.StatusCode 200) (ne $di.Response.StatusCode 200) (ne $co.Response.StatusCode 200) (ne $sc.Response.StatusCode 200) (ne $vpn.Response.StatusCode 200) }}
+                <div style="color:var(--ctp-red)">Prometheus no responde: no se puede comprobar.</div>
+              {{ else }}
+                {{ $n := add (add (add (len ($al.JSON.Array "data.result")) (len ($ca.JSON.Array "data.result"))) (add (len ($di.JSON.Array "data.result")) (len ($co.JSON.Array "data.result")))) (add (len ($sc.JSON.Array "data.result")) (len ($vpn.JSON.Array "data.result"))) }}
+                {{ if and (eq $n 0) (not $restic) (eq $na 0) }}
+                  <div style="color:var(--ctp-green)">✓ Nada pendiente</div>
+                  <div class="size-h6 color-subdue">Sin alertas, caídas, discos por encima del 85 % ni copias atrasadas</div>
+                {{ else }}
+                  <ul class="list list-gap-4">
+                    {{ if $restic }}<li><span style="color:var(--ctp-red)">● Copia</span> Restic semanal <span class="color-subdue">{{ if not $bien }}falló{{ else }}más de 8 días sin hacerse{{ end }}</span></li>{{ end }}
+                    {{ if ne $so.Response.StatusCode 200 }}<li><span style="color:var(--ctp-yellow)">● Sonarr</span> <span class="color-subdue">no se pueden leer sus avisos</span></li>{{ end }}
+                    {{ range $so.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}<li><span style="color:var(--ctp-{{ if eq (.String "type") "error" }}red{{ else }}yellow{{ end }})">● Sonarr</span> {{ .String "message" }}</li>{{ end }}{{ end }}
+                    {{ if ne $ra.Response.StatusCode 200 }}<li><span style="color:var(--ctp-yellow)">● Radarr</span> <span class="color-subdue">no se pueden leer sus avisos</span></li>{{ end }}
+                    {{ range $ra.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}<li><span style="color:var(--ctp-{{ if eq (.String "type") "error" }}red{{ else }}yellow{{ end }})">● Radarr</span> {{ .String "message" }}</li>{{ end }}{{ end }}
+                    {{ if ne $pr.Response.StatusCode 200 }}<li><span style="color:var(--ctp-yellow)">● Prowlarr</span> <span class="color-subdue">no se pueden leer sus avisos</span></li>{{ end }}
+                    {{ range $pr.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}<li><span style="color:var(--ctp-{{ if eq (.String "type") "error" }}red{{ else }}yellow{{ end }})">● Prowlarr</span> {{ .String "message" }}</li>{{ end }}{{ end }}
+                    {{ if ne $li.Response.StatusCode 200 }}<li><span style="color:var(--ctp-yellow)">● Lidarr</span> <span class="color-subdue">no se pueden leer sus avisos</span></li>{{ end }}
+                    {{ range $li.JSON.Array "" }}{{ if and (ne (.String "source") "AllowedHostsCheck") (ne (.String "source") "UpdateCheck") }}<li><span style="color:var(--ctp-{{ if eq (.String "type") "error" }}red{{ else }}yellow{{ end }})">● Lidarr</span> {{ .String "message" }}</li>{{ end }}{{ end }}
+                    {{ range $ca.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● Caído</span> {{ .String "metric.instance" }}</li>{{ end }}
+                    {{ range $al.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● Alerta</span> {{ .String "metric.alertname" }} <span class="color-subdue">{{ .String "metric.host" }}</span></li>{{ end }}
+                    {{ range $vpn.JSON.Array "data.result" }}<li><span style="color:var(--ctp-red)">● VPN</span> Proton sin conexión</li>{{ end }}
+                    {{ range $co.JSON.Array "data.result" }}<li><span style="color:var(--ctp-yellow)">● Copia</span> {{ findSubmatch `([^,]+), [^,]+, [0-9]+$` (.String "metric.vm_name") }} <span class="color-subdue">hace {{ printf "%.0f h" (.Float "value.1") }}</span></li>{{ end }}
+                    {{ range $sc.JSON.Array "data.result" }}<li><span style="color:var(--ctp-yellow)">● Copia</span> {{ .String "metric.name" }} <span class="color-subdue">sin tarea</span></li>{{ end }}
+                    {{ range $di.JSON.Array "data.result" }}<li><span style="color:var(--ctp-yellow)">● Disco</span> {{ .String "metric.pool" }} en {{ .String "metric.host" }} <span class="color-subdue">{{ printf "%.0f %%" (.Float "value.1") }}</span></li>{{ end }}
+                  </ul>
+                {{ end }}
+              {{ end }}
+
+          - type: custom-api
+            title: Actualizaciones pendientes
+            cache: 1h
+            url: https://api.github.com/repos/GuillePerales/homelab/pulls?state=open&per_page=50
+            template: |
+              {{ if eq .Response.StatusCode 200 }}
+                {{ $n := 0 }}
+                <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
+                  {{ range .JSON.Array "" }}
+                    {{ $titulo := .String "title" }}
+                    {{ if ne (findMatch `^(chore|fix)\(deps\)` $titulo) "" }}
+                      {{ $n = add $n 1 }}
+                      {{ $imagen := findSubmatch `update (\S+)` $titulo }}
+                      <li class="flex justify-between gap-10">
+                        <a class="color-highlight text-truncate" href="{{ .String "html_url" }}" target="_blank" rel="noreferrer" title="{{ $titulo }}">{{ if ne $imagen "" }}{{ findMatch `[^/]+$` $imagen }}{{ else }}{{ $titulo }}{{ end }}</a>
+                        <span class="shrink-0"><span style="color:var(--ctp-yellow)">{{ findSubmatch ` to (\S+)$` $titulo }}</span> <span class="color-subdue" {{ .String "created_at" | parseTime "rfc3339" | toRelativeTime }}></span></span>
+                      </li>
+                    {{ end }}
+                  {{ end }}
+                </ul>
+                {{ if eq $n 0 }}<div style="color:var(--ctp-green)">✓ Todo al día</div>{{ end }}
+              {{ else }}
+                <div class="color-subdue">GitHub no responde ({{ .Response.StatusCode }})</div>
+              {{ end }}
+
+          - type: split-column
+            max-columns: 2
+            widgets:
+              - type: custom-api
+                title: Discos
+                cache: 10m
+                options:
+                  prom: ${PROMETHEUS_URL}
+                template: |
+                  {{ $p := .Options.StringOr "prom" "" }}
+                  {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `max by (host,pool) (homelab_storage_pool_size_bytes) or label_replace(max by (host,device) (last_over_time(node_filesystem_size_bytes{host=~"fw-01|docker-main|docker-aux",mountpoint="/"}[1d])), "pool", "/", "device", "(.*)") or label_replace(max by (host,device) (last_over_time(node_filesystem_size_bytes{host="wks-01",fstype=~"ext4|xfs|btrfs|ntfs|ntfs3|fuseblk"}[7d])), "pool", "$1", "device", "(.*)")` | getResponse }}
+                  {{ $b := newRequest (concat $p "/api/v1/query") | withParameter "query" `max by (host,pool) (homelab_storage_pool_used_bytes) or label_replace(max by (host,device) (last_over_time(node_filesystem_size_bytes{host=~"fw-01|docker-main|docker-aux",mountpoint="/"}[1d])) - max by (host,device) (last_over_time(node_filesystem_avail_bytes{host=~"fw-01|docker-main|docker-aux",mountpoint="/"}[1d])), "pool", "/", "device", "(.*)") or label_replace(max by (host,device) (last_over_time(node_filesystem_size_bytes{host="wks-01",fstype=~"ext4|xfs|btrfs|ntfs|ntfs3|fuseblk"}[7d])) - max by (host,device) (last_over_time(node_filesystem_avail_bytes{host="wks-01",fstype=~"ext4|xfs|btrfs|ntfs|ntfs3|fuseblk"}[7d])), "pool", "$1", "device", "(.*)")` | getResponse }}
+                  {{ $t := $a.JSON.Array "data.result" }}
+                  {{ $u := $b.JSON.Array "data.result" }}
+                  <ul class="list list-gap-4">
+                    <li class="color-highlight margin-top-10">nas-01</li>
+                    {{ range $d := $t }}{{ if eq ($d.String "metric.host") "nas-01" }}
+                      {{ $tot := $d.Float "value.1" }}
+                      {{ $uso := 0.0 }}
+                      {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "nas-01") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                      {{ $pct := div (mul $uso 100.0) $tot }}
+                      <li class="flex justify-between gap-10">
+                        <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                        <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                        <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                      </li>
+                    {{ end }}{{ end }}
+                    <li class="color-highlight margin-top-10">pve-main</li>
+                    {{ range $d := $t }}{{ if eq ($d.String "metric.host") "pve-main" }}
+                      {{ $tot := $d.Float "value.1" }}
+                      {{ $uso := 0.0 }}
+                      {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "pve-main") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                      {{ $pct := div (mul $uso 100.0) $tot }}
+                      <li class="flex justify-between gap-10">
+                        <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                        <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                        <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                      </li>
+                    {{ end }}{{ end }}
+                    <li class="color-highlight margin-top-10">pve-aux</li>
+                    {{ range $d := $t }}{{ if eq ($d.String "metric.host") "pve-aux" }}
+                      {{ $tot := $d.Float "value.1" }}
+                      {{ $uso := 0.0 }}
+                      {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "pve-aux") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                      {{ $pct := div (mul $uso 100.0) $tot }}
+                      <li class="flex justify-between gap-10">
+                        <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                        <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                        <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                      </li>
+                    {{ end }}{{ end }}
+                    <li class="color-highlight margin-top-10">pve-router</li>
+                    {{ range $d := $t }}{{ if eq ($d.String "metric.host") "pve-router" }}
+                      {{ $tot := $d.Float "value.1" }}
+                      {{ $uso := 0.0 }}
+                      {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "pve-router") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                      {{ $pct := div (mul $uso 100.0) $tot }}
+                      <li class="flex justify-between gap-10">
+                        <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                        <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                        <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                      </li>
+                    {{ end }}{{ end }}
+                    <li class="color-highlight margin-top-10">docker-main</li>
+                    {{ range $d := $t }}{{ if eq ($d.String "metric.host") "docker-main" }}
+                      {{ $tot := $d.Float "value.1" }}
+                      {{ $uso := 0.0 }}
+                      {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "docker-main") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                      {{ $pct := div (mul $uso 100.0) $tot }}
+                      <li class="flex justify-between gap-10">
+                        <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                        <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                        <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                      </li>
+                    {{ end }}{{ end }}
+                    <li class="color-highlight margin-top-10">docker-aux</li>
+                    {{ range $d := $t }}{{ if eq ($d.String "metric.host") "docker-aux" }}
+                      {{ $tot := $d.Float "value.1" }}
+                      {{ $uso := 0.0 }}
+                      {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "docker-aux") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                      {{ $pct := div (mul $uso 100.0) $tot }}
+                      <li class="flex justify-between gap-10">
+                        <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                        <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                        <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                      </li>
+                    {{ end }}{{ end }}
+                    <li class="color-highlight margin-top-10">fw-01</li>
+                    {{ range $d := $t }}{{ if eq ($d.String "metric.host") "fw-01" }}
+                      {{ $tot := $d.Float "value.1" }}
+                      {{ $uso := 0.0 }}
+                      {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "fw-01") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                      {{ $pct := div (mul $uso 100.0) $tot }}
+                      <li class="flex justify-between gap-10">
+                        <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                        <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                        <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                      </li>
+                    {{ end }}{{ end }}
+                    <li class="color-highlight margin-top-10">wks-01</li>
+                    {{ range $d := $t }}{{ if eq ($d.String "metric.host") "wks-01" }}
+                      {{ $tot := $d.Float "value.1" }}
+                      {{ $uso := 0.0 }}
+                      {{ range $x := $u }}{{ if and (eq ($x.String "metric.host") "wks-01") (eq ($x.String "metric.pool") ($d.String "metric.pool")) }}{{ $uso = $x.Float "value.1" }}{{ end }}{{ end }}
+                      {{ $pct := div (mul $uso 100.0) $tot }}
+                      <li class="flex justify-between gap-10">
+                        <span class="text-truncate" title="{{ $d.String "metric.pool" }}">{{ trimPrefix "/dev/" ($d.String "metric.pool") }}</span>
+                        <span class="shrink-0"><span class="color-subdue">{{ if ge $tot 1099511627776.0 }}{{ printf "%.1f/%.1f TiB" (div $uso 1099511627776.0) (div $tot 1099511627776.0) }}{{ else }}{{ printf "%.0f/%.0f GiB" (div $uso 1073741824.0) (div $tot 1073741824.0) }}{{ end }}</span>
+                        <span class="{{ if ge $pct 80.0 }}color-negative{{ end }}" style="display:inline-block;min-width:4.5ch;text-align:right">{{ printf "%.0f" $pct }} %</span></span>
+                      </li>
+                    {{ end }}{{ end }}
+                  </ul>
+              - type: custom-api
+                title: Salud de los discos
+                cache: 10m
+                options:
+                  prom: ${PROMETHEUS_URL}
+                template: |
+                  {{ $p := .Options.StringOr "prom" "" }}
+                  {{ $d := newRequest (concat $p "/api/v1/query") | withParameter "query" `max by (host,device,model_name) (last_over_time(smartctl_device[7d]))` | getResponse }}
+                  {{ $dr := $d.JSON.Array "data.result" }}
+                  {{ $ok := newRequest (concat $p "/api/v1/query") | withParameter "query" `max by (host,device) (last_over_time(smartctl_device_smart_status[7d]))` | getResponse }}
+                  {{ $okr := $ok.JSON.Array "data.result" }}
+                  {{ $tm := newRequest (concat $p "/api/v1/query") | withParameter "query" `max by (host,device) (last_over_time(smartctl_device_temperature{temperature_type="current"}[7d]))` | getResponse }}
+                  {{ $tmr := $tm.JSON.Array "data.result" }}
+                  {{ $hr := newRequest (concat $p "/api/v1/query") | withParameter "query" `max by (host,device) (last_over_time(smartctl_device_power_on_seconds[7d])) / 3600` | getResponse }}
+                  {{ $hrr := $hr.JSON.Array "data.result" }}
+                  {{ $vida := newRequest (concat $p "/api/v1/query") | withParameter "query" `max by (host,device) (last_over_time(smartctl_device_attribute{attribute_name="SSD_Life_Left",attribute_value_type="value"}[7d])) or (100 - max by (host,device) (last_over_time(smartctl_device_percentage_used[7d])))` | getResponse }}
+                  {{ $vidar := $vida.JSON.Array "data.result" }}
+                  {{ $err := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum by (host,device) (last_over_time(smartctl_device_attribute{attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector",attribute_value_type="raw"}[7d]))` | getResponse }}
+                  {{ $errr := $err.JSON.Array "data.result" }}
+                  <ul class="list list-gap-4">
+                  <li class="color-highlight margin-top-10">nas-01</li>
+                  {{ range $x := $dr }}{{ if eq ($x.String "metric.host") "nas-01" }}
+                  {{ $h := $x.String "metric.host" }}{{ $dev := $x.String "metric.device" }}
+                  {{ $sano := 1.0 }}{{ $temp := -1.0 }}{{ $horas := 0.0 }}{{ $queda := -1.0 }}{{ $mal := 0.0 }}
+                  {{ range $okr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $sano = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $tmr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $temp = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $hrr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $horas = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $vidar }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $queda = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $errr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $mal = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if or (ge $queda 0.0) (ne (findMatch `^(nvme|SAMSUNG MZ)` $dev) "") (ne (findMatch `^SAMSUNG MZ` ($x.String "metric.model_name")) "") }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
+                  <li>
+                    <div class="flex justify-between gap-10">
+                      <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
+                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}var(--ctp-red){{ else if ge $temp $aviso }}var(--ctp-yellow){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                    </div>
+                    <div class="flex justify-between gap-10 size-h6">
+                      <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
+                      <span class="shrink-0 {{ if or (lt $sano 1.0) (gt $mal 0.0) }}color-negative{{ else }}color-subdue{{ end }}">{{ if lt $sano 1.0 }}SMART falla{{ else if gt $mal 0.0 }}{{ printf "%.0f" $mal }} sectores mal{{ else }}SMART ok{{ end }}</span>
+                    </div>
+                  </li>
+                  {{ end }}{{ end }}
+                  <li class="color-highlight margin-top-10">pve-main</li>
+                  {{ range $x := $dr }}{{ if eq ($x.String "metric.host") "pve-main" }}
+                  {{ $h := $x.String "metric.host" }}{{ $dev := $x.String "metric.device" }}
+                  {{ $sano := 1.0 }}{{ $temp := -1.0 }}{{ $horas := 0.0 }}{{ $queda := -1.0 }}{{ $mal := 0.0 }}
+                  {{ range $okr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $sano = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $tmr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $temp = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $hrr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $horas = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $vidar }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $queda = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $errr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $mal = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if or (ge $queda 0.0) (ne (findMatch `^(nvme|SAMSUNG MZ)` $dev) "") (ne (findMatch `^SAMSUNG MZ` ($x.String "metric.model_name")) "") }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
+                  <li>
+                    <div class="flex justify-between gap-10">
+                      <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
+                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}var(--ctp-red){{ else if ge $temp $aviso }}var(--ctp-yellow){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                    </div>
+                    <div class="flex justify-between gap-10 size-h6">
+                      <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
+                      <span class="shrink-0 {{ if or (lt $sano 1.0) (gt $mal 0.0) }}color-negative{{ else }}color-subdue{{ end }}">{{ if lt $sano 1.0 }}SMART falla{{ else if gt $mal 0.0 }}{{ printf "%.0f" $mal }} sectores mal{{ else }}SMART ok{{ end }}</span>
+                    </div>
+                  </li>
+                  {{ end }}{{ end }}
+                  <li class="color-highlight margin-top-10">pve-aux</li>
+                  {{ range $x := $dr }}{{ if eq ($x.String "metric.host") "pve-aux" }}
+                  {{ $h := $x.String "metric.host" }}{{ $dev := $x.String "metric.device" }}
+                  {{ $sano := 1.0 }}{{ $temp := -1.0 }}{{ $horas := 0.0 }}{{ $queda := -1.0 }}{{ $mal := 0.0 }}
+                  {{ range $okr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $sano = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $tmr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $temp = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $hrr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $horas = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $vidar }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $queda = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $errr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $mal = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if or (ge $queda 0.0) (ne (findMatch `^(nvme|SAMSUNG MZ)` $dev) "") (ne (findMatch `^SAMSUNG MZ` ($x.String "metric.model_name")) "") }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
+                  <li>
+                    <div class="flex justify-between gap-10">
+                      <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
+                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}var(--ctp-red){{ else if ge $temp $aviso }}var(--ctp-yellow){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                    </div>
+                    <div class="flex justify-between gap-10 size-h6">
+                      <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
+                      <span class="shrink-0 {{ if or (lt $sano 1.0) (gt $mal 0.0) }}color-negative{{ else }}color-subdue{{ end }}">{{ if lt $sano 1.0 }}SMART falla{{ else if gt $mal 0.0 }}{{ printf "%.0f" $mal }} sectores mal{{ else }}SMART ok{{ end }}</span>
+                    </div>
+                  </li>
+                  {{ end }}{{ end }}
+                  <li class="color-highlight margin-top-10">pve-router</li>
+                  {{ range $x := $dr }}{{ if eq ($x.String "metric.host") "pve-router" }}
+                  {{ $h := $x.String "metric.host" }}{{ $dev := $x.String "metric.device" }}
+                  {{ $sano := 1.0 }}{{ $temp := -1.0 }}{{ $horas := 0.0 }}{{ $queda := -1.0 }}{{ $mal := 0.0 }}
+                  {{ range $okr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $sano = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $tmr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $temp = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $hrr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $horas = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $vidar }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $queda = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $errr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $mal = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if or (ge $queda 0.0) (ne (findMatch `^(nvme|SAMSUNG MZ)` $dev) "") (ne (findMatch `^SAMSUNG MZ` ($x.String "metric.model_name")) "") }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
+                  <li>
+                    <div class="flex justify-between gap-10">
+                      <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
+                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}var(--ctp-red){{ else if ge $temp $aviso }}var(--ctp-yellow){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                    </div>
+                    <div class="flex justify-between gap-10 size-h6">
+                      <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
+                      <span class="shrink-0 {{ if or (lt $sano 1.0) (gt $mal 0.0) }}color-negative{{ else }}color-subdue{{ end }}">{{ if lt $sano 1.0 }}SMART falla{{ else if gt $mal 0.0 }}{{ printf "%.0f" $mal }} sectores mal{{ else }}SMART ok{{ end }}</span>
+                    </div>
+                  </li>
+                  {{ end }}{{ end }}
+                  <li class="color-highlight margin-top-10">wks-01</li>
+                  {{ range $x := $dr }}{{ if eq ($x.String "metric.host") "wks-01" }}
+                  {{ $h := $x.String "metric.host" }}{{ $dev := $x.String "metric.device" }}
+                  {{ $sano := 1.0 }}{{ $temp := -1.0 }}{{ $horas := 0.0 }}{{ $queda := -1.0 }}{{ $mal := 0.0 }}
+                  {{ range $okr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $sano = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $tmr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $temp = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $hrr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $horas = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $vidar }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $queda = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ range $errr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $mal = .Float "value.1" }}{{ end }}{{ end }}
+                  {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if or (ge $queda 0.0) (ne (findMatch `^(nvme|SAMSUNG MZ)` $dev) "") (ne (findMatch `^SAMSUNG MZ` ($x.String "metric.model_name")) "") }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
+                  <li>
+                    <div class="flex justify-between gap-10">
+                      <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
+                      <span class="shrink-0" style="color:{{ if ge $temp $limite }}var(--ctp-red){{ else if ge $temp $aviso }}var(--ctp-yellow){{ else }}var(--ctp-green){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                    </div>
+                    <div class="flex justify-between gap-10 size-h6">
+                      <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
+                      <span class="shrink-0 {{ if or (lt $sano 1.0) (gt $mal 0.0) }}color-negative{{ else }}color-subdue{{ end }}">{{ if lt $sano 1.0 }}SMART falla{{ else if gt $mal 0.0 }}{{ printf "%.0f" $mal }} sectores mal{{ else }}SMART ok{{ end }}</span>
+                    </div>
+                  </li>
+                  {{ end }}{{ end }}
+                  </ul>
+
+          - type: split-column
+            max-columns: 2
+            widgets:
+              - type: custom-api
+                title: Más CPU
+                cache: 1m
+                options:
+                  prom: ${PROMETHEUS_URL}
+                template: |
+                  {{ $p := .Options.StringOr "prom" "" }}
+                  {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(5, sum by (name,instance)(rate(container_cpu_usage_seconds_total{name!=""}[5m])))` | getResponse }}
+                  <ul class="list list-gap-4">
+                    {{ range $a.JSON.Array "data.result" }}
+                      <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0 color-highlight">{{ printf "%.0f" (mul (.Float "value.1") 100.0) }} %</span></li>
+                    {{ end }}
+                  </ul>
+
+              - type: custom-api
+                title: Más RAM
+                cache: 1m
+                options:
+                  prom: ${PROMETHEUS_URL}
+                template: |
+                  {{ $p := .Options.StringOr "prom" "" }}
+                  {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(5, sum by (name,instance)(container_memory_working_set_bytes{name!=""}))` | getResponse }}
+                  <ul class="list list-gap-4">
+                    {{ range $a.JSON.Array "data.result" }}
+                      <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.name" }}</span><span class="shrink-0 color-highlight">{{ printf "%.0f" (div (.Float "value.1") 1048576.0) }} MiB</span></li>
+                    {{ end }}
+                  </ul>
+
+          - type: custom-api
+            title: Quién sube más · 24 h
+            cache: 10m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(6, sum by (name,host) (increase(container_network_transmit_bytes_total{name!="",interface=~"eth.*",name!~"gluetun.*|beszel-agent|node-exporter"}[24h])))` | getResponse }}
+              {{ if eq $a.Response.StatusCode 200 }}
+                {{ $filas := sortByFloat "value.1" "desc" ($a.JSON.Array "data.result") }}
+                {{ $max := 0.0 }}{{ range $filas }}{{ if gt (.Float "value.1") $max }}{{ $max = .Float "value.1" }}{{ end }}{{ end }}
+                <ul class="list list-gap-10">
+                  {{ range $filas }}
+                    {{ $v := .Float "value.1" }}
+                    <li>
+                      <div class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.name" }} <span class="color-subdue size-h6">{{ .String "metric.host" }}</span></span><span class="shrink-0 color-highlight">{{ if ge $v 1000000000.0 }}{{ printf "%.1f GB" (div $v 1000000000.0) }}{{ else }}{{ printf "%.0f MB" (div $v 1000000.0) }}{{ end }}</span></div>
+                      <div style="height:3px;border-radius:2px;background:var(--ctp-blue);opacity:.7;width:{{ printf "%.1f" (div (mul $v 100.0) $max) }}%"></div>
+                    </li>
+                  {{ end }}
+                </ul>
+                <div class="size-h6 color-subdue margin-top-10">Enviado por cada contenedor, dentro y fuera de casa</div>
+              {{ else }}
+                <div style="color:var(--ctp-red)">Prometheus no responde</div>
+              {{ end }}

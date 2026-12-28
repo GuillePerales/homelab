@@ -30,7 +30,7 @@ nfs_binds:
     ct_path: /mnt/nas/finextract-extractos
     opts: defaults,nofail,hard
 
-# Bloque de docker-main: .26-.41. El ip-range real no coincide con él, pero no se
+# Bloque de docker-main: .26-.41 y .65. El ip-range real no coincide con él, pero no se
 # recrea la red (pararía todos los servicios): todos llevan IP fija (srv-net-check)
 docker_macvlan_ip_range: 10.0.30.16/28
 
@@ -42,6 +42,7 @@ macvlan_shim:
     - 10.0.30.28/30
     - 10.0.30.32/29
     - 10.0.30.40/31
+    - 10.0.30.65/32                        # Glance, fuera del bloque
 
 # Portainer server vive aquí (stack propio), así que sin agente
 
@@ -64,6 +65,7 @@ despliegue_local_deriva_etiquetas:
   - dozzle_agent
   - diun
   - gatus
+  - glance
   - homarr
   - seerr
   - speedtest-tracker
@@ -73,6 +75,7 @@ despliegue_local_etiquetas:
   - dozzle_agent
   - diun
   - gatus
+  - glance
   - homarr
   - seerr
   - speedtest-tracker

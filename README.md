@@ -231,6 +231,7 @@ Running on `docker-main` (diun also on `docker-nas`):
 | mon-gatus-01 | Gatus | docker-main | 8080 | ✅ Operational | Service availability checks with ntfy alerts |
 | mon-diun-01 | diun | docker-main, docker-nas | — | ✅ Operational | Notifies ntfy of new versions of the images in use (no auto-update). Renovate, run from a Woodpecker cron, opens the pull requests that update the compose files |
 | mon-homarr-01 | Homarr | docker-main | 7575 | ✅ Operational | Homelab dashboard |
+| mon-glance-01 | Glance | docker-main | 8080 | ✅ Operational | Start page: agenda, tasks, health, media and homelab status from their APIs and Prometheus; replacing Homarr |
 | mon-check-01 | homelab-check | K3s (k3s-01) | — | ✅ Operational | Custom image (build → Trivy → Forgejo registry) that checks URLs and alerts ntfy |
 | mon-beszel-01 | Beszel (hub + agents) | docker-main; agents on every node, the NAS and the Docker LXCs | 8090 | ✅ Operational | Hardware monitoring: CPU, RAM, load, network, temperatures, S.M.A.R.T. and per-container usage, with history |
 | mon-speedtest-01 | Speedtest Tracker | docker-main | 80 | ✅ Operational | Scheduled Internet speed tests (every 6 h); moved forward from Phase 8 |
@@ -274,6 +275,7 @@ Still planned, outside Phase 8:
 | app-paperless-01 | Paperless-ngx | docker-main | Docker macvlan | ✅ Personal document management with OCR and full-text search; web on the internal network only, with 2FA; documents on the NAS (`documents/paperless`, NFS bind), database on the CT disk; nightly export before the offsite backup (systemd timer); electricity, water, heating and internet bill data (amounts, consumption, unit prices) extracted into custom fields by a small stdlib script (systemd timer, no LLM) |
 | app-agenda-01 | Agenda | docker-main | Docker macvlan | ✅ Small custom API to create iCloud calendar events (CalDAV) from Obsidian and the terminal |
 | app-salud-01 | Salud | docker-main | Docker macvlan | ✅ Small custom API that pulls daily Garmin metrics (Garmin Connect Personal API) into SQLite for an Obsidian health dashboard, with rule-based signals against a personal baseline and a monthly PDF report |
+| app-tareas-01 | Tareas | docker-nas | Docker macvlan | ✅ Small read-only API that serves the dated tasks, watchlist and training session from the notes vault to Glance, behind a token |
 | app-finextract-01 | Finextract | docker-main | Docker macvlan | ✅ Custom tool that imports bank statements (Excel/CSV left in a NAS folder) into SQLite, suggests categories and reconciles between accounts; web on the internal network only, behind a single password; image built on the host from a private repo, database on the CT disk; systemd timers import new statements and send a monthly reminder and a monthly balance-sheet notice through ntfy |
 | app-playlog-01 | playlog | docker-nas | Docker macvlan | ✅ Small custom API that imports the play session files each device leaves on the NAS into SQLite, read by Grafana with no retention limit |
 
@@ -410,7 +412,7 @@ Data goes out every night with restic to a second machine and to the cloud; VM a
 - `ai-openclaw-01` (LXC, 4GB) — AI agent *(Phase 9)*
 
 **pve-main (16GB)**
-- `docker-main` (LXC, 6GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Agenda, Salud, Finextract, Paperless-ngx, Beszel, Speedtest Tracker
+- `docker-main` (LXC, 6GB) ✅ — Portainer, Forgejo, Woodpecker, Seerr, ntfy, Gatus, diun, Homarr, Glance, Agenda, Salud, Finextract, Paperless-ngx, Beszel, Speedtest Tracker
 
 **pve-lab (32GB, on demand, outside the cluster)**
 - `k3s-01` (VM, 4GB, can be powered off) ✅ — single-node K3s: ArgoCD, Vault, cert-manager, Trivy Operator, homelab-check

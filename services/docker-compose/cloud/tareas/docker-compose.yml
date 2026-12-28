@@ -1,0 +1,42 @@
+# tareas — sirve por HTTP las tareas, la watchlist y el entreno del vault para Glance. Lee la copia del NAS,
+# en solo lectura. El código es tareas.py, en esta misma carpeta: CODIGO apunta a ella.
+x-homelab:
+  hosts: [nas-01]
+
+networks:
+  srv-net:
+    external: true
+services:
+  tareas:
+    container_name: tareas
+    image: python:3.13.18-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+    command: ["python", "/app/tareas.py"]
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    mem_limit: 128m
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      # Tags tipo 3.13.3-slim: diun solo vigila los de la rama 3.13
+      - 'diun.include_tags=^3\.13\.\d+-slim$$'
+    networks:
+      srv-net:
+        ipv4_address: ${CONTAINER_IP}
+    environment:
+      - TZ=${TZ}
+      - TOKEN=${TAREAS_TOKEN}
+      - OBSIDIAN_VAULT=${OBSIDIAN_VAULT}
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      - ${CODIGO}:/app:ro
+      - ${VAULT_DIR}:/vault:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/health', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
