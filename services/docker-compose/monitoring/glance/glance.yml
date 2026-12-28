@@ -1416,36 +1416,79 @@ pages:
               {{ end }}
 
           - type: custom-api
-            title: Avisos · ntfy
+            title: Avisos sin resolver
             cache: 5m
-            url: ${NTFY_URL}/homelab-alertas,homelab-actualizaciones,homelab-media/json?poll=1&since=all
+            url: ${NTFY_URL}/homelab-alertas/json?poll=1&since=all
             skip-json-validation: true
             template: |
               {{ if eq .Response.StatusCode 200 }}
+                {{ $vistos := "" }}
+                {{ $n := 0 }}
                 <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
-                  {{ $n := 0 }}
                   {{ range sortByInt "time" "desc" .JSONLines }}
-                    {{ if and (eq (.String "event") "message") (lt $n 30) }}
-                      {{ $n = add $n 1 }}
-                      {{ $texto := .String "message" }}
-                      {{ $resumen := findSubmatch `Summary: ([^\n]*?)(?: Description:|\n|$)` $texto }}
-                      {{ if ne $resumen "" }}{{ $texto = $resumen }}{{ end }}
-                      {{ $pr := .Int "priority" }}
+                    {{ if eq (.String "event") "message" }}
                       {{ $titulo := .String "title" }}
-                      {{ $color := "subdue" }}
-                      {{ if ne (findMatch `^✅` $titulo) "" }}{{ $color = "green" }}{{ else if ge $pr 4 }}{{ $color = "red" }}{{ else if eq $pr 3 }}{{ $color = "yellow" }}{{ end }}
-                      <li class="min-width-0">
-                        <div class="flex justify-between gap-10">
-                          <span class="text-truncate"><span style="color:var(--ctp-{{ $color }}, var(--color-text-subdue))">●</span> <span class="color-highlight">{{ $titulo }}</span></span>
-                          <span class="shrink-0 color-subdue" {{ .String "time" | parseTime "unix" | toRelativeTime }}></span>
-                        </div>
-                        <div class="size-h6 color-subdue text-truncate" title="{{ .String "message" }}">{{ $texto }}</div>
+                      {{ $texto := .String "message" }}
+                      {{ $pr := .Int "priority" }}
+                      {{ $clave := "" }}
+                      {{ $cerrado := false }}
+                      {{ if ne (findMatch `(Alert|Resolved): ` $titulo) "" }}
+                        {{ $nombre := findSubmatch `(?:Alert|Resolved): (.*)` $titulo }}
+                        {{ $donde := findSubmatch `Instance: ([^\n]*)` $texto }}
+                        {{ $resumen := findSubmatch `Summary: ([^\n]*?)(?: Description:|\n|$)` $texto }}
+                        {{ $clave = concat "[" $nombre "|" $donde "|" $resumen "]" }}
+                        {{ $cerrado = ne (findMatch `Resolved: ` $titulo) "" }}
+                        {{ if ne $resumen "" }}{{ $texto = $resumen }}{{ end }}
+                      {{ else if ne (findMatch ` · ` $titulo) "" }}
+                        {{ $clave = concat "[" $titulo "]" }}
+                        {{ $cerrado = ne (findMatch `^Recuperado` $texto) "" }}
+                      {{ end }}
+                      {{ if ne $clave "" }}
+                        {{ if eq (replaceAll $clave "" $vistos) $vistos }}
+                          {{ $vistos = concat $vistos $clave }}
+                          {{ if and (not $cerrado) (ge $pr 3) }}
+                            {{ $n = add $n 1 }}
+                            <li class="min-width-0">
+                              <div class="flex justify-between gap-10">
+                                <span class="text-truncate"><span style="color:var(--ctp-{{ if ge $pr 4 }}red{{ else }}yellow{{ end }})">●</span> <span class="color-highlight">{{ trimPrefix "🚨 Alert: " $titulo }}</span></span>
+                                <span class="shrink-0 color-subdue" {{ .String "time" | parseTime "unix" | toRelativeTime }}></span>
+                              </div>
+                              <div class="size-h6 color-subdue text-truncate" title="{{ .String "message" }}">{{ $texto }}</div>
+                            </li>
+                          {{ end }}
+                        {{ end }}
+                      {{ end }}
+                    {{ end }}
+                  {{ end }}
+                </ul>
+                {{ if eq $n 0 }}<div style="color:var(--ctp-green)">✓ Sin avisos abiertos</div>{{ end }}
+              {{ else }}
+                <div style="color:var(--ctp-red)">ntfy no responde ({{ .Response.StatusCode }})</div>
+              {{ end }}
+
+          - type: custom-api
+            title: Actualizaciones pendientes
+            cache: 1h
+            url: https://api.github.com/repos/GuillePerales/homelab/pulls?state=open&per_page=50
+            template: |
+              {{ if eq .Response.StatusCode 200 }}
+                {{ $n := 0 }}
+                <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
+                  {{ range .JSON.Array "" }}
+                    {{ $titulo := .String "title" }}
+                    {{ if ne (findMatch `^(chore|fix)\(deps\)` $titulo) "" }}
+                      {{ $n = add $n 1 }}
+                      {{ $imagen := findSubmatch `update (\S+)` $titulo }}
+                      <li class="flex justify-between gap-10">
+                        <a class="color-highlight text-truncate" href="{{ .String "html_url" }}" target="_blank" rel="noreferrer" title="{{ $titulo }}">{{ if ne $imagen "" }}{{ findMatch `[^/]+$` $imagen }}{{ else }}{{ $titulo }}{{ end }}</a>
+                        <span class="shrink-0"><span style="color:var(--ctp-yellow)">{{ findSubmatch ` to (\S+)$` $titulo }}</span> <span class="color-subdue" {{ .String "created_at" | parseTime "rfc3339" | toRelativeTime }}></span></span>
                       </li>
                     {{ end }}
                   {{ end }}
                 </ul>
+                {{ if eq $n 0 }}<div style="color:var(--ctp-green)">✓ Todo al día</div>{{ end }}
               {{ else }}
-                <div style="color:var(--ctp-red)">ntfy no responde ({{ .Response.StatusCode }})</div>
+                <div class="color-subdue">GitHub no responde ({{ .Response.StatusCode }})</div>
               {{ end }}
 
           - type: split-column
