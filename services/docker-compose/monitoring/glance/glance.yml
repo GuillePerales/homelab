@@ -1226,6 +1226,20 @@ pages:
                   {{ end }}
                 </div>
 
+          - type: rss
+            title: Noticias de cine y series
+            style: detailed-list
+            limit: 20
+            collapse-after: 5
+            cache: 1h
+            feeds:
+              - url: https://www.sensacine.com/rss/noticias.xml
+                title: SensaCine
+              - url: https://www.cinemascomics.com/feed/
+                title: Cinemascomics
+              - url: https://www.fotogramas.es/rss/all.xml/
+                title: Fotogramas
+
 
       - size: small
         widgets:
