@@ -774,8 +774,9 @@ pages:
               {{ $vidar := $vida.JSON.Array "data.result" }}
               {{ $err := newRequest (concat $p "/api/v1/query") | withParameter "query" `sum by (host,device) (last_over_time(smartctl_device_attribute{attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector",attribute_value_type="raw"}[7d]))` | getResponse }}
               {{ $errr := $err.JSON.Array "data.result" }}
-              <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
-              {{ range $x := $dr }}
+              <ul class="list list-gap-4">
+              <li class="color-highlight margin-top-10">nas-01</li>
+              {{ range $x := $dr }}{{ if eq ($x.String "metric.host") "nas-01" }}
               {{ $h := $x.String "metric.host" }}{{ $dev := $x.String "metric.device" }}
               {{ $sano := 1.0 }}{{ $temp := -1.0 }}{{ $horas := 0.0 }}{{ $queda := -1.0 }}{{ $mal := 0.0 }}
               {{ range $okr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $sano = .Float "value.1" }}{{ end }}{{ end }}
@@ -783,19 +784,102 @@ pages:
               {{ range $hrr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $horas = .Float "value.1" }}{{ end }}{{ end }}
               {{ range $vidar }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $queda = .Float "value.1" }}{{ end }}{{ end }}
               {{ range $errr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $mal = .Float "value.1" }}{{ end }}{{ end }}
-              {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if ge $queda 0.0 }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
+              {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if or (ge $queda 0.0) (ne (findMatch `^(nvme|SAMSUNG MZ)` $dev) "") (ne (findMatch `^SAMSUNG MZ` ($x.String "metric.model_name")) "") }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
               <li>
                 <div class="flex justify-between gap-10">
-                  <span class="text-truncate"><span class="color-highlight">{{ $h }}</span> {{ $dev }}</span>
+                  <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
                   <span class="shrink-0" style="color:{{ if ge $temp $limite }}hsl(0 70% 68%){{ else if ge $temp $aviso }}hsl(43 75% 65%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $temp }} °C</span>
                 </div>
-                <div class="size-h6 color-subdue text-truncate">{{ $x.String "metric.model_name" }}</div>
                 <div class="flex justify-between gap-10 size-h6">
                   <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
                   <span class="shrink-0 {{ if or (lt $sano 1.0) (gt $mal 0.0) }}color-negative{{ else }}color-subdue{{ end }}">{{ if lt $sano 1.0 }}SMART falla{{ else if gt $mal 0.0 }}{{ printf "%.0f" $mal }} sectores mal{{ else }}SMART ok{{ end }}</span>
                 </div>
               </li>
-              {{ end }}
+              {{ end }}{{ end }}
+              <li class="color-highlight margin-top-10">pve-main</li>
+              {{ range $x := $dr }}{{ if eq ($x.String "metric.host") "pve-main" }}
+              {{ $h := $x.String "metric.host" }}{{ $dev := $x.String "metric.device" }}
+              {{ $sano := 1.0 }}{{ $temp := -1.0 }}{{ $horas := 0.0 }}{{ $queda := -1.0 }}{{ $mal := 0.0 }}
+              {{ range $okr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $sano = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $tmr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $temp = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $hrr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $horas = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $vidar }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $queda = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $errr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $mal = .Float "value.1" }}{{ end }}{{ end }}
+              {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if or (ge $queda 0.0) (ne (findMatch `^(nvme|SAMSUNG MZ)` $dev) "") (ne (findMatch `^SAMSUNG MZ` ($x.String "metric.model_name")) "") }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
+              <li>
+                <div class="flex justify-between gap-10">
+                  <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
+                  <span class="shrink-0" style="color:{{ if ge $temp $limite }}hsl(0 70% 68%){{ else if ge $temp $aviso }}hsl(43 75% 65%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                </div>
+                <div class="flex justify-between gap-10 size-h6">
+                  <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
+                  <span class="shrink-0 {{ if or (lt $sano 1.0) (gt $mal 0.0) }}color-negative{{ else }}color-subdue{{ end }}">{{ if lt $sano 1.0 }}SMART falla{{ else if gt $mal 0.0 }}{{ printf "%.0f" $mal }} sectores mal{{ else }}SMART ok{{ end }}</span>
+                </div>
+              </li>
+              {{ end }}{{ end }}
+              <li class="color-highlight margin-top-10">pve-aux</li>
+              {{ range $x := $dr }}{{ if eq ($x.String "metric.host") "pve-aux" }}
+              {{ $h := $x.String "metric.host" }}{{ $dev := $x.String "metric.device" }}
+              {{ $sano := 1.0 }}{{ $temp := -1.0 }}{{ $horas := 0.0 }}{{ $queda := -1.0 }}{{ $mal := 0.0 }}
+              {{ range $okr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $sano = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $tmr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $temp = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $hrr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $horas = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $vidar }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $queda = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $errr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $mal = .Float "value.1" }}{{ end }}{{ end }}
+              {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if or (ge $queda 0.0) (ne (findMatch `^(nvme|SAMSUNG MZ)` $dev) "") (ne (findMatch `^SAMSUNG MZ` ($x.String "metric.model_name")) "") }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
+              <li>
+                <div class="flex justify-between gap-10">
+                  <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
+                  <span class="shrink-0" style="color:{{ if ge $temp $limite }}hsl(0 70% 68%){{ else if ge $temp $aviso }}hsl(43 75% 65%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                </div>
+                <div class="flex justify-between gap-10 size-h6">
+                  <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
+                  <span class="shrink-0 {{ if or (lt $sano 1.0) (gt $mal 0.0) }}color-negative{{ else }}color-subdue{{ end }}">{{ if lt $sano 1.0 }}SMART falla{{ else if gt $mal 0.0 }}{{ printf "%.0f" $mal }} sectores mal{{ else }}SMART ok{{ end }}</span>
+                </div>
+              </li>
+              {{ end }}{{ end }}
+              <li class="color-highlight margin-top-10">pve-router</li>
+              {{ range $x := $dr }}{{ if eq ($x.String "metric.host") "pve-router" }}
+              {{ $h := $x.String "metric.host" }}{{ $dev := $x.String "metric.device" }}
+              {{ $sano := 1.0 }}{{ $temp := -1.0 }}{{ $horas := 0.0 }}{{ $queda := -1.0 }}{{ $mal := 0.0 }}
+              {{ range $okr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $sano = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $tmr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $temp = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $hrr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $horas = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $vidar }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $queda = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $errr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $mal = .Float "value.1" }}{{ end }}{{ end }}
+              {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if or (ge $queda 0.0) (ne (findMatch `^(nvme|SAMSUNG MZ)` $dev) "") (ne (findMatch `^SAMSUNG MZ` ($x.String "metric.model_name")) "") }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
+              <li>
+                <div class="flex justify-between gap-10">
+                  <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
+                  <span class="shrink-0" style="color:{{ if ge $temp $limite }}hsl(0 70% 68%){{ else if ge $temp $aviso }}hsl(43 75% 65%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                </div>
+                <div class="flex justify-between gap-10 size-h6">
+                  <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
+                  <span class="shrink-0 {{ if or (lt $sano 1.0) (gt $mal 0.0) }}color-negative{{ else }}color-subdue{{ end }}">{{ if lt $sano 1.0 }}SMART falla{{ else if gt $mal 0.0 }}{{ printf "%.0f" $mal }} sectores mal{{ else }}SMART ok{{ end }}</span>
+                </div>
+              </li>
+              {{ end }}{{ end }}
+              <li class="color-highlight margin-top-10">wks-01</li>
+              {{ range $x := $dr }}{{ if eq ($x.String "metric.host") "wks-01" }}
+              {{ $h := $x.String "metric.host" }}{{ $dev := $x.String "metric.device" }}
+              {{ $sano := 1.0 }}{{ $temp := -1.0 }}{{ $horas := 0.0 }}{{ $queda := -1.0 }}{{ $mal := 0.0 }}
+              {{ range $okr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $sano = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $tmr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $temp = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $hrr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $horas = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $vidar }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $queda = .Float "value.1" }}{{ end }}{{ end }}
+              {{ range $errr }}{{ if and (eq (.String "metric.host") $h) (eq (.String "metric.device") $dev) }}{{ $mal = .Float "value.1" }}{{ end }}{{ end }}
+              {{ $aviso := 45.0 }}{{ $limite := 50.0 }}{{ if or (ge $queda 0.0) (ne (findMatch `^(nvme|SAMSUNG MZ)` $dev) "") (ne (findMatch `^SAMSUNG MZ` ($x.String "metric.model_name")) "") }}{{ $aviso = 55.0 }}{{ $limite = 65.0 }}{{ end }}
+              <li>
+                <div class="flex justify-between gap-10">
+                  <span class="text-truncate"><span title="{{ $x.String "metric.model_name" }}">{{ $dev }}</span></span>
+                  <span class="shrink-0" style="color:{{ if ge $temp $limite }}hsl(0 70% 68%){{ else if ge $temp $aviso }}hsl(43 75% 65%){{ else }}hsl(130 45% 62%){{ end }}">{{ printf "%.0f" $temp }} °C</span>
+                </div>
+                <div class="flex justify-between gap-10 size-h6">
+                  <span class="color-subdue">{{ printf "%.1f" (div $horas 8766.0) }} años{{ if ge $queda 0.0 }} · <span class="{{ if le $queda 50.0 }}color-negative{{ end }}">vida {{ printf "%.0f" $queda }} %</span>{{ end }}</span>
+                  <span class="shrink-0 {{ if or (lt $sano 1.0) (gt $mal 0.0) }}color-negative{{ else }}color-subdue{{ end }}">{{ if lt $sano 1.0 }}SMART falla{{ else if gt $mal 0.0 }}{{ printf "%.0f" $mal }} sectores mal{{ else }}SMART ok{{ end }}</span>
+                </div>
+              </li>
+              {{ end }}{{ end }}
               </ul>
 
           - type: releases
