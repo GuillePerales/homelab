@@ -1415,6 +1415,39 @@ pages:
                 {{ end }}
               {{ end }}
 
+          - type: custom-api
+            title: Avisos · ntfy
+            cache: 5m
+            url: ${NTFY_URL}/homelab-alertas,homelab-actualizaciones,homelab-media/json?poll=1&since=all
+            skip-json-validation: true
+            template: |
+              {{ if eq .Response.StatusCode 200 }}
+                <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
+                  {{ $n := 0 }}
+                  {{ range sortByInt "time" "desc" .JSONLines }}
+                    {{ if and (eq (.String "event") "message") (lt $n 30) }}
+                      {{ $n = add $n 1 }}
+                      {{ $texto := .String "message" }}
+                      {{ $resumen := findSubmatch `Summary: ([^\n]*?)(?: Description:|\n|$)` $texto }}
+                      {{ if ne $resumen "" }}{{ $texto = $resumen }}{{ end }}
+                      {{ $pr := .Int "priority" }}
+                      {{ $titulo := .String "title" }}
+                      {{ $color := "subdue" }}
+                      {{ if ne (findMatch `^✅` $titulo) "" }}{{ $color = "green" }}{{ else if ge $pr 4 }}{{ $color = "red" }}{{ else if eq $pr 3 }}{{ $color = "yellow" }}{{ end }}
+                      <li class="min-width-0">
+                        <div class="flex justify-between gap-10">
+                          <span class="text-truncate"><span style="color:var(--ctp-{{ $color }}, var(--color-text-subdue))">●</span> <span class="color-highlight">{{ $titulo }}</span></span>
+                          <span class="shrink-0 color-subdue" {{ .String "time" | parseTime "unix" | toRelativeTime }}></span>
+                        </div>
+                        <div class="size-h6 color-subdue text-truncate" title="{{ .String "message" }}">{{ $texto }}</div>
+                      </li>
+                    {{ end }}
+                  {{ end }}
+                </ul>
+              {{ else }}
+                <div style="color:var(--ctp-red)">ntfy no responde ({{ .Response.StatusCode }})</div>
+              {{ end }}
+
           - type: split-column
             max-columns: 2
             widgets:
