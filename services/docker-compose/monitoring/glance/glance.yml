@@ -49,6 +49,31 @@ pages:
               {{ if eq $n 0 }}<p class="color-subdue">Nada en reproducción</p>{{ end }}
 
           - type: custom-api
+            title: Seguir viendo
+            cache: 2m
+            url: ${JELLYFIN_URL}/UserItems/Resume?userId=${JELLYFIN_USER_ID}&limit=4&mediaTypes=Video
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            options:
+              jf: ${JELLYFIN_URL}
+            template: |
+              {{ $u := .Options.StringOr "jf" "" }}
+              <ul class="list list-gap-10">
+                {{ range .JSON.Array "Items" }}
+                  <li class="flex gap-10">
+                    <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" style="flex:none"><img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" loading="lazy" style="width:44px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;display:block"></a>
+                    <div class="grow min-width-0">
+                      <div class="text-truncate color-highlight">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
+                      <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}T{{ .Int "ParentIndexNumber" }}E{{ .Int "IndexNumber" }} · {{ .String "Name" }}{{ else }}{{ .Int "ProductionYear" }}{{ end }}</div>
+                      <div style="height:4px;margin-top:8px;border-radius:2px;background:hsl(240 8% 20%)"><div style="height:4px;border-radius:2px;width:{{ printf "%.0f" (.Float "UserData.PlayedPercentage") }}%;background:hsl(43 75% 65%)"></div></div>
+                    </div>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">Nada a medias</li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
             title: Estrenos (14 días)
             cache: 1h
             options:
@@ -99,18 +124,21 @@ pages:
           - type: custom-api
             title: Novedades en Jellyfin
             cache: 10m
-            url: ${JELLYFIN_URL}/Items?recursive=true&includeItemTypes=Movie,Episode&sortBy=DateCreated&sortOrder=Descending&limit=6&fields=DateCreated
+            url: ${JELLYFIN_URL}/Items?recursive=true&includeItemTypes=Movie,Episode&sortBy=DateCreated&sortOrder=Descending&limit=6
             headers:
               Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            options:
+              jf: ${JELLYFIN_URL}
             template: |
-              <ul class="list list-gap-10">
+              {{ $u := .Options.StringOr "jf" "" }}
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
                 {{ range .JSON.Array "Items" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ with .String "SeriesName" }}{{ . }} · {{ end }}{{ .String "Name" }}</span>
-                    <span class="color-subdue shrink-0" {{ .String "DateCreated" | parseTime "rfc3339" | toRelativeTime }}></span>
-                  </li>
+                  <a href="{{ $u }}/web/#/details?id={{ .String "Id" }}" target="_blank" rel="noreferrer" class="min-width-0" title="{{ if .String "SeriesName" }}{{ .String "SeriesName" }} · {{ end }}{{ .String "Name" }}">
+                    <img src="{{ $u }}/Items/{{ if .String "SeriesId" }}{{ .String "SeriesId" }}{{ else }}{{ .String "Id" }}{{ end }}/Images/Primary?fillHeight=240&quality=80" alt="" loading="lazy" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;display:block">
+                    <div class="size-h6 color-subdue text-truncate">{{ if .String "SeriesName" }}{{ .String "SeriesName" }}{{ else }}{{ .String "Name" }}{{ end }}</div>
+                  </a>
                 {{ end }}
-              </ul>
+              </div>
 
           - type: custom-api
             title: Peticiones pendientes
