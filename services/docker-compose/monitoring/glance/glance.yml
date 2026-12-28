@@ -93,10 +93,6 @@ pages:
             title: Reloj
             hour-format: 24h
 
-          - type: calendar
-            title: Calendario
-            first-day-of-week: monday
-
           - type: custom-api
             title: Año
             cache: 1h
@@ -107,6 +103,10 @@ pages:
               {{ $pct := div (mul (toFloat $dia) 100.0) 365.0 }}
               <div class="flex justify-between"><span class="color-highlight">{{ $n.Year }}</span><span class="color-subdue">día {{ $dia }} · {{ printf "%.0f" $pct }} %</span></div>
               <div style="height:6px;border-radius:3px;background:hsl(240 8% 24%);margin-top:8px"><div style="height:100%;border-radius:3px;width:{{ printf "%.1f" $pct }}%;background:hsl(43 75% 65%)"></div></div>
+
+          - type: calendar
+            title: Calendario
+            first-day-of-week: monday
 
       - size: full
         widgets:
@@ -516,6 +516,31 @@ pages:
                   <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.domain" }}</span><span class="shrink-0 color-subdue">{{ .Int "value.1" }}</span></li>
                 {{ end }}
               </ul>
+
+          - type: custom-api
+            title: Tailscale
+            cache: 2m
+            options:
+              id: ${TAILSCALE_CLIENT_ID}
+              secreto: ${TAILSCALE_CLIENT_SECRET}
+            template: |
+              {{ $id := .Options.StringOr "id" "" }}
+              {{ $secreto := .Options.StringOr "secreto" "" }}
+              {{ if or (eq $id "") (eq $secreto "") }}
+                <span class="color-subdue">Falta el cliente OAuth de Tailscale</span>
+              {{ else }}
+                {{ $t := newRequest "https://api.tailscale.com/api/v2/oauth/token" | withHeader "Content-Type" "application/x-www-form-urlencoded" | withStringBody "grant_type=client_credentials" | withBasicAuth $id $secreto | getResponse }}
+                {{ $d := newRequest "https://api.tailscale.com/api/v2/tailnet/-/devices" | withHeader "Authorization" (concat "Bearer " ($t.JSON.String "access_token")) | getResponse }}
+                <ul class="list list-gap-4">
+                  {{ range $d.JSON.Array "devices" }}{{ if .Bool "connectedToControl" }}
+                    <li class="flex justify-between gap-10"><span class="text-truncate color-highlight">{{ .String "hostname" }}</span><span class="shrink-0" style="color:hsl(130 45% 62%)">conectado</span></li>
+                  {{ end }}{{ end }}
+                  {{ range $d.JSON.Array "devices" }}{{ if not (.Bool "connectedToControl") }}
+                    <li class="flex justify-between gap-10"><span class="text-truncate color-subdue">{{ .String "hostname" }}</span><span class="shrink-0 color-subdue" {{ .String "lastSeen" | parseTime "rfc3339" | toRelativeTime }}></span></li>
+                  {{ end }}{{ end }}
+                  {{ if eq (len ($d.JSON.Array "devices")) 0 }}<li class="color-subdue">Sin respuesta de Tailscale</li>{{ end }}
+                </ul>
+              {{ end }}
 
           - type: bookmarks
             title: Marcadores
