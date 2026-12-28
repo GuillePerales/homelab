@@ -479,6 +479,10 @@ pages:
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
                 <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
+              <a href="${JDOWNLOADER_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jdownloader2.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">JDownloader</span></span>
+              </a>
               </div>
 
           - type: custom-api
@@ -589,7 +593,7 @@ pages:
               {{ $ok = $pve.JSON.Int "data.result.0.value.1" }}
               <a href="${PROXMOX_URL}" class="flex items-center gap-10">
                 <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
-                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Proxmox</span><span class="block size-h6 color-subdue"></span></span>
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">pve-main</span><span class="block size-h6 color-subdue"></span></span>
                 <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               {{ $ok := -1 }}
@@ -659,6 +663,42 @@ pages:
                 <span class="grow min-width-0"><span class="block text-truncate color-highlight">ntfy</span><span class="block size-h6 color-subdue">{{ if gt $m 0.0 }}{{ printf "%.0f" (div $m 1048576.0) }} MiB{{ end }}</span></span>
                 {{ if and (ge $ms 0.0) (eq $ok 1) }}<span class="shrink-0 size-h6 color-subdue">{{ printf "%.0f" $ms }} ms</span>{{ end }}
                 <span class="shrink-0 {{ if eq $ok -1 }}color-subdue{{ end }}" style="font-size:2rem;font-weight:700;line-height:1;{{ if eq $ok 1 }}color:var(--ctp-green){{ else if eq $ok 0 }}color:var(--ctp-red){{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
+              </a>
+              {{ $n_pve_router := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="node",host="pve-router"}` | getResponse }}
+              <a href="${PVE_ROUTER_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">pve-router</span></span>
+                {{ if eq ($n_pve_router.JSON.String "data.result.0.value.1") "1" }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-green)">✓</span>{{ else }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-red)">✕</span>{{ end }}
+              </a>
+              {{ $n_pve_aux := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="node",host="pve-aux"}` | getResponse }}
+              <a href="${PVE_AUX_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">pve-aux</span></span>
+                {{ if eq ($n_pve_aux.JSON.String "data.result.0.value.1") "1" }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-green)">✓</span>{{ else }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-red)">✕</span>{{ end }}
+              </a>
+              {{ $n_pve_lab := newRequest (concat $p "/api/v1/query") | withParameter "query" `up{job="node",host="pve-lab"}` | getResponse }}
+              <a href="${PVE_LAB_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">pve-lab</span></span>
+                {{ if eq ($n_pve_lab.JSON.String "data.result.0.value.1") "1" }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-green)">✓</span>{{ else }}<span class="shrink-0 size-h6 color-subdue">apagado</span>{{ end }}
+              </a>
+              {{ $ag := newRequest (concat $p "/api/v1/query") | withParameter "query" `adguard_running` | getResponse }}
+              <a href="${ADGUARD_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/adguard-home.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">AdGuard</span></span>
+                {{ if eq ($ag.JSON.String "data.result.0.value.1") "1" }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-green)">✓</span>{{ else }}<span class="shrink-0 " style="font-size:2rem;font-weight:700;line-height:1;color:var(--ctp-red)">✕</span>{{ end }}
+              </a>
+              <a href="${SWITCH_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tp-link.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Switch</span></span>
+              </a>
+              <a href="${TAILSCALE_ADMIN_URL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tailscale-light.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Tailscale</span></span>
+              </a>
+              <a href="${OPNSENSE_WOL}" target="_blank" rel="noreferrer" class="flex items-center gap-10">
+                <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/opnsense.svg" alt="" width="28" height="28" loading="lazy" style="object-fit:contain">
+                <span class="grow min-width-0"><span class="block text-truncate color-highlight">Wake-on-LAN</span></span>
               </a>
               </div>
 
@@ -832,26 +872,7 @@ pages:
                 </ul>
               {{ end }}
 
-          - type: bookmarks
-            title: Marcadores
-            groups:
-              - links:
-                  - title: Encender pve-lab
-                    url: ${OPNSENSE_WOL}
-              - title: Diario
-                links:
-                  - title: GitHub
-                    url: https://github.com
-                  - title: YouTube
-                    url: https://www.youtube.com
-                  - title: Reddit
-                    url: https://www.reddit.com
-              - title: IA
-                links:
-                  - title: Claude
-                    url: https://claude.ai
-                  - title: Claude Code
-                    url: https://claude.ai/code
+          - $include: marcadores.yml
 
           - type: custom-api
             title: Tendencias en GitHub

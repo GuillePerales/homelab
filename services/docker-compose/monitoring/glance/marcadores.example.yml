@@ -1,0 +1,10 @@
+# Copiar a marcadores.yml (no se sube al repo)
+- type: bookmarks
+  title: Marcadores
+  groups:
+    - title: Ejemplo
+      color: 217 92 76
+      links:
+        - title: GitHub
+          url: https://github.com
+          icon: si:github
