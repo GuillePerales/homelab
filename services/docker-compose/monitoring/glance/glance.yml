@@ -827,6 +827,32 @@ pages:
               {{ end }}
 
           - type: custom-api
+            title: Libros · Calibre
+            cache: 30m
+            options:
+              base: ${CWA_URL}
+              usuario: "${CWA_USER}"
+              clave: "${CWA_PASSWORD}"
+            template: |
+              {{ $base := .Options.StringOr "base" "" }}
+              {{ $usuario := .Options.StringOr "usuario" "" }}
+              {{ $clave := .Options.StringOr "clave" "" }}
+              {{ if or (eq $usuario "") (eq $clave "") }}
+                <span class="color-subdue">Falta el usuario de Calibre-Web</span>
+              {{ else }}
+                {{ $r := newRequest (concat $base "/opds/stats") | withBasicAuth $usuario $clave | getResponse }}
+                {{ if eq $r.Response.StatusCode 200 }}
+                  <div class="flex justify-between text-center">
+                    <div><div class="size-h3" style="color:var(--ctp-blue)">{{ $r.JSON.Int "books" | formatNumber }}</div><div class="size-h6">LIBROS</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-green)">{{ $r.JSON.Int "authors" | formatNumber }}</div><div class="size-h6">AUTORES</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ $r.JSON.Int "series" | formatNumber }}</div><div class="size-h6">SERIES</div></div>
+                  </div>
+                {{ else }}
+                  <div class="color-subdue">Calibre-Web responde {{ $r.Response.StatusCode }}</div>
+                {{ end }}
+              {{ end }}
+
+          - type: custom-api
             title: Reproduciendo
             cache: 30s
             url: ${JELLYFIN_URL}/Sessions?activeWithinSeconds=60
