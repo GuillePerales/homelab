@@ -42,46 +42,6 @@ pages:
               {{ if eq $n 0 }}<p class="color-subdue">Nada en reproducción</p>{{ end }}
 
           - type: custom-api
-            title: Novedades en Jellyfin
-            cache: 10m
-            url: ${JELLYFIN_URL}/Items?recursive=true&includeItemTypes=Movie,Episode&sortBy=DateCreated&sortOrder=Descending&limit=6&fields=DateCreated
-            headers:
-              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
-            template: |
-              <ul class="list list-gap-10">
-                {{ range .JSON.Array "Items" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ with .String "SeriesName" }}{{ . }} · {{ end }}{{ .String "Name" }}</span>
-                    <span class="color-subdue shrink-0" {{ .String "DateCreated" | parseTime "rfc3339" | toRelativeTime }}></span>
-                  </li>
-                {{ end }}
-              </ul>
-
-      - size: full
-        widgets:
-          - type: search
-            search-engine: google
-            autofocus: true
-          - type: custom-api
-            title: Descargas
-            cache: 1m
-            options:
-              prom: ${PROMETHEUS_URL}
-            template: |
-              {{ $p := .Options.StringOr "prom" "" }}
-              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `qbittorrent_torrent_progress * on(name,tracker) group_left(state) qbittorrent_torrent_info{state=~"downloading|stalledDL|forcedDL|metaDL|queuedDL"}` | getResponse }}
-              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
-                {{ range $a.JSON.Array "data.result" }}
-                  <li class="flex justify-between gap-10">
-                    <span class="text-truncate">{{ .String "metric.name" }}</span>
-                    <span class="shrink-0 {{ if eq (.String "metric.state") "downloading" }}color-primary{{ else }}color-subdue{{ end }}">{{ printf "%.0f" (mul (.Float "value.1") 100.0) }} %</span>
-                  </li>
-                {{ else }}
-                  <li class="color-subdue">Nada descargando</li>
-                {{ end }}
-              </ul>
-
-          - type: custom-api
             title: Estrenos (14 días)
             cache: 1h
             options:
@@ -110,6 +70,46 @@ pages:
                 {{ if and (eq (len ($s.JSON.Array "")) 0) (eq (len ($r.JSON.Array "")) 0) }}<li class="color-subdue">Sin estrenos</li>{{ end }}
               </ul>
 
+          - type: custom-api
+            title: Descargas
+            cache: 1m
+            options:
+              prom: ${PROMETHEUS_URL}
+            template: |
+              {{ $p := .Options.StringOr "prom" "" }}
+              {{ $a := newRequest (concat $p "/api/v1/query") | withParameter "query" `qbittorrent_torrent_progress * on(name,tracker) group_left(state) qbittorrent_torrent_info{state=~"downloading|stalledDL|forcedDL|metaDL|queuedDL"}` | getResponse }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $a.JSON.Array "data.result" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ .String "metric.name" }}</span>
+                    <span class="shrink-0 {{ if eq (.String "metric.state") "downloading" }}color-primary{{ else }}color-subdue{{ end }}">{{ printf "%.0f" (mul (.Float "value.1") 100.0) }} %</span>
+                  </li>
+                {{ else }}
+                  <li class="color-subdue">Nada descargando</li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: Novedades en Jellyfin
+            cache: 10m
+            url: ${JELLYFIN_URL}/Items?recursive=true&includeItemTypes=Movie,Episode&sortBy=DateCreated&sortOrder=Descending&limit=6&fields=DateCreated
+            headers:
+              Authorization: MediaBrowser Token="${JELLYFIN_API_KEY}"
+            template: |
+              <ul class="list list-gap-10">
+                {{ range .JSON.Array "Items" }}
+                  <li class="flex justify-between gap-10">
+                    <span class="text-truncate">{{ with .String "SeriesName" }}{{ . }} · {{ end }}{{ .String "Name" }}</span>
+                    <span class="color-subdue shrink-0" {{ .String "DateCreated" | parseTime "rfc3339" | toRelativeTime }}></span>
+                  </li>
+                {{ end }}
+              </ul>
+
+      - size: full
+        widgets:
+          - type: search
+            search-engine: google
+            autofocus: true
           - type: custom-api
             title: Multimedia
             cache: 1m
