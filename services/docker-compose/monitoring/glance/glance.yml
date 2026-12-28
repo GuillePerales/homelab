@@ -314,7 +314,7 @@ pages:
           - type: search
             title: Buscar
             placeholder: Escribe para buscar…
-            search-engine: google
+            search-engine: duckduckgo
             autofocus: true
 
           - type: videos
