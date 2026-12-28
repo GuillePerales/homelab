@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Sirve por HTTP las tareas abiertas con fecha de un vault de Obsidian (solo lectura).
 
-  GET /health · GET /tareas?dias=14
+  GET /health · GET /tareas?dias=14 · GET /azar
+
+/azar propone para hoy una receta (notas de `050 Cocina/Recetas`) y una película y una
+serie de las tablas de la watchlist que ya estén en el homelab (columna Homelab con ✅).
 
 Lee dos formatos: líneas `- [ ] #task … 📅 AAAA-MM-DD` (plugin Tasks) y notas con el
 tag `tarea` (TaskNotes: seguimiento, fecha-limite o scheduled, prioridad).
@@ -10,6 +13,7 @@ Variables: VAULT (carpeta), OBSIDIAN_VAULT (nombre para los enlaces), PUERTO, HO
 import datetime as dt
 import json
 import os
+import random
 import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -89,6 +93,39 @@ def leer(dias, hoy=None):
     return grupos
 
 
+# familias de receta que sirven como comida (fuera cócteles, bases, postres y acompañamientos)
+COMIDAS = ("arroz", "guiso", "pasta", "plato", "proteina", "saludable")
+TABLAS = {"pelicula": "120 Ocio/Peliculas/Peliculas.md", "serie": "120 Ocio/Series/Series.md"}
+
+
+def en_homelab(texto):
+    """Filas `| [Título](url) | año | … |` cuya columna Homelab lleva ✅."""
+    columna = None
+    for linea in texto.splitlines():
+        celdas = [x.strip() for x in linea.strip().strip("|").split("|")]
+        if not linea.startswith("|"):
+            columna = None
+        elif "Homelab" in celdas:
+            columna = celdas.index("Homelab")
+        elif columna is not None and len(celdas) > columna and "✅" in celdas[columna]:
+            m = re.match(r"\[(.+?)\]\((https?://[^)]+)\)", celdas[0])
+            yield {"titulo": m.group(1) if m else limpiar(celdas[0]), "url": m.group(2) if m else "",
+                   "detalle": celdas[1]}
+
+
+def azar(hoy=None):
+    """Una propuesta de cada tipo; la semilla es la fecha, así no cambia en todo el día."""
+    dado = random.Random((hoy or dt.datetime.now(TZ).date()).isoformat())
+    recetas = [{"titulo": f.stem, "url": enlace(f.relative_to(VAULT)), "detalle": familia}
+               for familia in COMIDAS
+               for f in sorted((VAULT / "050 Cocina/Recetas" / familia).glob("*.md"))]
+    grupos = {"receta": recetas}
+    for tipo, ruta in TABLAS.items():
+        nota = VAULT / ruta
+        grupos[tipo] = list(en_homelab(nota.read_text(encoding="utf8"))) if nota.is_file() else []
+    return {tipo: dado.choice(lista) if lista else None for tipo, lista in grupos.items()}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _json(self, codigo, cuerpo):
         datos = json.dumps(cuerpo, ensure_ascii=False).encode("utf8")
@@ -103,6 +140,12 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/health":
             ok = VAULT.is_dir()
             self._json(200 if ok else 500, {"ok": ok})
+        elif url.path == "/azar":
+            try:
+                self._json(200, azar())
+            except Exception as e:  # noqa: BLE001 — devolver un motivo genérico al cliente
+                print(f"error: {e!r}", file=sys.stderr, flush=True)
+                self._json(500, {"error": "fallo al leer el vault, ver el log"})
         elif url.path == "/tareas":
             try:
                 dias = int(parse_qs(url.query).get("dias", ["14"])[0])

@@ -555,6 +555,45 @@ pages:
               </a>
               </div>
 
+          - type: custom-api
+            title: Para hoy
+            cache: 30m
+            url: ${TAREAS_URL}/azar
+            template: |
+              {{ if eq .Response.StatusCode 200 }}
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6rem">
+                <div class="min-width-0">
+                  <div class="size-h6" style="color:hsl(130 45% 62%)">COCINAR</div>
+                  {{ if .JSON.String "receta.titulo" }}
+                    <a class="block text-truncate-2-lines color-highlight" href="{{ .JSON.String "receta.url" | safeURL }}" target="_blank" rel="noreferrer">{{ .JSON.String "receta.titulo" }}</a>
+                    <div class="size-h6 color-subdue">{{ .JSON.String "receta.detalle" }}</div>
+                  {{ else }}
+                    <div class="color-subdue">Nada que proponer</div>
+                  {{ end }}
+                </div>
+                <div class="min-width-0">
+                  <div class="size-h6" style="color:hsl(210 80% 68%)">PELÍCULA</div>
+                  {{ if .JSON.String "pelicula.titulo" }}
+                    <a class="block text-truncate-2-lines color-highlight" href="{{ .JSON.String "pelicula.url" | safeURL }}" target="_blank" rel="noreferrer">{{ .JSON.String "pelicula.titulo" }}</a>
+                    <div class="size-h6 color-subdue">{{ .JSON.String "pelicula.detalle" }}</div>
+                  {{ else }}
+                    <div class="color-subdue">Nada que proponer</div>
+                  {{ end }}
+                </div>
+                <div class="min-width-0">
+                  <div class="size-h6" style="color:hsl(43 75% 65%)">SERIE</div>
+                  {{ if .JSON.String "serie.titulo" }}
+                    <a class="block text-truncate-2-lines color-highlight" href="{{ .JSON.String "serie.url" | safeURL }}" target="_blank" rel="noreferrer">{{ .JSON.String "serie.titulo" }}</a>
+                    <div class="size-h6 color-subdue">{{ .JSON.String "serie.detalle" }}</div>
+                  {{ else }}
+                    <div class="color-subdue">Nada que proponer</div>
+                  {{ end }}
+                </div>
+              </div>
+              {{ else }}
+              <div class="color-subdue">El servicio del vault no responde</div>
+              {{ end }}
+
           - type: videos
             title: Vídeos
             cache: 1h
