@@ -207,6 +207,18 @@ pages:
                 title: Hacker News
                 limit: 10
                 collapse-after: 6
+              - type: rss
+                title: TLDR
+                limit: 12
+                collapse-after: 6
+                cache: 1h
+                feeds:
+                  - url: https://tldr.tech/api/rss/tech
+                    title: TLDR
+                  - url: https://tldr.tech/api/rss/ai
+                    title: TLDR AI
+                  - url: https://tldr.tech/api/rss/devops
+                    title: TLDR DevOps
 
           - type: custom-api
             title: Multimedia
@@ -655,8 +667,8 @@ pages:
                 <div><div class="size-h3" style="color:var(--ctp-blue)">{{ $total | toInt | formatNumber }}</div><div class="size-h6">CONSULTAS</div></div>
                 <div><div class="size-h3" style="color:var(--ctp-red)">{{ if gt $total 0.0 }}{{ printf "%.0f" (div (mul $bloq 100.0) $total) }}{{ else }}0{{ end }} %</div><div class="size-h6">BLOQUEADO</div></div>
               </div>
-              {{ $top := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(5, sum by (domain)(adguard_top_blocked_domains))` | getResponse }}
-              <ul class="list list-gap-4 size-h6 margin-top-15">
+              {{ $top := newRequest (concat $p "/api/v1/query") | withParameter "query" `topk(10, sum by (domain)(adguard_top_blocked_domains))` | getResponse }}
+              <ul class="list list-gap-4 size-h6 margin-top-15 collapsible-container" data-collapse-after="0">
                 {{ range $top.JSON.Array "data.result" }}
                   <li class="flex justify-between gap-10"><span class="text-truncate">{{ .String "metric.domain" }}</span><span class="shrink-0 color-subdue">{{ .Int "value.1" }}</span></li>
                 {{ end }}
@@ -707,6 +719,46 @@ pages:
                     url: https://claude.ai
                   - title: Claude Code
                     url: https://claude.ai/code
+
+          - type: rss
+            title: Tendencias en GitHub
+            cache: 6h
+            limit: 10
+            collapse-after: 5
+            feeds:
+              - url: https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml
+                title: tendencia de hoy
+          - type: custom-api
+            title: Gratis en Epic
+            cache: 1h
+            url: https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=es-ES&country=ES&allowCountries=ES
+            template: |
+              <ul class="list list-gap-10">
+              {{ range .JSON.Array "data.Catalog.searchStore.elements" }}
+                {{ if eq (.String "promotions.promotionalOffers.0.promotionalOffers.0.discountSetting.discountPercentage") "0" }}
+                  {{ $slug := .String "catalogNs.mappings.0.pageSlug" }}{{ if eq $slug "" }}{{ $slug = .String "productSlug" }}{{ end }}
+                  <li class="flex items-center gap-10">
+                    <img src="{{ .String "keyImages.#(type==\"OfferImageWide\").url" }}?w=240&resize=1" alt="" style="width:80px;aspect-ratio:16/9;object-fit:cover;border-radius:5px">
+                    <div class="min-width-0">
+                      {{ if and (ne $slug "") (ne $slug "[]") }}<a class="block text-truncate color-highlight" href="https://store.epicgames.com/es-ES/p/{{ $slug }}" target="_blank" rel="noreferrer">{{ .String "title" }}</a>{{ else }}<span class="block text-truncate color-highlight">{{ .String "title" }}</span>{{ end }}
+                      <span class="size-h6" style="color:var(--ctp-green)">gratis hasta el {{ .String "promotions.promotionalOffers.0.promotionalOffers.0.endDate" | parseTime "rfc3339" | formatTime "02/01" }}</span>
+                    </div>
+                  </li>
+                {{ end }}
+              {{ end }}
+              {{ range .JSON.Array "data.Catalog.searchStore.elements" }}
+                {{ if eq (.String "promotions.upcomingPromotionalOffers.0.promotionalOffers.0.discountSetting.discountPercentage") "0" }}
+                  {{ $slug := .String "catalogNs.mappings.0.pageSlug" }}{{ if eq $slug "" }}{{ $slug = .String "productSlug" }}{{ end }}
+                  <li class="flex items-center gap-10">
+                    <img src="{{ .String "keyImages.#(type==\"OfferImageWide\").url" }}?w=240&resize=1" alt="" style="width:80px;aspect-ratio:16/9;object-fit:cover;border-radius:5px">
+                    <div class="min-width-0">
+                      {{ if and (ne $slug "") (ne $slug "[]") }}<a class="block text-truncate color-highlight" href="https://store.epicgames.com/es-ES/p/{{ $slug }}" target="_blank" rel="noreferrer">{{ .String "title" }}</a>{{ else }}<span class="block text-truncate color-highlight">{{ .String "title" }}</span>{{ end }}
+                      <span class="size-h6" style="color:var(--ctp-overlay0)">a partir del {{ .String "promotions.upcomingPromotionalOffers.0.promotionalOffers.0.startDate" | parseTime "rfc3339" | formatTime "02/01" }}</span>
+                    </div>
+                  </li>
+                {{ end }}
+              {{ end }}
+              </ul>
 
   - name: Medios
     width: wide
