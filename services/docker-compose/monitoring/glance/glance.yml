@@ -131,6 +131,29 @@ pages:
             search-engine: google
             autofocus: true
 
+          - type: videos
+            title: Vídeos
+            cache: 1h
+            limit: 20
+            channels: ${YOUTUBE_CANALES}
+
+          - type: group
+            widgets:
+              - type: reddit
+                title: r/selfhosted
+                subreddit: selfhosted
+                limit: 10
+                collapse-after: 6
+              - type: reddit
+                title: r/homelab
+                subreddit: homelab
+                limit: 10
+                collapse-after: 6
+              - type: hacker-news
+                title: Hacker News
+                limit: 10
+                collapse-after: 6
+
           - type: custom-api
             title: Multimedia
             cache: 1m
@@ -541,29 +564,6 @@ pages:
                 <span class="shrink-0 {{ if eq $ok 1 }}color-primary{{ else if eq $ok 0 }}color-negative{{ else }}color-subdue{{ end }}">{{ if eq $ok 1 }}✓{{ else if eq $ok 0 }}✕{{ else }}?{{ end }}</span>
               </a>
               </div>
-
-          - type: videos
-            title: Vídeos
-            cache: 1h
-            limit: 20
-            channels: ${YOUTUBE_CANALES}
-
-          - type: group
-            widgets:
-              - type: reddit
-                title: r/selfhosted
-                subreddit: selfhosted
-                limit: 10
-                collapse-after: 6
-              - type: reddit
-                title: r/homelab
-                subreddit: homelab
-                limit: 10
-                collapse-after: 6
-              - type: hacker-news
-                title: Hacker News
-                limit: 10
-                collapse-after: 6
 
       - size: small
         widgets:
