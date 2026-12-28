@@ -990,6 +990,12 @@ pages:
 
       - size: full
         widgets:
+          - type: search
+            title: Buscar para pedir
+            search-engine: ${SEERR_URL}/search?query={QUERY}
+            placeholder: Película o serie en Seerr…
+            new-tab: true
+
           - type: custom-api
             title: Novedades en Jellyfin
             cache: 10m
