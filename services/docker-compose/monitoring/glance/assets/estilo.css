@@ -27,3 +27,13 @@ body {
    una tarjeta translúcida se ve como un parche. */
 .widget-content .expand-toggle-button { background: transparent; }
 .widget-content .expand-toggle-button.container-expanded { position: static; }
+
+/* Mercados: solo el nombre del indice, sin el codigo de Yahoo */
+.widget-type-markets .min-width-0 > a.color-highlight {
+    display: none;
+}
+
+.widget-type-markets .min-width-0 > div {
+    color: var(--color-text-highlight);
+    font-size: var(--font-size-h3);
+}
