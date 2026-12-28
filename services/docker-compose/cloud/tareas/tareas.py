@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sirve por HTTP las tareas abiertas con fecha de un vault de Obsidian (solo lectura).
 
-  GET /health · GET /tareas?dias=14 · GET /watchlist
+  GET /health · GET /tareas?dias=14 · GET /watchlist · GET /entreno
 
 Lee dos formatos: líneas `- [ ] #task … 📅 AAAA-MM-DD` (plugin Tasks) y notas con el
 tag `tarea` (TaskNotes: seguimiento, fecha-limite o scheduled, prioridad).
@@ -127,6 +127,54 @@ def watchlist(carpeta="120 Ocio"):
     return {"viendo": viendo, **en_casa}
 
 
+DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def filas_de(texto, titulo):
+    """Celdas de la primera tabla bajo `## titulo`, sin la cabecera."""
+    trozo = texto.split(f"\n## {titulo}\n", 1)
+    if len(trozo) < 2:
+        return []
+    filas = [linea for linea in trozo[1].split("\n## ", 1)[0].splitlines() if linea.startswith("|")]
+    return [[x.strip() for x in linea.strip("|").split("|")] for linea in filas[2:]]
+
+
+def inicio_del_plan(texto_fecha, hoy):
+    """El lunes «4 ene» del año que toque: el plan no lleva el año en la tabla."""
+    dia, mes = texto_fecha.split()
+    for anio in (hoy.year - 1, hoy.year, hoy.year + 1):
+        d = dt.date(anio, MESES.index(mes[:3].lower()) + 1, int(dia))
+        if d.weekday() == 0 and d + dt.timedelta(weeks=26) > hoy:
+            return d
+    return None
+
+
+def entreno(hoy=None, ruta="020 Salud/Actividad fisica/Plan de entrenamiento.md"):
+    """La sesión de hoy y la de mañana según el plan."""
+    hoy = hoy or dt.datetime.now(TZ).date()
+    texto = (VAULT / ruta).read_text(encoding="utf8")
+    tipo = {f[0]: f[1:3] for f in filas_de(texto, "Semana tipo")}
+    semanas = filas_de(texto, "Las 20 semanas")
+    inicio = inicio_del_plan(semanas[0][1], hoy) if semanas else None
+
+    def sesion(fecha):
+        nombre = DIAS[fecha.weekday()]
+        que, hora = tipo.get(nombre, ["", ""])
+        n = (fecha - inicio).days // 7 if inicio else -1
+        if 0 <= n < len(semanas):
+            columna = {1: 3, 3: 4, 5: 5}.get(fecha.weekday())
+            if columna:
+                que = f"{que} · {semanas[n][columna]}"
+        return {"dia": nombre, "sesion": que, "hora": hora}
+
+    empezado = bool(inicio) and hoy >= inicio
+    primero = hoy if empezado else inicio or hoy
+    return {"empezado": empezado, "inicio": inicio.isoformat() if inicio else "",
+            "semana": (hoy - inicio).days // 7 + 1 if empezado else 0, "total": len(semanas),
+            "hoy": sesion(primero), "manana": sesion(primero + dt.timedelta(days=1)), "url": enlace(Path(ruta))}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _json(self, codigo, cuerpo):
         datos = json.dumps(cuerpo, ensure_ascii=False).encode("utf8")
@@ -154,6 +202,12 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001
                 print(f"error: {e!r}", file=sys.stderr, flush=True)
                 self._json(500, {"error": "fallo al leer la watchlist, ver el log"})
+        elif url.path == "/entreno":
+            try:
+                self._json(200, entreno())
+            except Exception as e:  # noqa: BLE001
+                print(f"error: {e!r}", file=sys.stderr, flush=True)
+                self._json(500, {"error": "fallo al leer el plan, ver el log"})
         else:
             self._json(404, {"error": "no existe"})
 

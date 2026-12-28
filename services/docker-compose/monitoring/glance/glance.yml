@@ -175,6 +175,83 @@ pages:
               {{ if ne .Response.StatusCode 200 }}<div class="color-subdue">El servicio de tareas no responde</div>
               {{ else if and (not (.JSON.Array "vencidas")) (not (.JSON.Array "hoy")) (not (.JSON.Array "proximas")) }}<div class="color-subdue">Nada pendiente</div>{{ end }}
 
+          - type: custom-api
+            title: Salud
+            title-url: ${SALUD_URL}
+            cache: 15m
+            options:
+              salud: ${SALUD_URL}
+              tareas: ${TAREAS_URL}
+            template: |
+              {{ $desde := (now.AddDate 0 0 -20).Format "2006-01-02" }}
+              {{ $d := newRequest (concat (.Options.StringOr "salud" "") "/dias") | withParameter "desde" $desde | getResponse }}
+              {{ $e := newRequest (concat (.Options.StringOr "tareas" "") "/entreno") | getResponse }}
+              {{ if eq $e.Response.StatusCode 200 }}
+                {{ if $e.JSON.Bool "empezado" }}
+                  <div class="size-h6 color-subdue">HOY · SEMANA {{ $e.JSON.Int "semana" }} DE {{ $e.JSON.Int "total" }}</div>
+                {{ else }}
+                  <div class="size-h6 color-subdue">EL PLAN EMPIEZA EL {{ replaceMatches `^\d+-(\d\d)-(\d\d)$` `$2/$1` ($e.JSON.String "inicio") }}</div>
+                {{ end }}
+                <a class="color-highlight block" href="{{ $e.JSON.String "url" | safeURL }}">{{ $e.JSON.String "hoy.sesion" }}</a>
+                <div class="size-h6 color-subdue">{{ $e.JSON.String "hoy.hora" }}</div>
+              {{ else }}
+                <div class="color-subdue">Sin plan de entrenamiento</div>
+              {{ end }}
+              {{ if eq $d.Response.StatusCode 200 }}
+                {{ $fecha := "" }}{{ $pasos := 0 }}{{ $fc := 0 }}{{ $bb := 0 }}{{ $sueno := 0 }}{{ $nota := "" }}
+                {{ range $d.JSON.Array "dias" }}
+                  {{ $fecha = .String "fecha" }}
+                  {{ $pasos = .Int "actividad.pasos" }}{{ $fc = .Int "fc.reposo" }}{{ $bb = .Int "body_battery.max" }}
+                  {{ if gt (.Int "sueno.total_min") 0 }}{{ $sueno = .Int "sueno.total_min" }}{{ $nota = .String "fecha" }}{{ end }}
+                {{ end }}
+                {{ if eq $fecha "" }}
+                  <div class="color-subdue margin-top-10">Sin datos del reloj en 20 días</div>
+                {{ else }}
+                  <div class="flex justify-between margin-top-15 text-center">
+                    <div><div class="size-h3" style="color:var(--ctp-blue)">{{ $pasos | formatNumber }}</div><div class="size-h6">PASOS</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-red)">{{ $fc }}</div><div class="size-h6">FC REPOSO</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-green)">{{ $bb }}</div><div class="size-h6">BATERÍA</div></div>
+                    <div><div class="size-h3" style="color:var(--ctp-yellow)">{{ if gt $sueno 0 }}{{ div $sueno 60 }}h{{ printf "%02d" (sub $sueno (mul (div $sueno 60) 60)) }}{{ else }}–{{ end }}</div><div class="size-h6">SUEÑO</div></div>
+                  </div>
+                  <div class="size-h6 margin-top-10 {{ if lt $fecha ((now.AddDate 0 0 -1).Format "2006-01-02") }}color-negative{{ else }}color-subdue{{ end }}">Datos del {{ replaceMatches `^\d+-(\d\d)-(\d\d)$` `$2/$1` $fecha }}{{ if and (ne $nota "") (ne $nota $fecha) }} · sueño del {{ replaceMatches `^\d+-(\d\d)-(\d\d)$` `$2/$1` $nota }}{{ end }}</div>
+                {{ end }}
+              {{ else }}
+                <div class="color-subdue margin-top-10">El servicio de salud no responde</div>
+              {{ end }}
+
+          - type: custom-api
+            title: Precio de la luz · hoy
+            cache: 10m
+            template: |
+              {{ $hoy := now.Format "2006-01-02" }}
+              {{ $r := newRequest "https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real" | withParameter "start_date" (concat $hoy "T00:00") | withParameter "end_date" (concat $hoy "T23:59") | withParameter "time_trunc" "hour" | getResponse }}
+              {{ $v := $r.JSON.Array `included.#(type=="PVPC").attributes.values` }}
+              {{ if or (ne $r.Response.StatusCode 200) (eq (len $v) 0) }}
+                <div class="color-subdue">Red Eléctrica no responde</div>
+              {{ else }}
+                {{ $min := 100000.0 }}{{ $max := 0.0 }}{{ $hmin := "" }}{{ $hmax := "" }}{{ $ahora := 0.0 }}
+                {{ $marca := now.Format "2006-01-02T15" }}
+                {{ range $v }}
+                  {{ $p := .Float "value" }}{{ $h := findSubmatch `T(\d\d)` (.String "datetime") }}
+                  {{ if lt $p $min }}{{ $min = $p }}{{ $hmin = $h }}{{ end }}
+                  {{ if gt $p $max }}{{ $max = $p }}{{ $hmax = $h }}{{ end }}
+                  {{ if eq (findMatch `^\d{4}-\d\d-\d\dT\d\d` (.String "datetime")) $marca }}{{ $ahora = $p }}{{ end }}
+                {{ end }}
+                {{ $t := div (sub $max $min) 3.0 }}
+                <div class="flex justify-between text-center">
+                  <div><div class="size-h3 color-highlight">{{ printf "%.3f" (div $ahora 1000.0) }}</div><div class="size-h6">AHORA €/kWh</div></div>
+                  <div><div class="size-h3" style="color:var(--ctp-green)">{{ $hmin }}h</div><div class="size-h6">MÁS BARATA</div></div>
+                  <div><div class="size-h3" style="color:var(--ctp-red)">{{ $hmax }}h</div><div class="size-h6">MÁS CARA</div></div>
+                </div>
+                <div style="display:flex;align-items:flex-end;gap:2px;height:48px;margin-top:12px">
+                  {{ range $v }}
+                    {{ $p := .Float "value" }}
+                    <span title="{{ findSubmatch `T(\d\d)` (.String "datetime") }}h: {{ printf "%.3f" (div $p 1000.0) }} €/kWh" style="flex:1;border-radius:2px;height:{{ printf "%.0f" (div (mul $p 100.0) $max) }}%;background:var(--ctp-{{ if lt $p (add $min $t) }}green{{ else if lt $p (add $min (mul $t 2.0)) }}yellow{{ else }}red{{ end }});opacity:{{ if eq (findMatch `^\d{4}-\d\d-\d\dT\d\d` (.String "datetime")) $marca }}1{{ else }}.45{{ end }}"></span>
+                  {{ end }}
+                </div>
+                <div class="size-h6 color-subdue margin-top-10">Tarifa regulada (PVPC), sin impuestos ni potencia</div>
+              {{ end }}
+
           - type: markets
             title: Mercados
             cache: 15m
@@ -262,6 +339,19 @@ pages:
                     title: Vida Extra
                   - url: https://www.anaitgames.com/feed
                     title: AnaitGames
+              - type: rss
+                title: Actualidad
+                style: detailed-list
+                limit: 20
+                collapse-after: 5
+                cache: 30m
+                feeds:
+                  - url: https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada
+                    title: El País
+                  - url: https://www.eldiario.es/rss/
+                    title: elDiario.es
+                  - url: https://feeds.bbci.co.uk/mundo/rss.xml
+                    title: BBC Mundo
 
           - type: custom-api
             title: Multimedia
