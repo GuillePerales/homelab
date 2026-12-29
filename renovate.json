@@ -62,6 +62,13 @@
         "lscr.io/linuxserver/qbittorrent"
       ],
       "allowedVersions": "<14"
+    },
+    {
+      "description": "Forgejo se queda en la 15 LTS (soporte hasta 2027-07-15); revisar al salir la siguiente LTS",
+      "matchPackageNames": [
+        "codeberg.org/forgejo/forgejo"
+      ],
+      "allowedVersions": "<16"
     }
   ]
 }
