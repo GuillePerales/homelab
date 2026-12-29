@@ -30,6 +30,7 @@ SERVICIOS = {
     # Con base de datos: se copia antes de cambiar de imagen
     "calibre-web-automated": {"ruta": "media/calibre-web-automated", "datos": ["data/app.db*", "data/cwa.db*"]},
     "shelfmark": {"ruta": "media/shelfmark", "datos": ["data/users.db*"]},
+    "jellyfin": {"ruta": "media/jellyfin", "datos": ["data/data/data/jellyfin.db*"]},
     "sonarr": {"ruta": "media/sonarr", "datos": ["data/sonarr.db*", "data/config.xml"]},
     "radarr": {"ruta": "media/radarr", "datos": ["data/radarr.db*", "data/config.xml"]},
     "lidarr": {"ruta": "media/lidarr", "datos": ["data/lidarr.db*", "data/config.xml"]},
@@ -37,7 +38,7 @@ SERVICIOS = {
     "bazarr": {"ruta": "media/bazarr", "datos": ["data/db/bazarr.db*", "data/config/config.y*ml"]},
 }
 # Los que se despliegan a mano: solo se comparan con main (--deriva). (ruta en el repo, carpeta en apps[, .env si está fuera])
-# Fuera jellyfin (lo gestiona Portainer), jdownloader (parado) y beszel-agent (secretos cifrados)
+# Fuera jdownloader (parado) y beszel-agent (secretos cifrados)
 MANUALES = {
     "immich": ("storage/immich", "immich"),
     "syncthing": ("storage/syncthing", "syncthing"),

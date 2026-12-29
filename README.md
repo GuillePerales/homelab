@@ -324,7 +324,7 @@ The homelab is described as code, changes arrive by pull request and it can be r
 |---|---|
 | Source of truth | This GitHub repository: protected `main`, pull request and required checks |
 | Infrastructure | OpenTofu (virtual machines and containers, encrypted state, nightly drift report) and Ansible |
-| Personal services | Docker Compose, managed with Portainer |
+| Personal services | Docker Compose, with Portainer as a viewer |
 | CI | GitHub Actions (lint, compose policy, secrets) and Woodpecker (`tofu plan`, custom image and Renovate) |
 | Own Git and registry | Forgejo, as a read-only mirror and image registry |
 | Kubernetes | Single-node K3s with ArgoCD, Vault, cert-manager, Trivy Operator and NetworkPolicies; dev and prod environments |
