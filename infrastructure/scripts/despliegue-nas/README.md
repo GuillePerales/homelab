@@ -20,7 +20,6 @@ Fuera de la lista, se despliegan a mano:
 |---|---|
 | `immich`, `romm` | Varios contenedores con Postgres o MariaDB: actualizar pide leer las notas y una copia de la base |
 | `qbittorrent`, `mularr` | Comparten la red de su Gluetun: recrear uno obliga a recrear el otro en orden |
-| `jellyfin` | Su compose se gestiona desde Portainer |
 | `syncthing` | Un fallo se propaga a los ficheros sincronizados |
 | `pbs` | Guarda las copias de Proxmox y va con `privileged` |
 | `portainer-agent` | Su versión va a la par del servidor de Portainer |

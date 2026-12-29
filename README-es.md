@@ -324,7 +324,7 @@ Que el homelab esté descrito en código, que los cambios entren por pull reques
 |---|---|
 | Fuente de verdad | Este repositorio en GitHub: `main` protegido, pull request y comprobaciones obligatorias |
 | Infraestructura | OpenTofu (máquinas virtuales y contenedores, estado cifrado, aviso nocturno de deriva) y Ansible |
-| Servicios personales | Docker Compose, gestionado con Portainer |
+| Servicios personales | Docker Compose; Portainer para verlos |
 | CI | GitHub Actions (lint, política de compose, secretos) y Woodpecker (`tofu plan`, imagen propia y Renovate) |
 | Git y registro propios | Forgejo, como espejo de solo lectura y registro de imágenes |
 | Kubernetes | K3s de un nodo con ArgoCD, Vault, cert-manager, Trivy Operator y NetworkPolicies; entornos dev y prod |
