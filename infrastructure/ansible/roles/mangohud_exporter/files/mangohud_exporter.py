@@ -40,7 +40,7 @@ PEAKS = ("gpu_temp", "cpu_temp", "gpu_power", "gpu_vram_used")  # columnas con m
 SNAPSHOT_AGE = 600  # segundos: un registro cerrado hace más ya no se sabe con qué ajustes se jugó
 SESSION_HELP = {
     "start_timestamp_seconds": "Inicio de la partida.",
-    "duration_seconds": "Tiempo registrado de la partida.",
+    "duration_seconds": "Tiempo registrado de la partida, sin la inactividad.",
     "fps_avg": "FPS medios de la partida.",
     "fps_low_1": "FPS del 1 % de muestras más lentas.",
     "fps_low_01": "FPS del 0,1 % de muestras más lentas.",
@@ -264,13 +264,27 @@ class Snapshots:
         os.replace(tmp, self.path)
 
 
-class Closed:
-    """Un CSV que ya no crece: inicio, duración, frametimes (ms), tirones y datos del equipo."""
+def load_pauses(path):
+    """Tramos [inicio, fin] sin nadie delante que publica playlog. Sin fichero o roto, ninguno."""
+    try:
+        with open(path) as f:
+            return [(float(a), float(b)) for a, b in json.load(f)]
+    except (OSError, TypeError, ValueError):
+        return []
 
-    def __init__(self, path, mtime):
+
+def clip(pauses, start, end):
+    return tuple((max(a, start), min(b, end)) for a, b in pauses if a < end and b > start)
+
+
+class Closed:
+    """Un CSV que ya no crece: inicio, duración, frametimes (ms), tirones y datos del equipo. Lo grabado dentro
+    de `pauses` no cuenta; `span` es lo que abarca el CSV y `duration` lo jugado."""
+
+    def __init__(self, path, mtime, pauses=()):
         self.mtime = mtime
         self.start = log_start(path)
-        self.duration = 0.0
+        self.span = 0.0
         self.frametimes = array.array("f")
         self.gpu_busy = 0
         self.peaks = dict.fromkeys(PEAKS, 0.0)
@@ -288,7 +302,9 @@ class Closed:
                     row = dict(zip(columns, map(float, parts)))
                 except ValueError:
                     continue
-                self.duration = row["elapsed"] / 1e9
+                self.span = row["elapsed"] / 1e9
+                if any(a <= self.start + self.span < b for a, b in pauses):
+                    continue
                 if not 0 < row["frametime"] < MAX_FRAMETIME_MS:
                     continue
                 self.frametimes.append(row["frametime"])
@@ -296,6 +312,8 @@ class Closed:
                 for column in PEAKS:
                     self.peaks[column] = max(self.peaks[column], row[column])
         self.stutters = count_stutters(self.frametimes)
+        self.pauses = clip(pauses, self.start, self.start + self.span)
+        self.duration = self.span - sum(b - a for a, b in self.pauses)
 
 
 def count_stutters(frametimes):
@@ -320,7 +338,7 @@ class Session:
         self.logs = []
 
     def add(self, log):
-        self.end = log.start + log.duration
+        self.end = log.start + log.span
         self.logs.append(log)
         self.build = log.info.get("build", "")
         self.settings = log.info.get("settings", "")
@@ -372,7 +390,8 @@ def build_sessions(closed):
 
 
 class Collector:
-    def __init__(self, directory, ignore, snapshots=None):
+    def __init__(self, directory, ignore, snapshots=None, pauses_file=""):
+        self.pauses_file = pauses_file
         self.directory = directory
         self.ignore = {name.lower() for name in ignore}
         self.logs = {}
@@ -435,6 +454,7 @@ class Collector:
         now = time.time()
         found, changed = {}, False
         pattern = os.path.join(glob.escape(self.directory), "**", "*.csv")
+        pauses = load_pauses(self.pauses_file)
         for path in glob.glob(pattern, recursive=True):
             name = os.path.basename(path)
             game = STAMP.sub("", name)
@@ -445,8 +465,10 @@ class Collector:
                 if now - mtime <= WINDOW or now - mtime > SESSION_DAYS * 86400:
                     continue
                 _, log = self.closed.get(name, (None, None))
-                if log is None or log.mtime != mtime:
-                    log, changed = Closed(path, mtime), True
+                # El último tramo puede llegar después de cerrarse el CSV: entonces se vuelve a leer
+                if (log is None or log.mtime != mtime
+                        or log.pauses != clip(pauses, log.start, log.start + log.span)):
+                    log, changed = Closed(path, mtime, pauses), True
                     log.info = self.snapshots.get(name, game, mtime, now)
                 found[name] = (game, log)
             except (OSError, ValueError):
@@ -496,13 +518,15 @@ def main():
     parser.add_argument("--steam-dir", default=os.path.expanduser("~/.local/share/Steam"))
     parser.add_argument("--games", help="JSON: nombre del CSV → appid de Steam y lector de ajustes")
     parser.add_argument("--state-file", help="dónde guardar la versión y los ajustes de cada registro")
+    parser.add_argument("--pauses-file", default="", help="tramos inactivos de playlog, para descontarlos")
     args = parser.parse_args()
     games = {}
     if args.games:
         with open(args.games) as f:
             games = json.load(f)
     collector = Collector(args.log_dir, filter(None, args.ignore.split(",")),
-                          Snapshots(args.state_file, args.steam_dir, games))
+                          Snapshots(args.state_file, args.steam_dir, games),
+                          args.pauses_file)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
