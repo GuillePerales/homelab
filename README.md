@@ -234,6 +234,7 @@ Know about a failure before needing the thing that failed, and see trends over t
 | Metrics and alerts | Prometheus, Alertmanager, Grafana and exporters for nodes, containers, disks, Proxmox, firewall, backups, DNS and torrents |
 | Logs | VictoriaLogs and Fluent Bit, with their own alerts (vmalert); Dozzle for live viewing |
 | Availability and hardware | Gatus and Beszel |
+| Internet speed | Speedtest Tracker |
 | Versions and vulnerabilities | diun, Renovate and Trivy |
 | Notifications | ntfy, a single channel |
 | Start page | Glance |
