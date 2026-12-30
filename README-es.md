@@ -234,6 +234,7 @@ Enterarse de un fallo antes de necesitar lo que falla, y ver la evolución con h
 | Métricas y alertas | Prometheus, Alertmanager, Grafana y exporters de nodos, contenedores, discos, Proxmox, firewall, copias, DNS y torrents |
 | Logs | VictoriaLogs y Fluent Bit, con alertas propias (vmalert); Dozzle para verlos en vivo |
 | Disponibilidad y hardware | Gatus y Beszel |
+| Velocidad de internet | Speedtest Tracker |
 | Versiones y vulnerabilidades | diun, Renovate y Trivy |
 | Avisos | ntfy, canal único |
 | Portada | Glance |
