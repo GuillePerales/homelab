@@ -6,3 +6,7 @@
 dozzle_agent_container_ip: ""
 
 dozzle_agent_stack_dir: /opt/dozzle-agent
+
+# Certificado propio del hub y los agentes. El rol no lo copia (los hosts no tienen la clave age):
+# se reparte a mano, ver ../dozzle/README.md
+dozzle_agent_cert_dir: "{{ dozzle_agent_stack_dir }}/certs"

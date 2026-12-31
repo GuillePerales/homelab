@@ -3,9 +3,9 @@
 # host. Uno por host Docker, menos docker-aux, donde corre el hub. Escucha en el 7007 de su IP
 # de srv-net y no publica ningún puerto en el host.
 #
-# Ojo: el certificado TLS del agente es el mismo en todas las copias de la imagen. Cifra, pero no
-# identifica a nadie: cualquiera que llegue al 7007 puede leer los logs de este host. Por eso solo
-# vive en srv-net; si algún día se abre a otra red, hay que darle un certificado propio.
+# El agente solo acepta a quien presente su mismo certificado: es un par propio, no el que trae la
+# imagen (público e igual en todas las copias). Si el fichero falta, Dozzle vuelve en silencio al de la
+# imagen: por eso el montaje no crea la ruta y falla.
 x-homelab:
   hosts: [docker-main, nas-01]
 
@@ -23,6 +23,22 @@ services:
       # Lee la API por socket-proxy (ver ../socket-proxy), sin montar el socket
       - DOCKER_HOST=tcp://socket-proxy:2375
       - DOZZLE_NO_ANALYTICS=true
+      # Par propio (ver infrastructure/ansible/roles/dozzle/README.md)
+      - DOZZLE_CERT=/dozzle_cert.pem
+      - DOZZLE_KEY=/dozzle_key.pem
+    volumes:
+      - type: bind
+        source: ${DOZZLE_CERT_DIR:?}/dozzle_cert.pem
+        target: /dozzle_cert.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DOZZLE_CERT_DIR:?}/dozzle_key.pem
+        target: /dozzle_key.pem
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       srv-net:
         ipv4_address: ${CONTAINER_IP}
