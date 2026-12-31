@@ -1,4 +1,6 @@
 """python3 -m unittest, desde esta carpeta. Datos inventados; necesita openssl con el proveedor legacy."""
+import csv
+import io
 import os
 import sqlite3
 import tempfile
@@ -100,6 +102,12 @@ class Ed2k(unittest.TestCase):
 
 
 class Ejecucion(unittest.TestCase):
+    def test_csv_con_comas_y_comillas_se_lee_igual(self):
+        entrada = {"plataforma": "pc", "juego": 'Uno, "Dos"', "GB": 1, "nota": ""}
+        filas = list(csv.reader(io.StringIO(inv.tabla("juegos", {"pc/x": entrada}))))
+        self.assertEqual(filas, [["plataforma", "juego", "GB", "nota", "ausente desde"],
+                                 ["pc", 'Uno, "Dos"', "1", "-", ""]])
+
     def test_un_origen_caido_no_toca_su_fichero(self):
         def roto():
             raise RuntimeError("caído")
@@ -108,7 +116,7 @@ class Ejecucion(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             resumen, fallos = inv.ejecutar({"juegos": lambda: {"pc/X": entrada}}, d, None, "2026-01-01")
             self.assertEqual(fallos, [])
-            ruta = os.path.join(d, "juegos.txt")
+            ruta = os.path.join(d, "juegos.csv")
             antes = leer(ruta)
             resumen, fallos = inv.ejecutar({"juegos": roto}, d, None, "2026-01-08")
             self.assertEqual((resumen, len(fallos)), ([], 1))
