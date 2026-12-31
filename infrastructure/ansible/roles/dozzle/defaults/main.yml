@@ -21,3 +21,7 @@ dozzle_image: amir20/dozzle:v11.6.7
 dozzle_admin_user: admin
 dozzle_admin_name: Admin
 dozzle_admin_password: "{{ lookup('ansible.builtin.env', 'DOZZLE_ADMIN_PASS') }}"
+
+# Certificado propio del hub y los agentes. El rol no lo copia (los hosts no tienen la clave age):
+# se reparte a mano, ver ../dozzle/README.md
+dozzle_cert_dir: "{{ dozzle_stack_dir }}/certs"

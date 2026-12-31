@@ -5,6 +5,19 @@
     fail_msg: "Falta dozzle_agent_container_ip en el host_vars de {{ inventory_hostname }}"
     quiet: true
 
+# Antes de tocar el compose: sin el par, el despliegue se para aquí y lo que corre sigue igual
+- name: Look for the certificate pair
+  ansible.builtin.stat:
+    path: "{{ dozzle_agent_cert_dir }}/{{ item }}"
+  loop: [dozzle_cert.pem, dozzle_key.pem]
+  register: dozzle_agent_certs
+
+- name: Check that the certificate pair is there
+  ansible.builtin.assert:
+    that: dozzle_agent_certs.results | map(attribute='stat.exists') is all
+    fail_msg: "Falta el certificado en {{ dozzle_agent_cert_dir }}: ver roles/dozzle/README.md"
+    quiet: true
+
 - name: Create the stack directory
   ansible.builtin.file:
     path: "{{ dozzle_agent_stack_dir }}"

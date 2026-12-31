@@ -24,8 +24,23 @@ services:
       - DOZZLE_REMOTE_AGENT=${DOZZLE_REMOTE_AGENT}
       # Sin telemetría anónima
       - DOZZLE_NO_ANALYTICS=true
+      # Par propio (ver infrastructure/ansible/roles/dozzle/README.md)
+      - DOZZLE_CERT=/dozzle_cert.pem
+      - DOZZLE_KEY=/dozzle_key.pem
     volumes:
       - ${APPDATA}/data:/data
+      - type: bind
+        source: ${DOZZLE_CERT_DIR:?}/dozzle_cert.pem
+        target: /dozzle_cert.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DOZZLE_CERT_DIR:?}/dozzle_key.pem
+        target: /dozzle_key.pem
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test: ["CMD", "/dozzle", "healthcheck"]
       interval: 30s
