@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Inventario de la biblioteca de medios: un fichero de texto por tipo, para saber qué había y cómo
+"""Inventario de la biblioteca de medios: un CSV por tipo, para saber qué había y cómo
 volver a conseguirlo si se pierde.
 
-peliculas.txt y series.txt salen de la API de Radarr y Sonarr; libros.txt, de la base de Calibre;
-juegos.txt, de las carpetas de juegos de PC y ROMs. Lo bajado por torrent lleva su magnet; lo demás
+peliculas.csv y series.csv salen de la API de Radarr y Sonarr; libros.csv, de la base de Calibre;
+juegos.csv, de las carpetas de juegos de PC y ROMs. Lo bajado por torrent lleva su magnet; lo demás
 (eMule, importado a mano) lleva un enlace ed2k calculado a partir del propio fichero.
 
 El inventario es acumulativo: una entrada nunca se borra, se marca como ausente. Si un origen falla o
@@ -14,8 +14,10 @@ Se lanza con un cron semanal de TrueNAS (root): python3 <clon>/infrastructure/sc
 Uso: inventario.py [--salida DIR] [--sin-ed2k] [--sin-avisos]
 """
 import argparse
+import csv
 import datetime
 import fcntl
+import io
 import json
 import os
 import re
@@ -325,18 +327,16 @@ def celda(v):
     return re.sub(r"[\t\r\n]+", " ", str("-" if v is None or v == "" else v))
 
 
-def texto(tipo, entradas, hoy):
+def tabla(tipo, entradas):
+    """CSV con los nombres de columna en la primera fila, sin líneas previas: se abre tal cual como hoja."""
     columnas = COLUMNAS[tipo]
-    presentes = [e for e in entradas.values() if not e.get("ausente")]
-    cabecera = f"# {tipo} · {hoy} · {len(presentes)} presentes · {len(entradas) - len(presentes)} ausentes"
-    if "bytes" in columnas:  # un fichero multiepisodio solo cuenta una vez
-        unicos = {(e.get("serie") or e.get("titulo"), e["fichero"]): e["bytes"] for e in presentes}
-        cabecera += f" · {sum(unicos.values()) / 1e9:.1f} GB"
     filas = sorted(entradas.values(), key=lambda e: (e.get("origen") == "sin-gestionar",
                                                     [celda(e.get(c)).casefold() for c in columnas[:4]]))
-    lineas = [cabecera, "\t".join(columnas + ["ausente desde"])]
-    lineas += ["\t".join([celda(e.get(c)) for c in columnas] + [e.get("ausente", "")]).rstrip("\t") for e in filas]
-    return "\n".join(lineas) + "\n"
+    salida = io.StringIO()
+    escritor = csv.writer(salida, lineterminator="\n")
+    escritor.writerow(columnas + ["ausente desde"])
+    escritor.writerows([celda(e.get(c)) for c in columnas] + [e.get("ausente", "")] for e in filas)
+    return salida.getvalue()
 
 
 def leer_json(ruta):
@@ -391,7 +391,7 @@ def ejecutar(origenes, salida, dueno, hoy):
             actual = origen()
             anterior = estado.get(tipo, {})
             estado[tipo], altas, ausentes = acumular(anterior, actual, hoy)
-            escribir(os.path.join(salida, f"{tipo}.txt"), texto(tipo, estado[tipo], hoy), dueno)
+            escribir(os.path.join(salida, f"{tipo}.csv"), tabla(tipo, estado[tipo]), dueno)
             escribir(ruta_estado, json.dumps(estado, ensure_ascii=False), dueno)
         except Exception as e:  # un origen caído no impide los demás
             fallos.append(f"{tipo}: {e}")
