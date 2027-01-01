@@ -1,6 +1,7 @@
 import importlib.util
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("f", Path(__file__).with_name("fichas-lectura.py"))
@@ -11,7 +12,7 @@ spec.loader.exec_module(f)
 def libro(**cambios):
     base = {"id": 7, "titulo": "Walden", "lanzamiento": "1854-01-01", "portada": None,
             "autores": ["Henry David Thoreau"], "etiquetas": ["Ensayo"], "isbn": "", "progreso": 10,
-            "leido": False, "fin": "", "sinopsis": "Vida en el bosque.", "editorial": "Nórdica", "marcas": [
+            "leido": False, "fin": "", "sinopsis": "Vida en el bosque.", "editorial": "Nórdica", "paginas": 12, "marcas": [
                 {"texto": "segundo", "nota": None, "xpointer": "/body/DocFragment[3]/p[1]/text().0", "creado": ""},
                 {"texto": "primero", "nota": "mi nota", "xpointer": "/body/DocFragment[2]/p[9]/text().0", "creado": ""}]}
     return {**base, **cambios}
@@ -40,6 +41,23 @@ class Fichas(unittest.TestCase):
         self.assertLess(texto.index("## Sinopsis"), texto.index("## Subrayados y notas"))
         self.assertIn('descripcion: "Vida en el bosque."', texto)
         self.assertIn('editorial: "Nórdica"', texto)
+
+    def test_paginas_del_epub(self):
+        epub = self.vault / "l.epub"
+        with zipfile.ZipFile(epub, "w") as z:
+            z.writestr("META-INF/container.xml", '<container xmlns="urn:x"><rootfiles><rootfile full-path="O/c.opf"/></rootfiles></container>')
+            z.writestr("O/c.opf", '<package xmlns="urn:y"><manifest><item id="a" href="t%201.xhtml"/></manifest><spine><itemref idref="a"/></spine></package>')
+            z.writestr("O/t 1.xhtml", "<html><head><title>no cuenta</title></head><body><p>" + "a" * 3600 + "</p></body></html>")
+        self.assertEqual(f.paginas_estimadas(epub), 2)
+        self.assertIsNone(f.paginas_estimadas(self.vault / "no.epub"))
+
+    def test_no_pisa_las_paginas_escritas(self):
+        f.generar(self.vault, [libro()])
+        self.assertIn("paginas: 12", self.ruta.read_text())
+        self.assertIn("paginas-estimadas: true", self.ruta.read_text())
+        self.ruta.write_text(self.ruta.read_text().replace("paginas: 12", "paginas: 300"))
+        f.generar(self.vault, [libro(paginas=13)])
+        self.assertIn("paginas: 300", self.ruta.read_text())
 
     def test_html_de_la_sinopsis(self):
         self.assertEqual(f.texto_plano("<div><p>Uno &amp; dos</p><p># tres</p></div>"), "Uno & dos\n\ntres")
