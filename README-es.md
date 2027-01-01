@@ -106,7 +106,7 @@ Películas, series, música, libros, fotos y juegos retro, desde la petición ha
 | Sonarr, Radarr, Lidarr, Prowlarr, Bazarr | Series, películas, música, indexadores y subtítulos |
 | qBittorrent, Mularr, cross-seed, JDownloader | Descargas (JDownloader solo cuando hace falta) |
 | Jellyfin | Reproducción |
-| Calibre-Web NextGen, Shelfmark | Biblioteca de libros |
+| Calibre-Web Automated, Shelfmark | Biblioteca de libros |
 | Immich, Syncthing | Fotos y sincronización |
 
 <!-- flujo:media:inicio (generado desde el inventario del homelab: no editar a mano) -->
