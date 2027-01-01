@@ -2,14 +2,7 @@
 # services/docker-compose) y, por cada regla exceptuada, el motivo.
 # Carpetas que no corren en ningún host y la política se salta enteras. Al desplegar una, se quita de
 # aquí y tiene que cumplir.
-no_desplegados:
-  ai/openclaw: descartado
-  cloud/nextcloud: sin desplegar
-  core/authentik: descartado por ahora
-  core/nginx-proxy-manager: sin desplegar
-  core/vaultwarden: sin desplegar
-  gaming/pterodactyl: sin desplegar
-  monitoring/uptime-kuma: sin desplegar
+no_desplegados: {}
 
 excepciones:
   monitoring/socket-proxy:socket-proxy:
