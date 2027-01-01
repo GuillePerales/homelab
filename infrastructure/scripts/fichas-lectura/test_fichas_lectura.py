@@ -11,7 +11,7 @@ spec.loader.exec_module(f)
 def libro(**cambios):
     base = {"id": 7, "titulo": "Walden", "lanzamiento": "1854-01-01", "portada": None,
             "autores": ["Henry David Thoreau"], "etiquetas": ["Ensayo"], "isbn": "", "progreso": 10,
-            "leido": False, "fin": "", "marcas": [
+            "leido": False, "fin": "", "sinopsis": "Vida en el bosque.", "editorial": "Nórdica", "marcas": [
                 {"texto": "segundo", "nota": None, "xpointer": "/body/DocFragment[3]/p[1]/text().0", "creado": ""},
                 {"texto": "primero", "nota": "mi nota", "xpointer": "/body/DocFragment[2]/p[9]/text().0", "creado": ""}]}
     return {**base, **cambios}
@@ -33,9 +33,20 @@ class Fichas(unittest.TestCase):
         self.assertIn("seguimiento: en-curso", texto)
         self.assertEqual(f.generar(self.vault, [libro()]), [])
 
+    def test_sinopsis_y_mis_notas_arriba(self):
+        f.generar(self.vault, [libro()])
+        texto = self.ruta.read_text()
+        self.assertLess(texto.index("## Mis notas"), texto.index("## Sinopsis"))
+        self.assertLess(texto.index("## Sinopsis"), texto.index("## Subrayados y notas"))
+        self.assertIn('descripcion: "Vida en el bosque."', texto)
+        self.assertIn('editorial: "Nórdica"', texto)
+
+    def test_html_de_la_sinopsis(self):
+        self.assertEqual(f.texto_plano("<div><p>Uno &amp; dos</p><p># tres</p></div>"), "Uno & dos\n\ntres")
+
     def test_respeta_lo_del_usuario(self):
         f.generar(self.vault, [libro()])
-        self.ruta.write_text(self.ruta.read_text() + "Apunte mio\n")
+        self.ruta.write_text(self.ruta.read_text().replace("## Mis notas", "## Mis notas\nApunte mio"))
         f.generar(self.vault, [libro(marcas=[], leido=True, fin="2027-01-01")])
         texto = self.ruta.read_text()
         self.assertIn("Apunte mio", texto)
