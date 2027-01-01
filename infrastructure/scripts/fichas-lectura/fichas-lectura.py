@@ -11,6 +11,7 @@ Uso (en el NAS):  fichas-lectura.py [--vault CLON] [--publicar] [--dry-run]
   pasada, sube el resultado a main y avisa a ntfy si falla.
 """
 import argparse
+import html
 import json
 import re
 import os
@@ -36,6 +37,14 @@ def abrir(ruta):
     c = sqlite3.connect(f"file:{ruta}?mode=ro", uri=True, timeout=30)
     c.row_factory = sqlite3.Row
     return c
+
+
+def texto_plano(crudo):
+    """La sinopsis de Calibre viene en HTML."""
+    texto = re.sub(r"(?i)<\s*(br|/p|/div|/li)\b[^>]*>", "\n", crudo or "")
+    texto = html.unescape(re.sub(r"<[^>]+>", "", texto)).replace("%%", "% %")
+    parrafos = (" ".join(linea.split()) for linea in texto.splitlines())
+    return "\n\n".join(p.lstrip("# ") for p in parrafos if p)
 
 
 def leer_cwa(app_db=APP_DB, biblioteca=BIBLIOTECA, usuario=USUARIO_CWA):
@@ -69,6 +78,8 @@ def leer_cwa(app_db=APP_DB, biblioteca=BIBLIOTECA, usuario=USUARIO_CWA):
         if b["has_cover"] and os.path.isfile(ruta) and os.path.getsize(ruta) < 1_000_000:
             portada = Path(ruta).read_bytes()
         e = estado.get(i)
+        editorial = (columna("select p.name from books_publishers_link l join publishers p on p.id=l.publisher "
+                             "where l.book=?") or [""])[0]
         libros.append({
             "id": i, "titulo": b["title"], "lanzamiento": str(b["pubdate"])[:10], "portada": portada,
             "autores": columna("select a.name from books_authors_link l join authors a on a.id=l.author "
@@ -80,6 +91,9 @@ def leer_cwa(app_db=APP_DB, biblioteca=BIBLIOTECA, usuario=USUARIO_CWA):
             "leido": bool(e and e["read_status"] == 1),
             "fin": str(e["read_finished_at"] or "")[:10] if e else "",
             "marcas": marcas.get(i, []),
+            "sinopsis": texto_plano((columna("select text from comments where book=?") or [""])[0]),
+            # ePubLibre no es la editorial del libro, sino quien hizo el fichero.
+            "editorial": "" if editorial == "ePubLibre" else editorial,
         })
     return libros
 
@@ -188,7 +202,7 @@ genero: {q(genero, ensure_ascii=False)}
 saga:
 volumen:
 lista:
-editorial:
+editorial: {q(libro["editorial"], ensure_ascii=False) if libro["editorial"] else ""}
 paginas:
 isbn: {q(libro["isbn"]) if libro["isbn"] else ""}
 lanzamiento: {lanzamiento}
@@ -205,18 +219,36 @@ modified: {hoy}
 
 # {libro["titulo"]}
 
+## Mis notas
+
+
 ## Subrayados y notas
 
 {INICIO}
 {FIN}
-
-## Mis notas
-
 """
+
+
+def completar(cabecera, cuerpo, libro):
+    """Rellena lo que falte con los datos de CWA, sin pisar lo que ya haya."""
+    if libro["editorial"] and not valor(cabecera, "editorial"):
+        poner(cabecera, "editorial", json.dumps(libro["editorial"], ensure_ascii=False))
+    if not libro["sinopsis"]:
+        return cuerpo
+    if (valor(cabecera, "descripcion") or "").startswith("Ficha de lectura de «"):
+        poner(cabecera, "descripcion", json.dumps(" ".join(libro["sinopsis"].split()), ensure_ascii=False))
+    if re.search(r"(?m)^## Sinopsis", cuerpo):
+        return cuerpo
+    seccion = f"## Sinopsis\n\n{libro['sinopsis']}\n\n"
+    m = re.search(r"(?m)^## Subrayados y notas", cuerpo)
+    if m:
+        return cuerpo[:m.start()] + seccion + cuerpo[m.start():]
+    return cuerpo.rstrip("\n") + "\n\n" + seccion
 
 
 def actualizar(texto, libro):
     cabecera, cuerpo = separar(texto)
+    cuerpo = completar(cabecera, cuerpo, libro)
     poner(cabecera, "cwa_id", libro["id"])
     if libro["progreso"]:
         poner(cabecera, "progreso", libro["progreso"])
