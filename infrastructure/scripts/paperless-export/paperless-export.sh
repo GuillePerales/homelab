@@ -4,7 +4,10 @@
 # con document_importer en una instancia vacía. Avisa a ntfy si falta el montaje del NAS o si algo falla,
 # y deja una marca con la fecha del último éxito en /var/lib/paperless-export/ultimo-ok y en el textfile
 # collector de node_exporter: si pasan más de 26 h sin éxito, avisa Prometheus (ExportacionPaperlessAtrasada).
-# Configuración privada: /etc/paperless-export.env (NTFY_URL con el topic). Lo lanza paperless-export.timer.
+# Configuración privada: /etc/paperless-export.env, con permisos 600 (NTFY_URL con el topic y
+# PAPERLESS_EXPORT_PASSPHRASE). Lo lanza paperless-export.timer.
+# La frase cifra las contraseñas de las cuentas de correo y los tokens, que si no van en claro en manifest.json;
+# los documentos no se cifran. Para restaurar: document_importer ../export --passphrase '<frase>'
 set -euo pipefail
 
 ENV_FILE="${ENV_FILE:-/etc/paperless-export.env}"
@@ -19,6 +22,9 @@ mkdir -p "$STATE"
 aviso() { curl -s -m 10 -H "Priority: $1" -H "Tags: $2" -H "Title: $3" -d "$4" "$NTFY_URL" >/dev/null || true; }
 fallo() { aviso 4 rotating_light "Exportación de Paperless fallida" "Falló en el paso «${PASO:-?}». Log: journalctl -u paperless-export en docker-main."; }
 trap fallo ERR
+
+PASO="frase de cifrado"
+[ -n "${PAPERLESS_EXPORT_PASSPHRASE:-}" ] || { echo "falta PAPERLESS_EXPORT_PASSPHRASE en $ENV_FILE"; false; }
 
 PASO="centinela del montaje"
 # Con nofail el CT vería un directorio vacío del disco si el NFS no está: sin centinela no se exporta
@@ -42,7 +48,8 @@ for i in $(seq 1 90); do
 done
 
 PASO="document_exporter"
-docker exec paperless-ngx document_exporter ../export --delete --no-thumbnail --no-progress-bar
+docker exec paperless-ngx document_exporter ../export --delete --no-thumbnail --no-progress-bar \
+  --passphrase "$PAPERLESS_EXPORT_PASSPHRASE"
 
 PASO="comprobar el resultado"
 # manifest.json lo reescribe el exportador cada vez: debe ser de esta ejecución
