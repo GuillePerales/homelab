@@ -52,14 +52,14 @@ The physical side: machines, virtualisation and storage.
 
 | Machine | Hardware | Role | Powered |
 |---|---|---|---|
-| NAS | Dell R230, 16 GB, 2x 3 TB HDD and 2x 480 GB SSD | TrueNAS Scale: storage and part of the containers | 24/7 |
+| NAS | Dell R230, 16 GB, 2x 3 TB HDD, 1x 6 TB HDD and 2x 480 GB SSD | TrueNAS Scale: storage and part of the containers | 24/7 |
 | pve-router | Mini PC with 4 network ports, 20 GB | Proxmox running the firewall VM | 24/7 |
 | pve-main | Mini PC, 16 GB | Main LXC container with Docker | 24/7 |
 | pve-aux | Mini PC, 10 GB | Monitoring LXC container | 24/7 |
 | pve-lab | i7-7700K, 32 GB, GTX 1070 | Lab Proxmox node outside the cluster | On demand |
 
 - **Three-node Proxmox cluster.** The fourth node is woken with Wake-on-LAN when there is work and shuts itself down when idle; it hosts K3s and GPU jobs.
-- **Mirrored ZFS:** an SSD pool for critical data (application data, documents, repositories, secrets) and an HDD pool for bulk data (library, photos, backups).
+- **Mirrored ZFS:** an SSD pool for critical data (application data, documents, repositories, secrets) and an HDD pool for bulk data (library, photos, backups). The HDD pool is two mirrors: each 3 TB disk is paired with one half of the 6 TB disk.
 - **VM or LXC:** the firewall and K3s run in VMs because they need their own kernel; everything else runs in LXC, which uses far less memory.
 
 **Lessons learned**

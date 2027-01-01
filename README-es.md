@@ -2,7 +2,7 @@
 
 Homelab personal gestionado como infraestructura como código. Dos objetivos en paralelo: un stack self-hosted privado que sustituye servicios en la nube y un flujo DevOps construido con las herramientas que se usan en empresa.
 
-**Versión:** 3.5 — Diciembre 2026  
+**Versión:** 3.5 — Enero 2027  
 **Estado:** fases 0–4, 4b, 7, 8 y 10 completadas  
 **Limitaciones conocidas:** [lo que la plataforma no resuelve](LIMITATIONS.md) (en inglés)
 
@@ -52,14 +52,14 @@ Lo físico: equipos, virtualización y almacenamiento.
 
 | Equipo | Hardware | Papel | Encendido |
 |---|---|---|---|
-| NAS | Dell R230, 16 GB, 2 HDD de 3 TB y 2 SSD de 480 GB | TrueNAS Scale: almacenamiento y parte de los contenedores | 24/7 |
+| NAS | Dell R230, 16 GB, 2 HDD de 3 TB, 1 HDD de 6 TB y 2 SSD de 480 GB | TrueNAS Scale: almacenamiento y parte de los contenedores | 24/7 |
 | pve-router | Mini PC con 4 puertos de red, 20 GB | Proxmox con la VM del firewall | 24/7 |
 | pve-main | Mini PC, 16 GB | Contenedor LXC principal con Docker | 24/7 |
 | pve-aux | Mini PC, 10 GB | Contenedor LXC de monitorización | 24/7 |
 | pve-lab | i7-7700K, 32 GB, GTX 1070 | Proxmox de laboratorio fuera del clúster | A demanda |
 
 - **Clúster Proxmox** de tres nodos. El cuarto se despierta por Wake-on-LAN cuando hay trabajo y se apaga solo al quedar sin uso; aloja K3s y los trabajos con GPU.
-- **ZFS en espejo:** un pool de SSD para lo crítico (datos de aplicaciones, documentos, repositorios, secretos) y otro de HDD para lo voluminoso (biblioteca, fotos, copias).
+- **ZFS en espejo:** un pool de SSD para lo crítico (datos de aplicaciones, documentos, repositorios, secretos) y otro de HDD para lo voluminoso (biblioteca, fotos, copias). El de HDD son dos espejos: cada disco de 3 TB hace pareja con una mitad del de 6 TB.
 - **VM o LXC:** el firewall y K3s van en VM porque necesitan su propio kernel; el resto, en LXC, que gasta mucha menos memoria.
 
 **Aprendizajes**
