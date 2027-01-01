@@ -19,7 +19,10 @@ import sqlite3
 import subprocess
 import sys
 import unicodedata
+import urllib.parse
 import urllib.request
+import zipfile
+from xml.etree import ElementTree
 from datetime import date
 from pathlib import Path
 
@@ -30,6 +33,7 @@ ENV_NTFY = "/mnt/vault/secrets/infra-config-backup.env"
 USUARIO_CWA = 1
 FICHAS = Path("120 Ocio/Lectura")
 ADJUNTOS = Path("990 Meta/Assets/120 Ocio/Lectura")
+CARACTERES_POR_PAGINA = 1800   # la página editorial habitual
 INICIO = "%% cwa:inicio (lo reescribe fichas-lectura: no escribir aquí dentro) %%"
 FIN = "%% cwa:fin %%"
 
@@ -45,6 +49,26 @@ def texto_plano(crudo):
     texto = html.unescape(re.sub(r"<[^>]+>", "", texto)).replace("%%", "% %")
     parrafos = (" ".join(linea.split()) for linea in texto.splitlines())
     return "\n\n".join(p.lstrip("# ") for p in parrafos if p)
+
+
+def paginas_estimadas(epub):
+    """Páginas a partir de los caracteres del texto, en el orden de lectura. None si no se puede leer."""
+    try:
+        with zipfile.ZipFile(epub) as z:
+            raiz = ElementTree.fromstring(z.read("META-INF/container.xml"))
+            opf = next(e for e in raiz.iter() if e.tag.endswith("}rootfile")).get("full-path")
+            paquete = ElementTree.fromstring(z.read(opf))
+            ficheros = {e.get("id"): e.get("href") for e in paquete.iter() if e.tag.endswith("}item")}
+            total = 0
+            for ref in paquete.iter():
+                if ref.tag.endswith("}itemref"):
+                    href = urllib.parse.unquote(ficheros[ref.get("idref")])
+                    crudo = z.read(os.path.normpath(os.path.join(os.path.dirname(opf), href))).decode("utf-8", "ignore")
+                    cuerpo = re.sub(r"(?is)<head\b.*?</head>|<(script|style)\b.*?</\1>|<[^>]+>", " ", crudo)
+                    total += len(" ".join(html.unescape(cuerpo).split()))
+    except (OSError, KeyError, StopIteration, zipfile.BadZipFile, ElementTree.ParseError):
+        return None
+    return round(total / CARACTERES_POR_PAGINA) or None
 
 
 def leer_cwa(app_db=APP_DB, biblioteca=BIBLIOTECA, usuario=USUARIO_CWA):
@@ -78,6 +102,7 @@ def leer_cwa(app_db=APP_DB, biblioteca=BIBLIOTECA, usuario=USUARIO_CWA):
         if b["has_cover"] and os.path.isfile(ruta) and os.path.getsize(ruta) < 1_000_000:
             portada = Path(ruta).read_bytes()
         e = estado.get(i)
+        epub = lib.execute("select name from data where book=? and format='EPUB'", (i,)).fetchone()
         editorial = (columna("select p.name from books_publishers_link l join publishers p on p.id=l.publisher "
                              "where l.book=?") or [""])[0]
         libros.append({
@@ -91,6 +116,8 @@ def leer_cwa(app_db=APP_DB, biblioteca=BIBLIOTECA, usuario=USUARIO_CWA):
             "leido": bool(e and e["read_status"] == 1),
             "fin": str(e["read_finished_at"] or "")[:10] if e else "",
             "marcas": marcas.get(i, []),
+            "paginas": (columna("select pages from books_pages_link where book=? and pages>0") or [None])[0],
+            "estimadas": paginas_estimadas(os.path.join(biblioteca, b["path"], epub[0] + ".epub")) if epub else None,
             "sinopsis": texto_plano((columna("select text from comments where book=?") or [""])[0]),
             # ePubLibre no es la editorial del libro, sino quien hizo el fichero.
             "editorial": "" if editorial == "ePubLibre" else editorial,
@@ -231,6 +258,12 @@ modified: {hoy}
 
 def completar(cabecera, cuerpo, libro):
     """Rellena lo que falte con los datos de CWA, sin pisar lo que ya haya."""
+    if not valor(cabecera, "paginas"):
+        if libro["paginas"]:
+            poner(cabecera, "paginas", libro["paginas"])
+        elif libro["estimadas"]:
+            poner(cabecera, "paginas", libro["estimadas"])
+            poner(cabecera, "paginas-estimadas", "true")
     if libro["editorial"] and not valor(cabecera, "editorial"):
         poner(cabecera, "editorial", json.dumps(libro["editorial"], ensure_ascii=False))
     if not libro["sinopsis"]:
@@ -259,6 +292,12 @@ def actualizar(texto, libro):
             poner(cabecera, "fecha-fin", libro["fin"])
     elif seguimiento in (None, "", "pendiente"):
         poner(cabecera, "seguimiento", "en-curso")
+
+    # Leídas: las de la ficha (también si las has corregido) por el porcentaje de CWA.
+    total = (valor(cabecera, "paginas") or "").strip()
+    porcentaje = 100 if libro["leido"] else libro["progreso"]
+    if total.isdecimal() and porcentaje:
+        poner(cabecera, "paginas-leidas", round(int(total) * porcentaje / 100))
 
     inicios, fines = cuerpo.count("%% cwa:inicio"), cuerpo.count(FIN)
     if inicios == 1 and fines == 1 and cuerpo.index("%% cwa:inicio") < cuerpo.index(FIN):
