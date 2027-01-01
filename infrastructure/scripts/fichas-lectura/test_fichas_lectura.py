@@ -12,7 +12,7 @@ spec.loader.exec_module(f)
 def libro(**cambios):
     base = {"id": 7, "titulo": "Walden", "lanzamiento": "1854-01-01", "portada": None,
             "autores": ["Henry David Thoreau"], "etiquetas": ["Ensayo"], "isbn": "", "progreso": 10,
-            "leido": False, "fin": "", "sinopsis": "Vida en el bosque.", "editorial": "Nórdica", "paginas": 12, "marcas": [
+            "leido": False, "fin": "", "sinopsis": "Vida en el bosque.", "editorial": "Nórdica", "paginas": None, "estimadas": 12, "marcas": [
                 {"texto": "segundo", "nota": None, "xpointer": "/body/DocFragment[3]/p[1]/text().0", "creado": ""},
                 {"texto": "primero", "nota": "mi nota", "xpointer": "/body/DocFragment[2]/p[9]/text().0", "creado": ""}]}
     return {**base, **cambios}
@@ -56,8 +56,16 @@ class Fichas(unittest.TestCase):
         self.assertIn("paginas: 12", self.ruta.read_text())
         self.assertIn("paginas-estimadas: true", self.ruta.read_text())
         self.ruta.write_text(self.ruta.read_text().replace("paginas: 12", "paginas: 300"))
-        f.generar(self.vault, [libro(paginas=13)])
+        f.generar(self.vault, [libro(estimadas=13, progreso=50)])
         self.assertIn("paginas: 300", self.ruta.read_text())
+        self.assertIn("paginas-leidas: 150", self.ruta.read_text())
+
+    def test_paginas_de_cwa_y_libro_terminado(self):
+        f.generar(self.vault, [libro(paginas=200, leido=True)])
+        texto = self.ruta.read_text()
+        self.assertIn("paginas: 200", texto)
+        self.assertNotIn("paginas-estimadas", texto)
+        self.assertIn("paginas-leidas: 200", texto)
 
     def test_html_de_la_sinopsis(self):
         self.assertEqual(f.texto_plano("<div><p>Uno &amp; dos</p><p># tres</p></div>"), "Uno & dos\n\ntres")

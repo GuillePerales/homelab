@@ -2,7 +2,7 @@
 
 Crea y mantiene en el vault una ficha por cada libro empezado en Calibre-Web, con sus subrayados y notas. Lee las bases de Calibre-Web en solo lectura y sube los cambios a `main` del vault.
 
-Escribe solo el bloque entre las marcas `cwa:inicio` y `cwa:fin`, y los campos `cwa_id`, `progreso`, `seguimiento` y `fecha-fin`. Si faltan, añade la sinopsis y la editorial de Calibre, sin pisar lo que haya. `paginas` se estima a partir del texto del EPUB (1800 caracteres por página) y se marca con `paginas-estimadas`; un PDF se queda sin él. Una ficha borrada se vuelve a crear mientras el libro siga empezado.
+Escribe solo el bloque entre las marcas `cwa:inicio` y `cwa:fin`, y los campos `cwa_id`, `progreso`, `seguimiento` y `fecha-fin`. Si faltan, añade la sinopsis y la editorial de Calibre, sin pisar lo que haya. `paginas` sale de Calibre; si no las tiene, se estima a partir del texto del EPUB (1800 caracteres por página) y se marca con `paginas-estimadas`. `paginas-leidas` es ese total por el porcentaje leído. Una ficha borrada se vuelve a crear mientras el libro siga empezado.
 
 ## Instalación (una vez, en el NAS, como root)
 

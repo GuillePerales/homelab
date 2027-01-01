@@ -116,7 +116,8 @@ def leer_cwa(app_db=APP_DB, biblioteca=BIBLIOTECA, usuario=USUARIO_CWA):
             "leido": bool(e and e["read_status"] == 1),
             "fin": str(e["read_finished_at"] or "")[:10] if e else "",
             "marcas": marcas.get(i, []),
-            "paginas": paginas_estimadas(os.path.join(biblioteca, b["path"], epub[0] + ".epub")) if epub else None,
+            "paginas": (columna("select pages from books_pages_link where book=? and pages>0") or [None])[0],
+            "estimadas": paginas_estimadas(os.path.join(biblioteca, b["path"], epub[0] + ".epub")) if epub else None,
             "sinopsis": texto_plano((columna("select text from comments where book=?") or [""])[0]),
             # ePubLibre no es la editorial del libro, sino quien hizo el fichero.
             "editorial": "" if editorial == "ePubLibre" else editorial,
@@ -257,9 +258,12 @@ modified: {hoy}
 
 def completar(cabecera, cuerpo, libro):
     """Rellena lo que falte con los datos de CWA, sin pisar lo que ya haya."""
-    if libro["paginas"] and not valor(cabecera, "paginas"):
-        poner(cabecera, "paginas", libro["paginas"])
-        poner(cabecera, "paginas-estimadas", "true")
+    if not valor(cabecera, "paginas"):
+        if libro["paginas"]:
+            poner(cabecera, "paginas", libro["paginas"])
+        elif libro["estimadas"]:
+            poner(cabecera, "paginas", libro["estimadas"])
+            poner(cabecera, "paginas-estimadas", "true")
     if libro["editorial"] and not valor(cabecera, "editorial"):
         poner(cabecera, "editorial", json.dumps(libro["editorial"], ensure_ascii=False))
     if not libro["sinopsis"]:
@@ -288,6 +292,12 @@ def actualizar(texto, libro):
             poner(cabecera, "fecha-fin", libro["fin"])
     elif seguimiento in (None, "", "pendiente"):
         poner(cabecera, "seguimiento", "en-curso")
+
+    # Leídas: las de la ficha (también si las has corregido) por el porcentaje de CWA.
+    total = (valor(cabecera, "paginas") or "").strip()
+    porcentaje = 100 if libro["leido"] else libro["progreso"]
+    if total.isdecimal() and porcentaje:
+        poner(cabecera, "paginas-leidas", round(int(total) * porcentaje / 100))
 
     inicios, fines = cuerpo.count("%% cwa:inicio"), cuerpo.count(FIN)
     if inicios == 1 and fines == 1 and cuerpo.index("%% cwa:inicio") < cuerpo.index(FIN):
