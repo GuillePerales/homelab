@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Fichas de lectura del vault desde Calibre-Web NextGen: una por libro empezado, con subrayados y notas.
+"""Fichas de lectura del vault desde Calibre-Web Automated 5: una por libro empezado, con subrayados y notas.
 
 Uso (en el NAS):  fichas-lectura.py [--vault CLON] [--publicar] [--dry-run]
 
 - Lee app.db y metadata.db en solo lectura.
 - Un libro está empezado si tiene progreso, estado «leyendo» o «leído», o algún subrayado.
 - En una ficha solo escribe el bloque entre las marcas `cwa:inicio` y `cwa:fin`, y en la cabecera
-  `cwa_id`, `progreso`, `seguimiento` y `fecha-fin`. El resto (incluido «Mis notas») es del usuario.
+  `cwa_id`, `progreso`, `seguimiento`, `fecha-fin`, `paginas-leidas` y `minutos-leidos`. El resto (incluido «Mis notas») es del usuario.
 - --publicar: para el cron. Trabaja sobre origin/main en un clon propio, que se descarta en cada
   pasada, sube el resultado a main y avisa a ntfy si falla.
 """
@@ -76,13 +76,16 @@ def leer_cwa(app_db=APP_DB, biblioteca=BIBLIOTECA, usuario=USUARIO_CWA):
     lib = abrir(os.path.join(biblioteca, "metadata.db"))
     estado = {r["book_id"]: r for r in app.execute("select * from book_read_link where user_id=?", (usuario,))}
     progreso = {r[0]: r[1] for r in app.execute(
-        "select p.book_id, max(p.progress_percent) from device_reading_position p "
-        "join device d on d.id=p.device_id where d.user_id=? group by 1", (usuario,))}
+        "select s.book_id, b.progress_percent from kobo_reading_state s "
+        "join kobo_bookmark b on b.kobo_reading_state_id=s.id where s.user_id=?", (usuario,))}
+    minutos = {r[0]: round(r[1] / 60) for r in app.execute(
+        "select book_id, sum(seconds) from reading_session where user_id=? and book_id is not null group by 1",
+        (usuario,))}
     marcas = {}
     for r in app.execute(
-            "select book_id, highlighted_text as texto, note_text as nota, start_xpointer as xpointer, "
-            "cfi_range as cfi, created_at as creado from annotation where user_id=? and not coalesce(hidden,0) "
-            "and (coalesce(highlighted_text,'')!='' or coalesce(note_text,'')!='')", (usuario,)):
+            "select book_id, text as texto, note as nota, pos0 as xpointer, cfi, created as creado "
+            "from reader_annotation where user_id=? and kind='highlight' and not coalesce(deleted,0) "
+            "and (coalesce(text,'')!='' or coalesce(note,'')!='')", (usuario,)):
         marca = dict(r)
         marcas.setdefault(marca.pop("book_id"), []).append(marca)
     ids = set(marcas) | {b for b, p in progreso.items() if p} \
@@ -116,6 +119,7 @@ def leer_cwa(app_db=APP_DB, biblioteca=BIBLIOTECA, usuario=USUARIO_CWA):
             "leido": bool(e and e["read_status"] == 1),
             "fin": str(e["read_finished_at"] or "")[:10] if e else "",
             "marcas": marcas.get(i, []),
+            "minutos": minutos.get(i, 0),
             "paginas": (columna("select pages from books_pages_link where book=? and pages>0") or [None])[0],
             "estimadas": paginas_estimadas(os.path.join(biblioteca, b["path"], epub[0] + ".epub")) if epub else None,
             "sinopsis": texto_plano((columna("select text from comments where book=?") or [""])[0]),
@@ -258,10 +262,12 @@ modified: {hoy}
 
 def completar(cabecera, cuerpo, libro):
     """Rellena lo que falte con los datos de CWA, sin pisar lo que ya haya."""
-    if not valor(cabecera, "paginas"):
-        if libro["paginas"]:
-            poner(cabecera, "paginas", libro["paginas"])
-        elif libro["estimadas"]:
+    # Las de Calibre mandan sobre una estimación nuestra, no sobre lo que hayas escrito.
+    if libro["paginas"] and (not valor(cabecera, "paginas") or valor(cabecera, "paginas-estimadas") == "true"):
+        poner(cabecera, "paginas", libro["paginas"])
+        cabecera[:] = [linea for linea in cabecera if not linea.startswith("paginas-estimadas:")]
+    elif not valor(cabecera, "paginas"):
+        if libro["estimadas"]:
             poner(cabecera, "paginas", libro["estimadas"])
             poner(cabecera, "paginas-estimadas", "true")
     if libro["editorial"] and not valor(cabecera, "editorial"):
@@ -283,8 +289,11 @@ def actualizar(texto, libro):
     cabecera, cuerpo = separar(texto)
     cuerpo = completar(cabecera, cuerpo, libro)
     poner(cabecera, "cwa_id", libro["id"])
-    if libro["progreso"]:
-        poner(cabecera, "progreso", libro["progreso"])
+    porcentaje = 100 if libro["leido"] else libro["progreso"]
+    if porcentaje:
+        poner(cabecera, "progreso", porcentaje)
+    if libro["minutos"]:
+        poner(cabecera, "minutos-leidos", libro["minutos"])
     seguimiento = valor(cabecera, "seguimiento")
     if libro["leido"] and seguimiento != "abandonado":
         poner(cabecera, "seguimiento", "completado")
@@ -295,7 +304,6 @@ def actualizar(texto, libro):
 
     # Leídas: las de la ficha (también si las has corregido) por el porcentaje de CWA.
     total = (valor(cabecera, "paginas") or "").strip()
-    porcentaje = 100 if libro["leido"] else libro["progreso"]
     if total.isdecimal() and porcentaje:
         poner(cabecera, "paginas-leidas", round(int(total) * porcentaje / 100))
 
