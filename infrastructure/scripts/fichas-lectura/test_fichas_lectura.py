@@ -1,4 +1,5 @@
 import importlib.util
+import sqlite3
 import tempfile
 import unittest
 import zipfile
@@ -12,7 +13,7 @@ spec.loader.exec_module(f)
 def libro(**cambios):
     base = {"id": 7, "titulo": "Walden", "lanzamiento": "1854-01-01", "portada": None,
             "autores": ["Henry David Thoreau"], "etiquetas": ["Ensayo"], "isbn": "", "progreso": 10,
-            "leido": False, "fin": "", "sinopsis": "Vida en el bosque.", "editorial": "Nórdica", "paginas": None, "estimadas": 12, "marcas": [
+            "leido": False, "fin": "", "sinopsis": "Vida en el bosque.", "editorial": "Nórdica", "paginas": None, "estimadas": 12, "minutos": 0, "marcas": [
                 {"texto": "segundo", "nota": None, "xpointer": "/body/DocFragment[3]/p[1]/text().0", "creado": ""},
                 {"texto": "primero", "nota": "mi nota", "xpointer": "/body/DocFragment[2]/p[9]/text().0", "creado": ""}]}
     return {**base, **cambios}
@@ -66,6 +67,50 @@ class Fichas(unittest.TestCase):
         self.assertIn("paginas: 200", texto)
         self.assertNotIn("paginas-estimadas", texto)
         self.assertIn("paginas-leidas: 200", texto)
+
+    def test_las_paginas_de_cwa_sustituyen_la_estimacion(self):
+        f.generar(self.vault, [libro()])
+        f.generar(self.vault, [libro(paginas=200, progreso=50, minutos=95)])
+        texto = self.ruta.read_text()
+        self.assertIn("paginas: 200", texto)
+        self.assertNotIn("paginas-estimadas", texto)
+        self.assertIn("paginas-leidas: 100", texto)
+        self.assertIn("minutos-leidos: 95", texto)
+
+    def test_lee_las_tablas_de_cwa_5(self):
+        app = self.vault / "app.db"
+        c = sqlite3.connect(app)
+        c.executescript("""
+            create table book_read_link (book_id, user_id, read_status, read_finished_at);
+            create table kobo_reading_state (id, user_id, book_id);
+            create table kobo_bookmark (kobo_reading_state_id, progress_percent);
+            create table reading_session (user_id, book_id, seconds);
+            create table reader_annotation (user_id, book_id, kind, text, note, pos0, cfi, created, deleted);
+            insert into kobo_reading_state values (1, 1, 7), (2, 2, 7);
+            insert into kobo_bookmark values (1, 6.43), (2, 90);
+            insert into reading_session values (1, 7, 70), (1, 7, 50), (1, null, 600);
+            insert into reader_annotation values (1, 7, 'highlight', 'vivo', '', '', '', '', null),
+                (1, 7, 'highlight', 'borrado', '', '', '', '', '2027-01-01 00:00:00'),
+                (1, 7, 'bookmark', 'marcador', '', '', '', '', null);
+        """)
+        c.commit()
+        c.close()
+        c = sqlite3.connect(self.vault / "metadata.db")
+        c.executescript("""
+            create table books (id, title, pubdate, path, has_cover);
+            create table authors (id, name); create table books_authors_link (id, book, author);
+            create table tags (id, name); create table books_tags_link (book, tag);
+            create table publishers (id, name); create table books_publishers_link (book, publisher);
+            create table identifiers (book, type, val); create table data (book, format, name);
+            create table books_pages_link (book, pages); create table comments (book, text);
+            insert into books values (7, 'Walden', '1854-01-01', 'x', 0);
+            insert into books_pages_link values (7, 275);
+        """)
+        c.commit()
+        c.close()
+        [leido] = f.leer_cwa(app, str(self.vault), 1)
+        self.assertEqual((leido["progreso"], leido["minutos"], leido["paginas"]), (6, 2, 275))
+        self.assertEqual([m["texto"] for m in leido["marcas"]], ["vivo"])
 
     def test_html_de_la_sinopsis(self):
         self.assertEqual(f.texto_plano("<div><p>Uno &amp; dos</p><p># tres</p></div>"), "Uno & dos\n\ntres")
